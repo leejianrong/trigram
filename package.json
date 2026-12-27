@@ -9,17 +9,33 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "test:unit": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e",
+    "check": "npm run lint && npm run typecheck && npm run test:unit",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dry": "npm run build && wrangler deploy --dry-run"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
     "eslint": "^10.17.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
-    "vitest": "^5.1.2"
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@sparkjsdev/spark": "^2.5.0",
+    "three": "^0.188.0"
   }
 }

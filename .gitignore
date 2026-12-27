@@ -11,3 +11,5 @@ coverage/
 # Claude Code local state
 .claude/settings.local.json
 .mcp.json
+playwright-report/
+test-results/

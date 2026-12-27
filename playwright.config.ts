@@ -1,0 +1,17 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// Phone profile is the reference device class for every perf and layout test (see SLICES.md).
+export default defineConfig({
+  testDir: "tests/e2e",
+  fullyParallel: true,
+  retries: 0,
+  reporter: process.env.CI ? [["github"], ["list"]] : "list",
+  use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },
+  projects: [{ name: "mobile-chrome", use: { ...devices["Pixel 7"] } }],
+  webServer: {
+    command: "npm run build && npm run preview -- --port 4173 --strictPort",
+    url: "http://localhost:4173",
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+});
