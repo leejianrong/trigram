@@ -1,7 +1,7 @@
 # Trigram
 
 A social feed for 3D assets and explorable worlds (TikTok-style, mobile web first).
-Build status: planning done, no app code yet. Trust the code over the docs once code exists.
+Build status: Vite + three.js app shell only (TRI-1). Feed, worlds and API are not built yet. Trust the code over the docs once code exists.
 
 ## Where things are
 - `PLAN.md` the plan. `docs/adr/` decisions, do not re-litigate them. `SLICES.md` build order and acceptance tests.
@@ -10,6 +10,8 @@ Build status: planning done, no app code yet. Trust the code over the docs once 
 
 ## Commands
 - `make` lists targets. `make install` (npm ci), `make hooks` (pre-push), `make check` (lint + typecheck + unit).
+- `npm run dev` local app. `npm run test:e2e` Playwright on a Pixel 7 profile (builds first). `npm test` runs unit then e2e.
+- `npm run deploy:dry` checks the Cloudflare bundle offline. Real deploys need credentials from Jian.
 - Node 22+. Dependencies are locked: commit `package-lock.json`.
 
 ## Conventions
