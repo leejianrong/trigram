@@ -1,0 +1,21 @@
+# Trigram
+
+A social feed for 3D assets and explorable worlds (TikTok-style, mobile web first).
+Build status: planning done, no app code yet. Trust the code over the docs once code exists.
+
+## Where things are
+- `PLAN.md` the plan. `docs/adr/` decisions, do not re-litigate them. `SLICES.md` build order and acceptance tests.
+- `QUESTIONS.md` assumptions (A1-A17). If one turns out wrong, edit it there and say so in the PR.
+- Board: Pandan board `TRI` (`pandan board use TRI`). One epic per slice. Cards carry "Done when" checklists.
+
+## Commands
+- `make` lists targets. `make install` (npm ci), `make hooks` (pre-push), `make check` (lint + typecheck + unit).
+- Node 22+. Dependencies are locked: commit `package-lock.json`.
+
+## Conventions
+- Branch per card off fresh `main` (`tri-12-upload-page`), PR only, squash-merge once CI is green. No direct pushes, no force-push.
+- Fast tests need no network, browser or Cloudflare. Heavier tests (Playwright, real bindings) run in CI only.
+- Every bug gets a failing test first. Perf budgets in SLICES.md are tests, not opinions.
+- No secrets in the repo or chat. Cloudflare and OAuth secrets are set by Jian via `dopbase`.
+- Ask Jian before paid Cloudflare plans, payments, or anything touching the store milestone.
+- Do not scrape Sketchfab. Seed content must be CC0/CC-BY with attribution kept.
