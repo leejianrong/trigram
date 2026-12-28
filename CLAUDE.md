@@ -11,7 +11,7 @@ Build status: Vite + three.js app shell only (TRI-1). Feed, worlds and API are n
 ## Commands
 - `make` lists targets. `make install` (npm ci), `make hooks` (pre-push), `make check` (lint + typecheck + unit).
 - `npm run dev` local app. `npm run test:e2e` Playwright on a Pixel 7 profile (builds first). `npm test` runs unit then e2e.
-- `npm run deploy:dry` checks the Cloudflare bundle offline. Real deploys need credentials from Jian.
+- `npm run deploy` publishes to https://trigram.leejianrong2.workers.dev (free tier, manual for now). `npm run deploy:dry` checks the bundle offline.
 - Node 22+. Dependencies are locked: commit `package-lock.json`.
 
 ## Conventions
