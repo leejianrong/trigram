@@ -1,0 +1,480 @@
+[
+  {
+    "id": "mountain",
+    "kind": "world",
+    "title": "Mountain",
+    "format": "spz",
+    "file": "mountain.spz",
+    "bytes": 10221094,
+    "splats": 1000000,
+    "poster": "mountain.poster.webp",
+    "license": "CC-BY-4.0",
+    "author": "lastloginname",
+    "source": "https://github.com/marcelpadilla/splats/tree/main/data/mountain"
+  },
+  {
+    "id": "chinese-sofa",
+    "kind": "asset",
+    "title": "Chinese Sofa",
+    "format": "glb",
+    "file": "chinese-sofa.glb",
+    "bytes": 626580,
+    "triangles": 704,
+    "license": "CC0-1.0",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/chinese_sofa",
+    "poster": "chinese-sofa.poster.webp"
+  },
+  {
+    "id": "standing-chalkboard",
+    "kind": "asset",
+    "title": "Standing Chalkboard 01",
+    "format": "glb",
+    "file": "standing-chalkboard.glb",
+    "bytes": 928436,
+    "triangles": 2372,
+    "license": "CC0-1.0",
+    "author": "ParzivalCG",
+    "source": "https://polyhaven.com/a/standing_chalkboard_01",
+    "poster": "standing-chalkboard.poster.webp"
+  },
+  {
+    "id": "carved-elephant",
+    "kind": "asset",
+    "title": "Carved Wooden Elephant",
+    "format": "glb",
+    "file": "carved-elephant.glb",
+    "bytes": 938364,
+    "triangles": 2752,
+    "license": "CC0-1.0",
+    "author": "Greg Zaal",
+    "source": "https://polyhaven.com/a/carved_wooden_elephant",
+    "poster": "carved-elephant.poster.webp"
+  },
+  {
+    "id": "brass-pot",
+    "kind": "asset",
+    "title": "Brass Pot 02",
+    "format": "glb",
+    "file": "brass-pot.glb",
+    "bytes": 384304,
+    "triangles": 3344,
+    "license": "CC0-1.0",
+    "author": "Rico Cilliers",
+    "source": "https://polyhaven.com/a/brass_pot_02",
+    "poster": "brass-pot.poster.webp"
+  },
+  {
+    "id": "worn-bookshelf",
+    "kind": "asset",
+    "title": "Wooden Bookshelf Worn",
+    "format": "glb",
+    "file": "worn-bookshelf.glb",
+    "bytes": 9757720,
+    "triangles": 10106,
+    "license": "CC0-1.0",
+    "author": "Ulan Cabanilla",
+    "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+    "poster": "worn-bookshelf.poster.webp"
+  },
+  {
+    "id": "hanging-lamp",
+    "kind": "asset",
+    "title": "Hanging Industrial Lamp",
+    "format": "glb",
+    "file": "hanging-lamp.glb",
+    "bytes": 1750440,
+    "triangles": 9530,
+    "license": "CC0-1.0",
+    "author": "Kuutti Siitonen",
+    "source": "https://polyhaven.com/a/hanging_industrial_lamp",
+    "poster": "hanging-lamp.poster.webp"
+  },
+  {
+    "id": "fire-escape",
+    "kind": "asset",
+    "title": "Modular Fire Escape",
+    "format": "glb",
+    "file": "fire-escape.glb",
+    "bytes": 7977996,
+    "triangles": 11322,
+    "license": "CC0-1.0",
+    "author": "Juniix",
+    "source": "https://polyhaven.com/a/modular_fire_escape",
+    "poster": "fire-escape.poster.webp"
+  },
+  {
+    "id": "industrial-pipes",
+    "kind": "asset",
+    "title": "Modular Industrial Pipes 01",
+    "format": "glb",
+    "file": "industrial-pipes.glb",
+    "bytes": 2228420,
+    "triangles": 12340,
+    "license": "CC0-1.0",
+    "author": "Jorge Camacho",
+    "source": "https://polyhaven.com/a/modular_industrial_pipes_01",
+    "poster": "industrial-pipes.poster.webp"
+  },
+  {
+    "id": "brass-candleholders",
+    "kind": "asset",
+    "title": "Brass Candleholders",
+    "format": "glb",
+    "file": "brass-candleholders.glb",
+    "bytes": 20217992,
+    "triangles": 41936,
+    "license": "CC0-1.0",
+    "author": "Tina",
+    "source": "https://polyhaven.com/a/brass_candleholders",
+    "poster": "brass-candleholders.poster.webp"
+  },
+  {
+    "id": "wooden-pier",
+    "kind": "asset",
+    "title": "Modular Wooden Pier",
+    "format": "glb",
+    "file": "wooden-pier.glb",
+    "bytes": 15132476,
+    "triangles": 84780,
+    "license": "CC0-1.0",
+    "author": "Rico Cilliers",
+    "source": "https://polyhaven.com/a/modular_wooden_pier",
+    "poster": "wooden-pier.poster.webp"
+  },
+  {
+    "id": "coffee-cart",
+    "kind": "asset",
+    "title": "Coffee Cart 01",
+    "format": "glb",
+    "file": "coffee-cart.glb",
+    "bytes": 1373816,
+    "triangles": 27659,
+    "license": "CC0-1.0",
+    "author": "Joe Seabuhr",
+    "source": "https://polyhaven.com/a/CoffeeCart_01",
+    "poster": "coffee-cart.poster.webp"
+  },
+  {
+    "id": "horse-statue",
+    "kind": "asset",
+    "title": "Horse Statue 01",
+    "format": "glb",
+    "file": "horse-statue.glb",
+    "bytes": 887676,
+    "triangles": 22388,
+    "license": "CC0-1.0",
+    "author": "Rico Cilliers",
+    "source": "https://polyhaven.com/a/horse_statue_01",
+    "poster": "horse-statue.poster.webp"
+  },
+  {
+    "id": "workshop",
+    "kind": "world",
+    "title": "Workshop",
+    "format": "glb-scene",
+    "file": "workshop.glb",
+    "bytes": 3475004,
+    "triangles": 78222,
+    "license": "CC0-1.0",
+    "author": "Poly Haven artists (see credits)",
+    "source": "https://polyhaven.com",
+    "credits": [
+      {
+        "name": "Drill 01",
+        "author": "Fernando Quinn",
+        "source": "https://polyhaven.com/a/Drill_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Hand Plane No4",
+        "author": "Satyaki Mandal",
+        "source": "https://polyhaven.com/a/hand_plane_no4",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Metal Tool Chest",
+        "author": "Yann Kervran, John Hutcheson",
+        "source": "https://polyhaven.com/a/metal_tool_chest",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Wooden Bookshelf Worn",
+        "author": "Ulan Cabanilla",
+        "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Wooden Table 02",
+        "author": "Fran Calvente",
+        "source": "https://polyhaven.com/a/WoodenTable_02",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Cleaner Tin 01",
+        "author": "Tom Phillips",
+        "source": "https://polyhaven.com/a/cleaner_tin_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Barrel_01",
+        "author": "Jorge Camacho",
+        "source": "https://polyhaven.com/a/Barrel_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Desk Lamp Arm 01",
+        "author": "Yann Kervran, Kuutti Siitonen",
+        "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Brass Blowtorch",
+        "author": "Ulan Cabanilla",
+        "source": "https://polyhaven.com/a/brass_blowtorch",
+        "license": "CC0-1.0"
+      }
+    ],
+    "poster": "workshop.poster.webp"
+  },
+  {
+    "id": "lantern-lounge",
+    "kind": "world",
+    "title": "Lantern Lounge",
+    "format": "glb-scene",
+    "file": "lantern-lounge.glb",
+    "bytes": 3999648,
+    "triangles": 109538,
+    "license": "CC0-1.0",
+    "author": "Poly Haven artists (see credits)",
+    "source": "https://polyhaven.com",
+    "credits": [
+      {
+        "name": "Chinese Sofa",
+        "author": "Kirill Sannikov",
+        "source": "https://polyhaven.com/a/chinese_sofa",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Ornate Mirror 01",
+        "author": "James Ray Cock",
+        "source": "https://polyhaven.com/a/ornate_mirror_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Chinese Stool",
+        "author": "Kirill Sannikov",
+        "source": "https://polyhaven.com/a/chinese_stool",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Shelf 01",
+        "author": "Gabriel Radić",
+        "source": "https://polyhaven.com/a/Shelf_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Wooden Bowl 02",
+        "author": "Kuutti Siitonen",
+        "source": "https://polyhaven.com/a/wooden_bowl_02",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Lantern Chandelier 01",
+        "author": "Kirill Sannikov",
+        "source": "https://polyhaven.com/a/lantern_chandelier_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Brass Pot 02",
+        "author": "Rico Cilliers",
+        "source": "https://polyhaven.com/a/brass_pot_02",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Chinese Commode",
+        "author": "Kirill Sannikov",
+        "source": "https://polyhaven.com/a/chinese_commode",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Potted Plant 02",
+        "author": "Rico Cilliers",
+        "source": "https://polyhaven.com/a/potted_plant_02",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Carved Wooden Elephant",
+        "author": "Greg Zaal",
+        "source": "https://polyhaven.com/a/carved_wooden_elephant",
+        "license": "CC0-1.0"
+      }
+    ],
+    "poster": "lantern-lounge.poster.webp"
+  },
+  {
+    "id": "harbour",
+    "kind": "world",
+    "title": "Harbour Corner",
+    "format": "glb-scene",
+    "file": "harbour.glb",
+    "bytes": 5378708,
+    "triangles": 301259,
+    "license": "CC0-1.0",
+    "author": "Poly Haven artists (see credits)",
+    "source": "https://polyhaven.com",
+    "credits": [
+      {
+        "name": "Modular Wooden Pier",
+        "author": "Rico Cilliers",
+        "source": "https://polyhaven.com/a/modular_wooden_pier",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Wooden Crate 02",
+        "author": "James Ray Cock, Jurita Burger",
+        "source": "https://polyhaven.com/a/wooden_crate_02",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Barrel_01",
+        "author": "Jorge Camacho",
+        "source": "https://polyhaven.com/a/Barrel_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Namaqualand Stones 01",
+        "author": "Greg Zaal, Jenelle van Heerden",
+        "source": "https://polyhaven.com/a/namaqualand_stones_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Rock Moss Set 02",
+        "author": "Kless Gyzen",
+        "source": "https://polyhaven.com/a/rock_moss_set_02",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Street Lamp 02",
+        "author": "Josh Dean",
+        "source": "https://polyhaven.com/a/street_lamp_02",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Ammo Box",
+        "author": "DanKit",
+        "source": "https://polyhaven.com/a/ammo_box",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Rubber Boots",
+        "author": "L",
+        "source": "https://polyhaven.com/a/rubber_boots",
+        "license": "CC0-1.0"
+      }
+    ],
+    "poster": "harbour.poster.webp"
+  },
+  {
+    "id": "back-alley",
+    "kind": "world",
+    "title": "Back Alley",
+    "format": "glb-scene",
+    "file": "back-alley.glb",
+    "bytes": 3661948,
+    "triangles": 100329,
+    "license": "CC0-1.0",
+    "author": "Poly Haven artists (see credits)",
+    "source": "https://polyhaven.com",
+    "credits": [
+      {
+        "name": "Modular Fire Escape",
+        "author": "Juniix",
+        "source": "https://polyhaven.com/a/modular_fire_escape",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Modular Industrial Pipes 01",
+        "author": "Jorge Camacho",
+        "source": "https://polyhaven.com/a/modular_industrial_pipes_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Street Lamp 02",
+        "author": "Josh Dean",
+        "source": "https://polyhaven.com/a/street_lamp_02",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Security Camera 01",
+        "author": "Alexander Otterbeck, Yann Kervran",
+        "source": "https://polyhaven.com/a/security_camera_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Wooden Crate 02",
+        "author": "James Ray Cock, Jurita Burger",
+        "source": "https://polyhaven.com/a/wooden_crate_02",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Barrel_01",
+        "author": "Jorge Camacho",
+        "source": "https://polyhaven.com/a/Barrel_01",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Portable Welding Cart",
+        "author": "Georgii Gorbunov",
+        "source": "https://polyhaven.com/a/portable_welding_cart",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Gate Latch 01",
+        "author": "Desktoy",
+        "source": "https://polyhaven.com/a/gate_latch_01",
+        "license": "CC0-1.0"
+      }
+    ],
+    "poster": "back-alley.poster.webp"
+  },
+  {
+    "id": "tree",
+    "kind": "world",
+    "title": "Tree",
+    "format": "spz",
+    "file": "tree.spz",
+    "bytes": 10433513,
+    "splats": 1000000,
+    "poster": "tree.poster.webp",
+    "license": "CC-BY-4.0",
+    "author": "warmarine759",
+    "source": "https://github.com/marcelpadilla/splats/tree/main/data/tree"
+  },
+  {
+    "id": "pizza",
+    "kind": "world",
+    "title": "Pizza",
+    "format": "spz",
+    "file": "pizza.spz",
+    "bytes": 5053277,
+    "splats": 500000,
+    "poster": "pizza.poster.webp",
+    "license": "CC-BY-4.0",
+    "author": "Rigsters",
+    "source": "https://github.com/marcelpadilla/splats/tree/main/data/pizza"
+  },
+  {
+    "id": "plant-scan",
+    "kind": "world",
+    "title": "Houseplant",
+    "format": "spz",
+    "file": "plant-scan.spz",
+    "bytes": 1624101,
+    "splats": 113648,
+    "poster": "plant-scan.poster.webp",
+    "license": "CC-BY-4.0",
+    "author": "Marcel Padilla",
+    "source": "https://github.com/marcelpadilla/splats/tree/main/data/plant"
+  }
+]
