@@ -4,19 +4,19 @@ Targets from SLICES.md V1, measured on a 2022 mid-range Android phone:
 
 | Target | Phone result |
 |---|---|
-| First poster visible in under 1.0 s | _fill in_ |
-| 10 MB GLB interactive in under 3 s on 4G | _fill in_ |
-| 30 swipes, no crash, under 20% memory growth between swipe 10 and 30 | _fill in_ |
-| Median 30 fps (world mode, TRI-7) | _fill in_ |
+| First poster visible in under 1.0 s | **Miss: 1261 ms** (mobile data, cold) |
+| 10 MB GLB interactive in under 3 s on 4G | **Pass, but not a clean 4G number**: 9.8 MB bookshelf 621 ms, 8 MB fire escape 594 ms, 15 MB pier 1017 ms, 20 MB candleholders 1004 ms |
+| 30 swipes, no crash, under 20% memory growth between swipe 10 and 30 | **Pass**: 0 errors, JS heap 26 to 26 MB, textures 13 to 13, geometries 4 to 4 |
+| Median 30 fps (world mode, TRI-7) | **Not yet measured as worlds.** Seed splats (single objects) ran 20 to 60 fps, see below |
 
 ## How to measure on a phone
 
 1. Open `https://trigram.leejianrong2.workers.dev/?debug=1` (reload twice if you see an old version).
 2. For the 4G number, use the phone on mobile data (Wi-Fi off). For a fair run, close other tabs.
-3. Tap **Run tour**. It scrolls through all 20 items (3 s each), then does 30 adjacent swipes up and back down. Takes about 3 minutes. Keep the screen on.
+3. Tap **Run tour**. It scrolls through all 20 items (3 s each), then does 10 more adjacent swipes (5 up, 5 down). With the 19 swipes of the item pass that is 29 transitions in all. Takes about 3 minutes. Keep the screen on.
 4. Tap **Copy report** and paste the JSON into the card (or `docs/`). If the clipboard is blocked, the report is shown on screen.
 
-What the numbers mean: `loadMs` is activation to interactive (fetch, parse, GPU upload), `fps` is the median over the 3 s dwell, `p95` is the 95th percentile frame time in ms. The swipe snapshot compares texture, geometry and JS heap counts at the same item before and after 30 swipes.
+What the numbers mean: `loadMs` is activation to interactive (fetch, parse, GPU upload), `fps` is the median over the 3 s dwell, `p95` is the 95th percentile frame time in ms. The swipe snapshot compares texture, geometry and JS heap counts at the same item before and after the swipes.
 
 ## Headless baseline (software GL, NOT representative of a phone)
 
@@ -50,3 +50,33 @@ Pixel 7 emulation in headless Chromium on the dev machine, real R2 files. Softwa
 | plant-scan | spz | 1.6 | 69 | 0.2 | 5726 | 4 | 13 |
 
 Load times above come from a warm run: the previous item's prefetch had usually already pulled the next file into the HTTP cache, so they understate a cold load. Use the phone run for the load-time target.
+
+## Phone result (2026-12-28, TRI-4)
+
+Android 10, Chrome 159, 411x721 at DPR 2.625, on mobile data. Full JSON is in the TRI-4 card comments.
+
+| Item | Format | MB | Load ms | fps | p95 ms | Worst ms | Triangles |
+|---|---|---|---|---|---|---|---|
+| mountain | spz | 10.2 | 449 | 20 | 51 | 52 | 2.0M |
+| chinese-sofa | glb | 0.6 | 146 | 59.9 | 18 | 32 | 704 |
+| worn-bookshelf | glb | 9.8 | 621 | 59.9 | 17 | 132 | 10k |
+| fire-escape | glb | 8 | 594 | 59.9 | 18 | 260 | 11k |
+| brass-candleholders | glb | 20.2 | 1004 | 59.9 | 23 | 1227 | 42k |
+| wooden-pier | glb | 15.1 | 1017 | 60.2 | 18 | 554 | 85k |
+| workshop | glb-scene | 3.5 | 236 | 59.9 | 18 | 22 | 78k |
+| lantern-lounge | glb-scene | 4 | 297 | 59.9 | 19 | 498 | 219k |
+| harbour | glb-scene | 5.4 | 264 | 59.9 | 19 | 173 | 302k |
+| tree | spz | 10.4 | 568 | 52.4 | 173 | 225 | 2.0M |
+| pizza | spz | 5.1 | 280 | 59.9 | 107 | 128 | 1.0M |
+| plant-scan | spz | 1.6 | 83 | 60.2 | 20 | 77 | 227k |
+
+The other 8 items look like their neighbours (all glTF at 59.9 fps, p95 17 to 19 ms). All 20 items reached `live`.
+
+What this says:
+
+- **Assets and scenes are fine.** Every glTF holds 60 fps with p95 under 25 ms, up to 302k triangles. The 4k-texture 20 MB asset loads in 1.0 s.
+- **First poster is the one miss**: 1261 ms against a 1.0 s target. That includes the manifest fetch and the first poster over mobile data. Follow-up card.
+- **Splats are the risk.** The 1M-splat mountain runs at 20 fps (below the 30 fps world target) and the tree and pizza have p95 frame times of 173 and 107 ms (visible stutter) even though their median is 52 to 60 fps. Sorting cost grows with splat count and these are single objects, not rooms. Real worlds (TRI-7) need a splat budget and likely a lower cap than the 60 MB planned. Follow-up card.
+- **Memory is flat** over the swipe phase (JS heap, textures, geometries). This does not measure real GPU memory, and textures are WebP, not KTX2 (TRI-11), so the GPU side is still untested.
+- **The 4G number is not clean.** A 10 MB file in 449 ms is about 180 Mbit/s, faster than 4G, so the phone was probably on a good 5G or LTE-A link, or the file was already cached. Load times for later items are also warm because of prefetch. Treat these as best case. A throttled run (Chrome DevTools remote debugging, 4G profile) would give the real figure.
+- The earlier 36 to 47 s stalls were a headless software-GL artifact: on the phone no item took more than 1.0 s to load.
