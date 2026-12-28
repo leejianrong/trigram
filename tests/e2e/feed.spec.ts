@@ -130,3 +130,10 @@ test("pinching on the model zooms", async ({ page }) => {
   const after = await view(page);
   expect(after.zoom).toBeLessThan(before.zoom * 0.7); // fingers moved apart: closer to the model
 });
+
+test("a failed manifest shows a message and a retry button instead of a black screen", async ({ page }) => {
+  await page.route("https://fixtures.test/**", (route) => route.fulfill({ status: 503, body: "down", headers: { "access-control-allow-origin": "*" } }));
+  await page.goto("/?media=https://fixtures.test");
+  await expect(page.locator("#boot-error")).toContainText("Could not start the feed");
+  await expect(page.locator("#boot-error button")).toBeVisible();
+});
