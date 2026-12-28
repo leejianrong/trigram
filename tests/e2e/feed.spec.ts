@@ -28,12 +28,13 @@ const states = (page: Page) => page.evaluate(() => (window as unknown as { __tri
 const stats = (page: Page) => page.evaluate(() => (window as unknown as { __trigram: { stats(): { geometries: number; textures: number; activeId: string } } }).__trigram.stats());
 
 test("scrolling 20 items: poster is ready first, one live view at a time, no errors", async ({ page }) => {
+  test.setTimeout(180_000); // CI has software GL on few cores: ~5x slower than a laptop
   const { errors } = await openFeed(page);
   await expect(page.locator(".slot")).toHaveCount(20);
   for (let i = 0; i < 20; i++) {
     await goTo(page, i);
     const slot = page.locator(".slot").nth(i);
-    await expect(slot).toHaveAttribute("data-state", "live", { timeout: 15000 });
+    await expect(slot).toHaveAttribute("data-state", "live", { timeout: 45_000 });
     const posterReady = await slot.locator("img.poster").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
     expect(posterReady, `poster of item ${i}`).toBe(true);
     const busy = (await states(page)).filter(([, s]) => s !== "poster");
@@ -44,11 +45,12 @@ test("scrolling 20 items: poster is ready first, one live view at a time, no err
 });
 
 test("GPU memory is freed when leaving an item", async ({ page }) => {
+  test.setTimeout(180_000);
   await openFeed(page);
   const seen: { geometries: number; textures: number }[] = [];
   for (let i = 0; i < 12; i++) {
     await goTo(page, i);
-    await expect(page.locator(".slot").nth(i)).toHaveAttribute("data-state", "live", { timeout: 15000 });
+    await expect(page.locator(".slot").nth(i)).toHaveAttribute("data-state", "live", { timeout: 45_000 });
     seen.push(await stats(page));
   }
   // Splat items hold more textures than glTF items, so compare each item with the previous one of the same kind (i % 3).
@@ -63,7 +65,7 @@ test("GPU memory is freed when leaving an item", async ({ page }) => {
 test("the next item's file is prefetched before it is reached", async ({ page }) => {
   const { requests } = await openFeed(page);
   await goTo(page, 0);
-  await expect(page.locator(".slot").nth(0)).toHaveAttribute("data-state", "live", { timeout: 15000 });
+  await expect(page.locator(".slot").nth(0)).toHaveAttribute("data-state", "live", { timeout: 45_000 });
   await expect.poll(() => requests.filter((r) => r === "points.spz").length, { timeout: 5000 }).toBeGreaterThan(0);
   expect(await states(page).then((s) => s[1]?.[1])).toBe("poster");
 });
