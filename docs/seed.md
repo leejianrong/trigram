@@ -1,16 +1,18 @@
 # V1 seed set
 
-20 posts for the V1 performance spike (TRI-2): 12 assets, 4 glTF scene worlds, 4 splat worlds. All CC0 or CC-BY, credits in `seed/ATTRIBUTION.md`.
+21 posts: the 20 from the V1 performance spike (TRI-2: 12 assets, 4 glTF scene worlds, 4 splat worlds) plus the `street` world (TRI-23). All CC0 or CC-BY, credits in `seed/ATTRIBUTION.md`.
 
 **Hosted at** `https://pub-7f148a7cf9e44d2987764ba3ef8ad20f.r2.dev` (R2 bucket `trigram-seed`, public dev URL, CORS open for GET). `manifest.json` at the root lists every file. This URL is rate-limited by Cloudflare and is for development only. The production media origin comes with TRI-12.
 
 **Rebuild:** `node scripts/seed/build.mjs [id ...]`, then `node scripts/seed/poster.mjs`, `node scripts/seed/attribution.mjs`, `scripts/seed/upload.sh`. Raw downloads go to `.seed-work/` and outputs to `seed/out/`, both gitignored.
 
-**Sizes:** assets 0.4 to 20 MB, scenes 3.5 to 5.4 MB, splats 1.6 to 10.4 MB (113k to 1M splats).
+**Sizes:** assets 0.4 to 20 MB, scenes 3.5 to 5.4 MB, object splats 1.6 to 10.4 MB (113k to 1M splats), `street` 23.6 MB (2.67M splats).
 
 ## Known gaps (matter for V1/V2 results)
 
 - Optimized with WebP textures and meshopt. The plan says KTX2; that needs the `toktx` binary and is left to TRI-11. WebP decodes to full RGBA on the GPU, so memory use here is higher than KTX2 would be. Treat V1 GPU numbers as pessimistic.
-- Splat "worlds" are single objects (mesh-to-splat conversions and small scans), not room-scale captures. The 60 MB world cap and the 40 MB splat fly-through in TRI-7 are not exercised yet. A room-scale CC0 capture is needed (candidate: the 3D SCAN STUDIO iris CC0 pack, ~2M splats, hosted on Box).
+- Splat worlds are single objects except `street` (TRI-23): a street intersection, 2.67M splats, 23.6 MB as SPZ, Z-up (`upAxis: "+z"`), CC-BY-4.0 by cfahlgren1 with a CC-BY Model Y baked in (credits in `seed/ATTRIBUTION.md`). It exercises splat count (2.67x the next biggest) but at 23.6 MB it sits below the 30 to 60 MB the card asked for, because SPZ here drops spherical harmonics. The 60 MB world cap is still untested. It is a street, not a room. No clean CC0/CC-BY room-scale splat turned up: InteriorGS is gated and not openly licensed, SceneSplat-49K is CC-BY-SA aggregated from non-commercial datasets, and the 3D SCAN STUDIO iris pack named in the plan is full-body scans, not rooms.
+- The `street` poster is a software-GL render cropped by hand: stray distant splats inflate the bounding sphere, so the default framing shows the street small. TRI-7 should frame worlds from a robust (percentile) bound, not the full sphere.
+- `street` rebuild: download the `.ply` from the dataset page, `transcodeSpz` it (see `scripts/seed/build.mjs` for the call). It is not in `build.mjs` yet.
 - glTF scene worlds are composed from props on a flat floor. They test triangle and texture load, not real level design.
 - Tool-converted SPZ drops spherical harmonics (the dataset has none).

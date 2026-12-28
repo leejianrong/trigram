@@ -480,5 +480,33 @@
     "author": "Marcel Padilla",
     "source": "https://github.com/marcelpadilla/splats/tree/main/data/plant",
     "upAxis": "-y"
+  },
+  {
+    "id": "street",
+    "kind": "world",
+    "title": "Street intersection",
+    "format": "spz",
+    "file": "street.spz",
+    "bytes": 23552821,
+    "splats": 2671814,
+    "poster": "street.poster.webp",
+    "license": "CC-BY-4.0",
+    "author": "cfahlgren1",
+    "source": "https://huggingface.co/datasets/cfahlgren1/tesla-fsd-street-splat",
+    "upAxis": "+z",
+    "credits": [
+      {
+        "name": "Drive footage (Tesla FSD six-camera dataset)",
+        "author": "cfahlgren1",
+        "license": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/cfahlgren1/tesla-fsd-drive-5min"
+      },
+      {
+        "name": "Tesla Model Y 2021 (recoloured, converted to splats)",
+        "author": "763468712",
+        "license": "CC-BY-4.0",
+        "source": "https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970"
+      }
+    ]
   }
 ]

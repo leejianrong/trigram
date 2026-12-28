@@ -1,3 +1,13 @@
+export type UpAxis = "+y" | "-y" | "+z";
+
+/** Rotation (x, y, z, w) that turns a splat captured with this up axis into three.js's +Y-up world. */
+export function upAxisQuaternion(up: UpAxis): [number, number, number, number] {
+  const h = Math.SQRT1_2;
+  if (up === "-y") return [1, 0, 0, 0]; // 180 degrees about X
+  if (up === "+z") return [-h, 0, 0, h]; // -90 degrees about X
+  return [0, 0, 0, 1];
+}
+
 export interface FeedItem {
   id: string;
   kind: "asset" | "world";
@@ -8,7 +18,7 @@ export interface FeedItem {
   bytes: number;
   license: string;
   author: string;
-  upAxis: "+y" | "-y";
+  upAxis: UpAxis;
 }
 
 interface RawEntry {
@@ -21,7 +31,7 @@ interface RawEntry {
   bytes: number;
   license: string;
   author: string;
-  upAxis?: "+y" | "-y";
+  upAxis?: UpAxis;
 }
 
 export function parseManifest(raw: unknown, base: string): FeedItem[] {
