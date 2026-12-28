@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
+  workers: process.env.CI ? undefined : 1, // shared dev box: software GL is CPU-heavy, so one browser at a time locally
   retries: 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },

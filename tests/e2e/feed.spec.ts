@@ -277,3 +277,40 @@ test("fly mode: the joystick moves the camera and the controls survive rotating 
   expect(b2.y + b2.height).toBeLessThanOrEqual(size.width);
   expect(errors).toEqual([]);
 });
+
+for (const [index, label] of [[1, "splat"], [2, "glTF scene"]] as const) {
+  test(`10 enter/exit cycles on a ${label} leave GPU memory flat`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const { errors } = await openFeed(page);
+    const slot = await enterWorld(page, index);
+    const seen: { geometries: number; textures: number }[] = [];
+    for (let i = 0; i < 10; i++) {
+      if (i > 0) await slot.locator(".enter").click();
+      await expect(slot).toHaveAttribute("data-entered", "true");
+      await page.keyboard.down("w");
+      await page.waitForTimeout(150);
+      await page.keyboard.up("w");
+      await slot.locator(".exit").click();
+      await expect(slot).not.toHaveAttribute("data-entered", "true");
+      const s = await stats(page);
+      seen.push({ geometries: s.geometries, textures: s.textures });
+    }
+    // Compare from the third cycle on: Spark allocates a few textures lazily at first.
+    expect(seen.slice(2).map((s) => s.geometries)).toEqual(Array(8).fill(seen[2]!.geometries));
+    expect(seen.slice(2).map((s) => s.textures)).toEqual(Array(8).fill(seen[2]!.textures));
+    expect(errors).toEqual([]);
+  });
+}
+
+test("scripted fly-through reports frame times and moves the camera", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors } = await openFeed(page);
+  await enterWorld(page, 2);
+  const start = (await fly(page))!;
+  const summary = await page.evaluate(() => (window as unknown as { __trigram: { flyThrough(ms: number): Promise<{ frames: number; fps: number }> } }).__trigram.flyThrough(2000));
+  expect(summary.frames).toBeGreaterThan(5);
+  expect(summary.fps).toBeGreaterThan(0);
+  const end = (await fly(page))!;
+  expect(Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z)).toBeGreaterThan(0.01);
+  expect(errors).toEqual([]);
+});

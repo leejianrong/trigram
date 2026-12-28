@@ -24,14 +24,15 @@ function showBootError(err: unknown): void {
 let items: FeedItem[] = [];
 try {
   items = await loadManifest(mediaBase());
-  const { viewer, slots, loads, firstPosterMs } = mountFeed(root, items);
+  const { viewer, slots, loads, firstPosterMs, enterActive, leaveActive } = mountFeed(root, items);
   const tour = createTour(viewer, slots, loads, firstPosterMs);
-  if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour);
+  if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour, { enterActive, leaveActive });
   // Debug/test handle: GPU memory counters, per-item state and camera view, no behaviour.
   (window as unknown as { __trigram: unknown }).__trigram = {
     stats: () => viewer.stats(),
     view: () => viewer.view(),
     fly: () => viewer.flyPose(),
+    flyThrough: (ms: number) => viewer.flyThrough(ms),
     tour,
     states: () => slots.map((s) => [s.data.id, s.el.dataset.state]),
   };
