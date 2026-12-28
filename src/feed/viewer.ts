@@ -3,7 +3,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
+import { ViewGizmo } from "./gizmo";
 import type { FeedItem } from "./manifest";
+import { cameraDirection, OrbitState } from "./orbit";
 
 export interface ViewerStats {
   geometries: number;
@@ -26,11 +28,12 @@ export class SharedViewer {
   private currentId: string | null = null;
   private target = new THREE.Vector3();
   private radius = 1;
-  private azimuth = 0.6;
-  private elevation = 0.25;
-  private zoom = 1;
-  private autoRotate = true;
-  private drag: { x: number; y: number; id: number } | null = null;
+  private orbit = new OrbitState();
+  private gizmo = new ViewGizmo(this.orbit);
+  private baseZoom = 1;
+  private last = performance.now();
+  private pointers = new Map<number, { x: number; y: number }>();
+  private pinchDist = 0;
 
   constructor() {
     this.canvas.className = "viewer";
@@ -46,7 +49,7 @@ export class SharedViewer {
 
   /** Move the canvas into `host` (the active feed slot). */
   attach(host: HTMLElement): void {
-    if (this.canvas.parentElement !== host) host.append(this.canvas);
+    if (this.canvas.parentElement !== host) host.append(this.canvas, this.gizmo.el);
     this.resize();
   }
 
@@ -58,11 +61,13 @@ export class SharedViewer {
     }
     this.clear();
     if (item.format === "spz") obj.quaternion.set(item.upAxis === "-y" ? 1 : 0, 0, 0, item.upAxis === "-y" ? 0 : 1);
+    // Spark keeps drawing its last accumulated splats until the next update, which it skips when no SplatMesh is in the scene.
+    this.spark.visible = obj instanceof SplatMesh;
     this.scene.add(obj);
     this.current = obj;
     this.currentId = item.id;
     this.frameObject(obj, item);
-    this.autoRotate = true;
+    this.orbit.reset(this.baseZoom);
   }
 
   clear(): void {
@@ -72,6 +77,11 @@ export class SharedViewer {
       this.current = null;
       this.currentId = null;
     }
+  }
+
+  view(): { azimuth: number; elevation: number; zoom: number } {
+    const { azimuth, elevation, zoom } = this.orbit;
+    return { azimuth, elevation, zoom };
   }
 
   stats(): ViewerStats {
@@ -109,7 +119,7 @@ export class SharedViewer {
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     this.target.copy(sphere.center);
     this.radius = sphere.radius || 1;
-    this.zoom = item.kind === "world" ? 0.8 : 1;
+    this.baseZoom = item.kind === "world" ? 0.8 : 1;
     this.camera.near = this.radius / 100;
     this.camera.far = this.radius * 100;
     this.camera.updateProjectionMatrix();
@@ -124,42 +134,59 @@ export class SharedViewer {
   }
 
   private frame(): void {
+    const now = performance.now();
+    const dt = Math.min((now - this.last) / 1000, 0.1);
+    this.last = now;
     if (!this.current) return;
-    if (this.autoRotate) this.azimuth += 0.004;
+    this.orbit.update(dt);
+    this.gizmo.update();
     const vf = THREE.MathUtils.degToRad(this.camera.fov);
     const hf = 2 * Math.atan(Math.tan(vf / 2) * this.camera.aspect);
-    const dist = (this.radius / Math.sin(Math.min(vf, hf) / 2)) * 1.1 * this.zoom;
-    const e = this.elevation, a = this.azimuth;
-    this.camera.position.set(
-      this.target.x + dist * Math.cos(e) * Math.sin(a),
-      this.target.y + dist * Math.sin(e),
-      this.target.z + dist * Math.cos(e) * Math.cos(a),
-    );
+    const dist = (this.radius / Math.sin(Math.min(vf, hf) / 2)) * 1.1 * this.orbit.zoom;
+    const [dx, dy, dz] = cameraDirection(this.orbit.azimuth, this.orbit.elevation);
+    this.camera.position.set(this.target.x + dist * dx, this.target.y + dist * dy, this.target.z + dist * dz);
     this.camera.lookAt(this.target);
     this.renderer.render(this.scene, this.camera);
   }
 
-  // Horizontal drag orbits. Vertical pans stay with the browser so the feed can scroll (touch-action: pan-y).
+  // One finger: horizontal drag orbits (vertical pans stay with the browser so the feed scrolls, touch-action: pan-y).
+  // Two fingers: pinch zooms. Full orbit comes from the view gizmo, which owns its own touches.
   private bindControls(): void {
     const c = this.canvas;
     c.addEventListener("pointerdown", (e) => {
-      this.drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      this.autoRotate = false;
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pointers.size === 2) this.pinchDist = this.pointerDistance();
     });
     c.addEventListener("pointermove", (e) => {
-      if (!this.drag || e.pointerId !== this.drag.id) return;
-      this.azimuth -= (e.clientX - this.drag.x) * 0.008;
-      if (e.pointerType === "mouse") this.elevation = THREE.MathUtils.clamp(this.elevation + (e.clientY - this.drag.y) * 0.006, -1.2, 1.2);
-      this.drag.x = e.clientX;
-      this.drag.y = e.clientY;
+      const p = this.pointers.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX;
+      p.y = e.clientY;
+      if (this.pointers.size === 2) {
+        const d = this.pointerDistance();
+        if (this.pinchDist > 0 && d > 0) this.orbit.zoomBy(this.pinchDist / d);
+        this.pinchDist = d;
+      } else if (this.pointers.size === 1) {
+        this.orbit.orbit(-dx * 0.008, e.pointerType === "mouse" ? dy * 0.006 : 0);
+      }
     });
-    const end = () => { this.drag = null; };
+    const end = (e: PointerEvent) => {
+      this.pointers.delete(e.pointerId);
+      this.pinchDist = 0;
+    };
     c.addEventListener("pointerup", end);
     c.addEventListener("pointercancel", end);
+    c.addEventListener("dblclick", () => this.orbit.reset(this.baseZoom));
     c.addEventListener("wheel", (e) => {
       e.preventDefault();
-      this.zoom = THREE.MathUtils.clamp(this.zoom * Math.exp(e.deltaY * 0.001), 0.2, 3);
+      this.orbit.zoomBy(Math.exp(e.deltaY * 0.001));
     }, { passive: false });
+  }
+
+  private pointerDistance(): number {
+    const [a, b] = [...this.pointers.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   }
 }
 

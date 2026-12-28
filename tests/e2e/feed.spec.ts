@@ -25,7 +25,11 @@ async function openFeed(page: Page) {
 
 const goTo = (page: Page, i: number) => page.evaluate((n) => document.querySelectorAll(".slot")[n]?.scrollIntoView({ block: "start" }), i);
 const states = (page: Page) => page.evaluate(() => (window as unknown as { __trigram: { states(): [string, string][] } }).__trigram.states());
-const stats = (page: Page) => page.evaluate(() => (window as unknown as { __trigram: { stats(): { geometries: number; textures: number; activeId: string } } }).__trigram.stats());
+// renderer.info describes the last frame drawn, so wait for two fresh frames before trusting it.
+const stats = (page: Page) => page.evaluate(async () => {
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return (window as unknown as { __trigram: { stats(): { geometries: number; textures: number; triangles: number; splats: boolean; activeId: string } } }).__trigram.stats();
+});
 
 test("scrolling 20 items: poster is ready first, one live view at a time, no errors", async ({ page }) => {
   test.setTimeout(180_000); // CI has software GL on few cores: ~5x slower than a laptop
@@ -47,12 +51,14 @@ test("scrolling 20 items: poster is ready first, one live view at a time, no err
 test("GPU memory is freed when leaving an item", async ({ page }) => {
   test.setTimeout(180_000);
   await openFeed(page);
-  const seen: { geometries: number; textures: number }[] = [];
+  const seen: { geometries: number; textures: number; triangles: number; splats: boolean }[] = [];
   for (let i = 0; i < 12; i++) {
     await goTo(page, i);
     await expect(page.locator(".slot").nth(i)).toHaveAttribute("data-state", "live", { timeout: 45_000 });
     seen.push(await stats(page));
   }
+  // A glTF item must render only itself: the fixture sphere is 1152 triangles. Extra triangles mean the previous splat is still being drawn.
+  for (const [i, v] of seen.entries()) if (!v.splats) expect(v.triangles, `triangles at item ${i}`).toBe(1152);
   // Splat items hold more textures than glTF items, so compare each item with the previous one of the same kind (i % 3).
   // The first splat leaves a fixed set of Spark textures allocated for the session, so measure from the second visit on: a per-visit leak shows up as growth along 3,6,9 (and 4,7,10 and 5,8,11).
   for (let k = 0; k < 3; k++) {
@@ -68,4 +74,59 @@ test("the next item's file is prefetched before it is reached", async ({ page })
   await expect(page.locator(".slot").nth(0)).toHaveAttribute("data-state", "live", { timeout: 45_000 });
   await expect.poll(() => requests.filter((r) => r === "points.spz").length, { timeout: 5000 }).toBeGreaterThan(0);
   expect(await states(page).then((s) => s[1]?.[1])).toBe("poster");
+});
+
+type View = { azimuth: number; elevation: number; zoom: number };
+const view = (page: Page) => page.evaluate(() => (window as unknown as { __trigram: { view(): View } }).__trigram.view());
+
+async function liveFirstItem(page: Page) {
+  await openFeed(page);
+  await expect(page.locator(".slot").nth(0)).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+}
+
+test("tapping a gizmo axis snaps to the top and bottom views", async ({ page }) => {
+  await liveFirstItem(page);
+  await page.locator('.slot[data-state=live] .gizmo [data-axis="+y"]').click();
+  await expect.poll(async () => (await view(page)).elevation, { timeout: 5000 }).toBeGreaterThan(1.5);
+  await page.locator('.slot[data-state=live] .gizmo [data-axis="-y"]').click();
+  await expect.poll(async () => (await view(page)).elevation, { timeout: 5000 }).toBeLessThan(-1.5);
+  await page.locator('.slot[data-state=live] .gizmo [data-axis="+z"]').click();
+  await expect.poll(async () => Math.abs((await view(page)).elevation), { timeout: 5000 }).toBeLessThan(0.01);
+});
+
+test("dragging the gizmo orbits in both axes", async ({ page }) => {
+  await liveFirstItem(page);
+  const gizmo = page.locator(".slot[data-state=live] .gizmo");
+  const box = (await gizmo.boundingBox())!;
+  // Find a point on the gizmo background (not on an axis ball) to start the drag.
+  const start = await gizmo.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    for (let dy = 8; dy < r.height - 8; dy += 6) for (let dx = 8; dx < r.width - 8; dx += 6) {
+      if (document.elementFromPoint(r.left + dx, r.top + dy) === el) return { x: r.left + dx, y: r.top + dy };
+    }
+    return null;
+  });
+  expect(start, `background point inside ${JSON.stringify(box)}`).not.toBeNull();
+  const before = await view(page);
+  await page.mouse.move(start!.x, start!.y);
+  await page.mouse.down();
+  await page.mouse.move(start!.x - 20, start!.y + 40, { steps: 6 });
+  await page.mouse.up();
+  const after = await view(page);
+  expect(after.elevation - before.elevation).toBeGreaterThan(0.3);
+  expect(Math.abs(after.azimuth - before.azimuth)).toBeGreaterThan(0.1);
+});
+
+test("pinching on the model zooms", async ({ page }) => {
+  await liveFirstItem(page);
+  const before = await view(page);
+  await page.locator("canvas.viewer").evaluate((c) => {
+    const fire = (type: string, id: number, x: number) =>
+      c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: "touch", clientX: x, clientY: 400, bubbles: true }));
+    fire("pointerdown", 1, 150); fire("pointerdown", 2, 250);
+    for (let i = 1; i <= 5; i++) { fire("pointermove", 1, 150 - i * 15); fire("pointermove", 2, 250 + i * 15); }
+    fire("pointerup", 1, 75); fire("pointerup", 2, 325);
+  });
+  const after = await view(page);
+  expect(after.zoom).toBeLessThan(before.zoom * 0.7); // fingers moved apart: closer to the model
 });
