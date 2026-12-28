@@ -1,0 +1,74 @@
+import { activate, deactivate, failed, initial, loaded, type Item } from "./itemState";
+import type { FeedItem } from "./manifest";
+import { SharedViewer } from "./viewer";
+
+interface Slot {
+  data: FeedItem;
+  el: HTMLElement;
+  item: Item;
+  abort: AbortController | null;
+}
+
+export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[] } {
+  const viewer = new SharedViewer();
+  const slots: Slot[] = items.map((data) => {
+    const el = document.createElement("section");
+    el.className = "slot";
+    el.dataset.id = data.id;
+    el.dataset.state = "poster";
+    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><b></b><span></span></div>`;
+    const img = el.querySelector("img") as HTMLImageElement;
+    img.alt = data.title;
+    img.loading = "lazy";
+    img.src = data.posterUrl;
+    (el.querySelector("b") as HTMLElement).textContent = data.title;
+    (el.querySelector("span") as HTMLElement).textContent = `${data.kind} · ${data.license} · ${data.author}`;
+    root.append(el);
+    return { data, el, item: initial(), abort: null };
+  });
+
+  const set = (s: Slot, item: Item) => {
+    s.item = item;
+    s.el.dataset.state = item.state;
+  };
+  const prefetched = new Set<string>();
+  const prefetch = (s: Slot | undefined) => {
+    if (!s || prefetched.has(s.data.url)) return;
+    prefetched.add(s.data.url);
+    void fetch(s.data.url, { priority: "low" } as RequestInit).then((r) => r.arrayBuffer()).catch(() => prefetched.delete(s.data.url));
+  };
+
+  let active: Slot | null = null;
+  async function setActive(next: Slot) {
+    if (active === next) return;
+    if (active) {
+      active.abort?.abort();
+      set(active, deactivate(active.item));
+    }
+    viewer.clear();
+    active = next;
+    const started = activate(next.item);
+    set(next, started);
+    viewer.attach(next.el);
+    next.abort = new AbortController();
+    try {
+      await viewer.show(next.data, next.abort.signal);
+      set(next, loaded(next.item, started.generation));
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") {
+        console.warn(`load failed for ${next.data.id}`, e);
+        set(next, failed(next.item, started.generation));
+      }
+    }
+    prefetch(slots[slots.indexOf(next) + 1]);
+  }
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) if (e.isIntersecting) void setActive(slots.find((s) => s.el === e.target) as Slot);
+    },
+    { root, threshold: 0.6 },
+  );
+  for (const s of slots) io.observe(s.el);
+  return { viewer, slots };
+}

@@ -1,32 +1,16 @@
-import * as THREE from "three";
+import { mediaBase } from "./config";
+import { mountFeed } from "./feed/feed";
+import { loadManifest } from "./feed/manifest";
 
-// Placeholder scene proving WebGL works on the device. The real feed arrives in TRI-3.
-const canvas = document.querySelector<HTMLCanvasElement>("#stage");
-if (!canvas) throw new Error("#stage canvas missing");
+const root = document.querySelector<HTMLElement>("#feed");
+if (!root) throw new Error("#feed missing");
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-camera.position.z = 3;
-const mesh = new THREE.Mesh(
-  new THREE.IcosahedronGeometry(1, 1),
-  new THREE.MeshNormalMaterial({ flatShading: true }),
-);
-scene.add(mesh);
+const items = await loadManifest(mediaBase());
+const { viewer, slots } = mountFeed(root, items);
 
-function resize() {
-  const { clientWidth: w, clientHeight: h } = canvas as HTMLCanvasElement;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-}
-window.addEventListener("resize", resize);
-resize();
-
-renderer.setAnimationLoop((t) => {
-  mesh.rotation.y = t / 2000;
-  renderer.render(scene, camera);
-});
-
+// Debug/test handle: GPU memory counters and per-item state, no behaviour.
+(window as unknown as { __trigram: unknown }).__trigram = {
+  stats: () => viewer.stats(),
+  states: () => slots.map((s) => [s.data.id, s.el.dataset.state]),
+};
 document.documentElement.dataset.ready = "true";

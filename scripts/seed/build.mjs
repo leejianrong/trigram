@@ -128,7 +128,7 @@ for (const p of src.splats.filter((p) => want(p.id))) {
   await fs.writeFile(path.join(OUT, `${p.id}.spz`), fileBytes);
   await fs.writeFile(path.join(OUT, `${p.id}.thumb.png`), await get(`${RAW}/${p.padilla}/thumb.png`));
   const lod = p.lod ? meta.lods.find((l) => l.lod === p.lod) : meta;
-  put({ id: p.id, kind: p.kind, title: meta.title, format: "spz", file: `${p.id}.spz`, bytes: fileBytes.length, splats: lod.splats, poster: `${p.id}.thumb.png`, license: meta.license, author: meta.author ?? "unknown", source: `https://github.com/marcelpadilla/splats/tree/main/data/${p.padilla}` });
+  put({ id: p.id, kind: p.kind, title: meta.title, format: "spz", file: `${p.id}.spz`, bytes: fileBytes.length, splats: lod.splats, upAxis: meta.geometry?.up_axis ?? "+y", poster: `${p.id}.thumb.png`, license: meta.license, author: meta.author ?? "unknown", source: `https://github.com/marcelpadilla/splats/tree/main/data/${p.padilla}` });
   console.log("splat", p.id, (fileBytes.length / 1e6).toFixed(1), "MB", lod.splats, "splats");
 }
 
