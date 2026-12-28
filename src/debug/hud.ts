@@ -1,0 +1,128 @@
+import type { LoadRecord } from "../feed/feed";
+import type { SharedViewer } from "../feed/viewer";
+
+interface Slotish { data: { id: string; format: string; bytes: number }; el: HTMLElement }
+
+export interface ItemReport {
+  id: string;
+  format: string;
+  mb: number;
+  loadMs: number | null;
+  state: string;
+  fps: number;
+  p95Ms: number;
+  worstMs: number;
+  geometries: number;
+  textures: number;
+  triangles: number;
+}
+
+export interface TourReport {
+  device: string;
+  dpr: number;
+  screen: string;
+  firstPosterMs: number | null;
+  items: ItemReport[];
+  swipes: { count: number; heapMbStart: number | null; heapMbEnd: number | null; texturesStart: number; texturesEnd: number; geometriesStart: number; geometriesEnd: number; errors: number };
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const heapMb = () => {
+  const m = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+  return m ? Math.round(m.usedJSHeapSize / 1e5) / 10 : null;
+};
+
+export function createTour(viewer: SharedViewer, slots: Slotish[], loads: LoadRecord[], firstPosterMs: () => number | null) {
+  const goTo = (i: number) => slots[i]?.el.scrollIntoView({ block: "start" });
+  const settle = async (i: number, timeoutMs: number) => {
+    const el = slots[i]!.el;
+    const t0 = performance.now();
+    while (performance.now() - t0 < timeoutMs) {
+      if (el.dataset.state === "live" || el.dataset.state === "error") return el.dataset.state;
+      await sleep(50);
+    }
+    return "timeout";
+  };
+
+  return async function runTour(opts: { dwellMs?: number; extraSwipes?: number; onProgress?: (msg: string) => void } = {}): Promise<TourReport> {
+    const dwell = opts.dwellMs ?? 3000;
+    const extra = opts.extraSwipes ?? 10;
+    const items: ItemReport[] = [];
+    let errors = 0;
+    goTo(0);
+    await sleep(500);
+    for (let i = 0; i < slots.length; i++) {
+      opts.onProgress?.(`item ${i + 1}/${slots.length}`);
+      goTo(i);
+      const state = await settle(i, 60_000);
+      if (state !== "live") errors++;
+      viewer.frames.reset();
+      await sleep(dwell);
+      const f = viewer.frames.summary();
+      const st = viewer.stats();
+      const load = loads.filter((l) => l.id === slots[i]!.data.id).at(-1);
+      items.push({ id: slots[i]!.data.id, format: slots[i]!.data.format, mb: Math.round(slots[i]!.data.bytes / 1e5) / 10, loadMs: load?.ms ?? null, state, fps: Math.round(f.fps * 10) / 10, p95Ms: Math.round(f.p95Ms), worstMs: Math.round(f.worstMs), geometries: st.geometries, textures: st.textures, triangles: st.triangles });
+    }
+    // Adjacent swipes: up half the count, then back down, so the "after" snapshot is the same item as "before".
+    const before = { heap: heapMb(), ...viewer.stats() };
+    const half = Math.floor(extra / 2);
+    let pos = slots.length - 1;
+    for (let k = 0; k < half * 2; k++) {
+      opts.onProgress?.(`swipe ${k + 1}/${half * 2}`);
+      pos += k < half ? -1 : 1;
+      goTo(pos);
+      if ((await settle(pos, 60_000)) !== "live") errors++;
+      await sleep(Math.min(dwell, 800));
+    }
+    const after = { heap: heapMb(), ...viewer.stats() };
+    return {
+      device: navigator.userAgent,
+      dpr: window.devicePixelRatio,
+      screen: `${window.innerWidth}x${window.innerHeight}`,
+      firstPosterMs: firstPosterMs() === null ? null : Math.round(firstPosterMs()!),
+      items,
+      swipes: { count: half * 2, heapMbStart: before.heap, heapMbEnd: after.heap, texturesStart: before.textures, texturesEnd: after.textures, geometriesStart: before.geometries, geometriesEnd: after.geometries, errors },
+    };
+  };
+}
+
+/** Floating overlay, shown with ?debug=1. Live numbers, a "Run tour" button and a copyable report. */
+export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: ReturnType<typeof createTour>): void {
+  const box = document.createElement("div");
+  box.id = "hud";
+  box.innerHTML = `<pre></pre><div><button data-act="tour">Run tour</button> <button data-act="copy" disabled>Copy report</button></div><small></small>`;
+  document.body.append(box);
+  const pre = box.querySelector("pre")!, small = box.querySelector("small")!;
+  const tourBtn = box.querySelector<HTMLButtonElement>('[data-act="tour"]')!, copyBtn = box.querySelector<HTMLButtonElement>('[data-act="copy"]')!;
+  let report: TourReport | null = null;
+
+  setInterval(() => {
+    const f = viewer.frames.summary(), st = viewer.stats(), last = loads.at(-1);
+    const heap = heapMb();
+    pre.textContent = `${Math.round(f.fps)} fps  p95 ${Math.round(f.p95Ms)}ms\nload ${last ? `${last.id} ${last.ms}ms` : "-"}\ngeo ${st.geometries} tex ${st.textures} tri ${st.triangles}${heap !== null ? `\nheap ${heap}MB` : ""}`;
+  }, 250);
+
+  tourBtn.addEventListener("click", async () => {
+    tourBtn.disabled = true;
+    copyBtn.disabled = true;
+    try {
+      report = await runTour({ onProgress: (m) => (small.textContent = `Touring: ${m}`) });
+      small.textContent = `Done. ${report.items.filter((i) => i.state !== "live").length} problems. Tap Copy report.`;
+      copyBtn.disabled = false;
+    } catch (e) {
+      small.textContent = `Tour failed: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    tourBtn.disabled = false;
+  });
+  copyBtn.addEventListener("click", async () => {
+    if (!report) return;
+    const text = JSON.stringify(report, null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      small.textContent = "Copied.";
+    } catch {
+      pre.textContent = text; // clipboard blocked: show it so it can be selected
+      small.textContent = "Clipboard blocked; report shown above.";
+    }
+  });
+}

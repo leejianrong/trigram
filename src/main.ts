@@ -1,5 +1,6 @@
 import { mediaBase } from "./config";
 import { mountFeed } from "./feed/feed";
+import { createTour, mountHud } from "./debug/hud";
 import { loadManifest, type FeedItem } from "./feed/manifest";
 import { reloadWhenUpdated } from "./updates";
 
@@ -23,11 +24,14 @@ function showBootError(err: unknown): void {
 let items: FeedItem[] = [];
 try {
   items = await loadManifest(mediaBase());
-  const { viewer, slots } = mountFeed(root, items);
+  const { viewer, slots, loads, firstPosterMs } = mountFeed(root, items);
+  const tour = createTour(viewer, slots, loads, firstPosterMs);
+  if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour);
   // Debug/test handle: GPU memory counters, per-item state and camera view, no behaviour.
   (window as unknown as { __trigram: unknown }).__trigram = {
     stats: () => viewer.stats(),
     view: () => viewer.view(),
+    tour,
     states: () => slots.map((s) => [s.data.id, s.el.dataset.state]),
   };
 } catch (e) {

@@ -9,7 +9,17 @@ interface Slot {
   abort: AbortController | null;
 }
 
-export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[] } {
+export interface LoadRecord {
+  id: string;
+  format: FeedItem["format"];
+  bytes: number;
+  /** Activation to interactive: fetch + parse + GPU upload. */
+  ms: number;
+}
+
+export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null } {
+  const loads: LoadRecord[] = [];
+  let firstPoster: number | null = null;
   const viewer = new SharedViewer();
   const slots: Slot[] = items.map((data) => {
     const el = document.createElement("section");
@@ -20,6 +30,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     const img = el.querySelector("img") as HTMLImageElement;
     img.alt = data.title;
     img.loading = "lazy";
+    img.addEventListener("load", () => { firstPoster ??= performance.now(); }, { once: true });
     img.src = data.posterUrl;
     (el.querySelector("b") as HTMLElement).textContent = data.title;
     (el.querySelector("span") as HTMLElement).textContent = `${data.kind} · ${data.license} · ${data.author}`;
@@ -51,9 +62,11 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     set(next, started);
     viewer.attach(next.el);
     next.abort = new AbortController();
+    const t0 = performance.now();
     try {
       await viewer.show(next.data, next.abort.signal);
       set(next, loaded(next.item, started.generation));
+      loads.push({ id: next.data.id, format: next.data.format, bytes: next.data.bytes, ms: Math.round(performance.now() - t0) });
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
         console.warn(`load failed for ${next.data.id}`, e);
@@ -70,5 +83,5 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     { root, threshold: 0.6 },
   );
   for (const s of slots) io.observe(s.el);
-  return { viewer, slots };
+  return { viewer, slots, loads, firstPosterMs: () => firstPoster };
 }
