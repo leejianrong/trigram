@@ -6,6 +6,10 @@ const FIX = path.resolve(import.meta.dirname, "../fixtures");
 const types: Record<string, string> = { ".json": "application/json", ".glb": "model/gltf-binary", ".webp": "image/webp", ".spz": "application/octet-stream" };
 
 async function openFeed(page: Page) {
+  return openFeedWith(page, "");
+}
+
+async function openFeedWith(page: Page, extra: string) {
   const errors: string[] = [];
   const requests: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -18,7 +22,7 @@ async function openFeed(page: Page) {
       headers: { "content-type": types[path.extname(file)] ?? "application/octet-stream", "access-control-allow-origin": "*" },
     });
   });
-  await page.goto("/?media=https://fixtures.test");
+  await page.goto(`/?media=https://fixtures.test${extra}`);
   await expect(page.locator("html[data-ready=true]")).toBeAttached();
   return { errors, requests };
 }
@@ -136,4 +140,19 @@ test("a failed manifest shows a message and a retry button instead of a black sc
   await page.goto("/?media=https://fixtures.test");
   await expect(page.locator("#boot-error")).toContainText("Could not start the feed");
   await expect(page.locator("#boot-error button")).toBeVisible();
+});
+
+test("debug HUD runs a tour and returns a report", async ({ page }) => {
+  test.setTimeout(180_000);
+  const { errors } = await openFeedWith(page, "&debug=1");
+  await expect(page.locator("#hud")).toBeVisible();
+  const report = await page.evaluate(() =>
+    (window as unknown as { __trigram: { tour(o: { dwellMs: number; extraSwipes: number }): Promise<{ items: { state: string; fps: number }[]; swipes: { errors: number; count: number }; firstPosterMs: number | null }> } }).__trigram.tour({ dwellMs: 150, extraSwipes: 6 }));
+  expect(report.items).toHaveLength(20);
+  expect(report.items.every((i) => i.state === "live")).toBe(true);
+  expect(report.items.every((i) => i.fps > 0)).toBe(true);
+  expect(report.swipes).toMatchObject({ count: 6, errors: 0 });
+  expect(report.swipes).toMatchObject({ texturesEnd: expect.any(Number) });
+  expect(report.firstPosterMs).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });

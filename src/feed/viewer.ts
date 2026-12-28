@@ -5,6 +5,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { ViewGizmo } from "./gizmo";
 import type { FeedItem } from "./manifest";
+import { FrameStats } from "../debug/frameStats";
 import { cameraDirection, OrbitState } from "./orbit";
 
 export interface ViewerStats {
@@ -30,6 +31,7 @@ export class SharedViewer {
   private radius = 1;
   private orbit = new OrbitState();
   private gizmo = new ViewGizmo(this.orbit);
+  readonly frames = new FrameStats();
   private baseZoom = 1;
   private last = performance.now();
   private pointers = new Map<number, { x: number; y: number }>();
@@ -135,9 +137,11 @@ export class SharedViewer {
 
   private frame(): void {
     const now = performance.now();
-    const dt = Math.min((now - this.last) / 1000, 0.1);
+    const elapsed = now - this.last;
+    const dt = Math.min(elapsed / 1000, 0.1);
     this.last = now;
     if (!this.current) return;
+    this.frames.push(elapsed);
     this.orbit.update(dt);
     this.gizmo.update();
     const vf = THREE.MathUtils.degToRad(this.camera.fov);

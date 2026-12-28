@@ -1,7 +1,7 @@
 # Trigram
 
 A social feed for 3D assets and explorable worlds (TikTok-style, mobile web first).
-Build status: snap feed with one shared renderer (TRI-3) and touch controls: pinch zoom plus an axis gizmo for full orbit (TRI-24). Worlds are orbit-only; Enter/fly, upload, API and accounts are not built yet.
+Build status: snap feed with one shared renderer (TRI-3), touch controls (TRI-24) and a perf HUD (`?debug=1`, TRI-4). Worlds are orbit-only; Enter/fly, upload, API and accounts are not built yet.
 
 ## Where things are
 - `PLAN.md` the plan. `docs/adr/` decisions, do not re-litigate them. `SLICES.md` build order and acceptance tests.
