@@ -17,7 +17,7 @@ export interface LoadRecord {
   ms: number;
 }
 
-export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null } {
+export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void } {
   const loads: LoadRecord[] = [];
   let firstPoster: number | null = null;
   const viewer = new SharedViewer();
@@ -106,5 +106,11 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     { root, threshold: 0.6 },
   );
   for (const s of slots) io.observe(s.el);
-  return { viewer, slots, loads, firstPosterMs: () => firstPoster };
+  const enterActive = () => {
+    if (!active || active.data.kind !== "world") return false;
+    enter(active);
+    return entered === active;
+  };
+  const leaveActive = () => { if (entered) { leave(); history.back(); } };
+  return { viewer, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive };
 }

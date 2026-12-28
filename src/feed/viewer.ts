@@ -5,7 +5,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { ViewGizmo } from "./gizmo";
 import { upAxisQuaternion, type FeedItem } from "./manifest";
-import { FrameStats } from "../debug/frameStats";
+import { FrameStats, type FrameSummary } from "../debug/frameStats";
+import { percentileBox } from "./bounds";
 import { FlyState, flySpeed } from "./fly";
 import { FlyControls } from "./flyControls";
 import { cameraDirection, OrbitState } from "./orbit";
@@ -39,6 +40,7 @@ export class SharedViewer {
   private pointers = new Map<number, { x: number; y: number }>();
   private pinchDist = 0;
   private fly: FlyState | null = null;
+  private flight: { t: number; ms: number; stats: FrameStats; done: (r: FrameSummary) => void } | null = null;
   private flyControls = new FlyControls();
 
   constructor() {
@@ -86,6 +88,17 @@ export class SharedViewer {
     }
     const { azimuth, elevation } = this.orbit;
     this.fly = FlyState.fromOrbit(this.camera.position.toArray(), azimuth, elevation);
+  }
+
+  /**
+   * Scripted flight for perf runs: out and back along a slowly swinging heading, 20 s per leg. Needs fly mode (entered).
+   * Resolves with the frame-time summary of the whole flight.
+   */
+  flyThrough(ms: number): Promise<FrameSummary> {
+    if (!this.fly) return Promise.reject(new Error("enter a world first"));
+    return new Promise((done) => {
+      this.flight = { t: 0, ms, stats: new FrameStats(1_000_000), done };
+    });
   }
 
   /** Free-flight camera pose, or null while orbiting. */
@@ -137,9 +150,7 @@ export class SharedViewer {
   }
 
   private frameObject(obj: THREE.Object3D, item: FeedItem): void {
-    const box = obj instanceof SplatMesh
-      ? obj.getBoundingBox(true).clone().applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(obj.quaternion))
-      : new THREE.Box3().setFromObject(obj);
+    const box = obj instanceof SplatMesh ? splatBox(obj) : new THREE.Box3().setFromObject(obj);
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     this.target.copy(sphere.center);
     this.radius = sphere.radius || 1;
@@ -165,7 +176,19 @@ export class SharedViewer {
     if (!this.current) return;
     this.frames.push(elapsed);
     if (this.fly) {
-      this.fly.step(dt, this.flyControls.read(), flySpeed(this.radius));
+      const input = this.flyControls.read();
+      const fl = this.flight;
+      if (fl) {
+        fl.t += dt;
+        fl.stats.push(elapsed);
+        input.forward = Math.cos((2 * Math.PI * fl.t) / 20);
+        this.fly.look(0.5 * Math.sin((2 * Math.PI * fl.t) / 7) * dt, 0);
+        if (fl.t * 1000 >= fl.ms) {
+          this.flight = null;
+          fl.done(fl.stats.summary());
+        }
+      }
+      this.fly.step(dt, input, flySpeed(this.radius));
       this.camera.position.set(this.fly.x, this.fly.y, this.fly.z);
       this.camera.rotation.set(this.fly.pitch, this.fly.yaw, 0, "YXZ");
       this.renderer.render(this.scene, this.camera);
@@ -224,6 +247,21 @@ export class SharedViewer {
     const [a, b] = [...this.pointers.values()];
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   }
+}
+
+/** Framing box for a splat: the middle 98% of centres (stray floaters would otherwise shrink the scene to a dot), rotated upright. */
+function splatBox(obj: SplatMesh): THREE.Box3 {
+  const total = obj.packedSplats?.numSplats ?? 0;
+  const stride = Math.max(1, Math.ceil(total / 200_000));
+  const pts = new Float32Array(Math.ceil(total / stride) * 3);
+  let n = 0;
+  obj.forEachSplat((i, c) => {
+    if (i % stride) return;
+    pts[n * 3] = c.x; pts[n * 3 + 1] = c.y; pts[n * 3 + 2] = c.z;
+    n++;
+  });
+  const { min, max } = percentileBox(pts.subarray(0, n * 3));
+  return new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(obj.quaternion));
 }
 
 function dispose(obj: THREE.Object3D): void {

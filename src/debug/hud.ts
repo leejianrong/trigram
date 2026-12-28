@@ -87,14 +87,17 @@ export function createTour(viewer: SharedViewer, slots: Slotish[], loads: LoadRe
 }
 
 /** Floating overlay, shown with ?debug=1. Live numbers, a "Run tour" button and a copyable report. */
-export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: ReturnType<typeof createTour>): void {
+export interface WorldControls { enterActive(): boolean; leaveActive(): void }
+
+export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: ReturnType<typeof createTour>, world: WorldControls): void {
   const box = document.createElement("div");
   box.id = "hud";
-  box.innerHTML = `<pre></pre><div><button data-act="tour">Run tour</button> <button data-act="copy" disabled>Copy report</button></div><small></small>`;
+  box.innerHTML = `<pre></pre><div><button data-act="tour">Run tour</button> <button data-act="fly">Fly 60 s</button> <button data-act="copy" disabled>Copy report</button></div><small></small>`;
   document.body.append(box);
   const pre = box.querySelector("pre")!, small = box.querySelector("small")!;
   const tourBtn = box.querySelector<HTMLButtonElement>('[data-act="tour"]')!, copyBtn = box.querySelector<HTMLButtonElement>('[data-act="copy"]')!;
-  let report: TourReport | null = null;
+  const flyBtn = box.querySelector<HTMLButtonElement>('[data-act="fly"]')!;
+  let report: unknown = null;
 
   setInterval(() => {
     const f = viewer.frames.summary(), st = viewer.stats(), last = loads.at(-1);
@@ -106,13 +109,35 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
     tourBtn.disabled = true;
     copyBtn.disabled = true;
     try {
-      report = await runTour({ onProgress: (m) => (small.textContent = `Touring: ${m}`) });
-      small.textContent = `Done. ${report.items.filter((i) => i.state !== "live").length} problems. Tap Copy report.`;
+      const tourReport = await runTour({ onProgress: (m) => (small.textContent = `Touring: ${m}`) });
+      report = tourReport;
+      small.textContent = `Done. ${tourReport.items.filter((i) => i.state !== "live").length} problems. Tap Copy report.`;
       copyBtn.disabled = false;
     } catch (e) {
       small.textContent = `Tour failed: ${e instanceof Error ? e.message : String(e)}`;
     }
     tourBtn.disabled = false;
+  });
+  // Scripted 60 s flight through the world on screen: the "30 fps median in a 40 MB world" measurement.
+  flyBtn.addEventListener("click", async () => {
+    if (!world.enterActive()) {
+      small.textContent = "Scroll to a world first.";
+      return;
+    }
+    flyBtn.disabled = tourBtn.disabled = copyBtn.disabled = true;
+    const id = viewer.stats().activeId;
+    const load = loads.filter((l) => l.id === id).at(-1);
+    small.textContent = "Flying for 60 s...";
+    try {
+      const f = await viewer.flyThrough(60_000);
+      report = { device: navigator.userAgent, dpr: window.devicePixelRatio, screen: `${screen.width}x${screen.height}`, flight: { id, format: load?.format, mb: load ? Math.round(load.bytes / 1e5) / 10 : null, seconds: 60, frames: f.frames, fps: Math.round(f.fps * 10) / 10, medianMs: Math.round(f.medianMs), p95Ms: Math.round(f.p95Ms), worstMs: Math.round(f.worstMs), heapMb: heapMb() } };
+      small.textContent = `${Math.round(f.fps)} fps median, p95 ${Math.round(f.p95Ms)} ms. Tap Copy report.`;
+      copyBtn.disabled = false;
+    } catch (e) {
+      small.textContent = `Flight failed: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    world.leaveActive();
+    flyBtn.disabled = tourBtn.disabled = false;
   });
   copyBtn.addEventListener("click", async () => {
     if (!report) return;
