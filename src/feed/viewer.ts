@@ -4,7 +4,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { ViewGizmo } from "./gizmo";
-import type { FeedItem } from "./manifest";
+import { upAxisQuaternion, type FeedItem } from "./manifest";
 import { FrameStats } from "../debug/frameStats";
 import { FlyState, flySpeed } from "./fly";
 import { FlyControls } from "./flyControls";
@@ -66,7 +66,7 @@ export class SharedViewer {
       throw new DOMException("aborted", "AbortError");
     }
     this.clear();
-    if (item.format === "spz") obj.quaternion.set(item.upAxis === "-y" ? 1 : 0, 0, 0, item.upAxis === "-y" ? 0 : 1);
+    if (item.format === "spz") obj.quaternion.set(...upAxisQuaternion(item.upAxis));
     // Spark keeps drawing its last accumulated splats until the next update, which it skips when no SplatMesh is in the scene.
     this.spark.visible = obj instanceof SplatMesh;
     this.scene.add(obj);

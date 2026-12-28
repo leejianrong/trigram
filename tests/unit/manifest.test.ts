@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mediaBase } from "../../src/config";
-import { parseManifest } from "../../src/feed/manifest";
+import { parseManifest, upAxisQuaternion } from "../../src/feed/manifest";
 
 const entry = { id: "a", kind: "asset", title: "A", format: "glb", file: "a.glb", poster: "a.webp", bytes: 1, license: "CC0-1.0", author: "x" };
 
@@ -20,5 +20,19 @@ describe("manifest", () => {
   it("lets ?media override the base and strips a trailing slash", () => {
     expect(mediaBase("?media=http://x.test/")).toBe("http://x.test");
     expect(mediaBase("")).toMatch(/^https:\/\//);
+  });
+});
+
+describe("upAxisQuaternion", () => {
+  const rotate = (q: [number, number, number, number], v: [number, number, number]) => {
+    const [x, y, z, w] = q;
+    const [vx, vy, vz] = v;
+    const tx = 2 * (y * vz - z * vy), ty = 2 * (z * vx - x * vz), tz = 2 * (x * vy - y * vx);
+    return [vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)].map((n) => +n.toFixed(6) + 0);
+  };
+  it("maps each capture's up axis onto world +Y", () => {
+    expect(rotate(upAxisQuaternion("+y"), [0, 1, 0])).toEqual([0, 1, 0]);
+    expect(rotate(upAxisQuaternion("-y"), [0, -1, 0])).toEqual([0, 1, 0]);
+    expect(rotate(upAxisQuaternion("+z"), [0, 0, 1])).toEqual([0, 1, 0]);
   });
 });
