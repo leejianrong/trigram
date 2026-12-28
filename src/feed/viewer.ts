@@ -36,6 +36,7 @@ export class SharedViewer {
   private last = performance.now();
   private pointers = new Map<number, { x: number; y: number }>();
   private pinchDist = 0;
+  private entered = false;
 
   constructor() {
     this.canvas.className = "viewer";
@@ -70,6 +71,12 @@ export class SharedViewer {
     this.currentId = item.id;
     this.frameObject(obj, item);
     this.orbit.reset(this.baseZoom);
+  }
+
+  /** Entered worlds own every touch: the feed is locked, so one finger can orbit on both axes. */
+  setEntered(on: boolean): void {
+    this.entered = on;
+    this.canvas.classList.toggle("entered", on);
   }
 
   clear(): void {
@@ -172,7 +179,7 @@ export class SharedViewer {
         if (this.pinchDist > 0 && d > 0) this.orbit.zoomBy(this.pinchDist / d);
         this.pinchDist = d;
       } else if (this.pointers.size === 1) {
-        this.orbit.orbit(-dx * 0.008, e.pointerType === "mouse" ? dy * 0.006 : 0);
+        this.orbit.orbit(-dx * 0.008, e.pointerType === "mouse" || this.entered ? dy * 0.006 : 0);
       }
     });
     const end = (e: PointerEvent) => {

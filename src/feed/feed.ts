@@ -26,7 +26,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     el.className = "slot";
     el.dataset.id = data.id;
     el.dataset.state = "poster";
-    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><b></b><span></span></div>`;
+    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><b></b><span></span></div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
     const img = el.querySelector("img") as HTMLImageElement;
     img.alt = data.title;
     img.loading = "lazy";
@@ -37,6 +37,29 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     root.append(el);
     return { data, el, item: initial(), abort: null };
   });
+
+  // Entering locks the feed to this slot and gives the viewer full one-finger orbit. Exit (or Back) restores the feed.
+  let entered: Slot | null = null;
+  const enter = (s: Slot) => {
+    if (entered || s !== active || s.item.state !== "live") return;
+    entered = s;
+    s.el.dataset.entered = "true";
+    root.classList.add("locked");
+    viewer.setEntered(true);
+    history.pushState({ entered: s.data.id }, "");
+  };
+  const leave = () => {
+    if (!entered) return;
+    delete entered.el.dataset.entered;
+    root.classList.remove("locked");
+    viewer.setEntered(false);
+    entered = null;
+  };
+  for (const s of slots) {
+    s.el.querySelector(".enter")?.addEventListener("click", () => enter(s));
+    s.el.querySelector(".exit")?.addEventListener("click", () => { if (!entered) return; leave(); history.back(); });
+  }
+  window.addEventListener("popstate", leave);
 
   const set = (s: Slot, item: Item) => {
     s.item = item;
@@ -51,7 +74,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
 
   let active: Slot | null = null;
   async function setActive(next: Slot) {
-    if (active === next) return;
+    if (active === next || entered) return;
     if (active) {
       active.abort?.abort();
       set(active, deactivate(active.item));
