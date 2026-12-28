@@ -13,3 +13,5 @@ coverage/
 .mcp.json
 playwright-report/
 test-results/
+.seed-work/
+seed/out/

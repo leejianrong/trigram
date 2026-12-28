@@ -1,0 +1,155 @@
+{
+  "assets": [
+    {
+      "id": "chinese-sofa",
+      "ph": "chinese_sofa",
+      "res": "2k"
+    },
+    {
+      "id": "standing-chalkboard",
+      "ph": "standing_chalkboard_01",
+      "res": "2k"
+    },
+    {
+      "id": "carved-elephant",
+      "ph": "carved_wooden_elephant",
+      "res": "2k"
+    },
+    {
+      "id": "brass-pot",
+      "ph": "brass_pot_02",
+      "res": "2k"
+    },
+    {
+      "id": "worn-bookshelf",
+      "ph": "wooden_bookshelf_worn",
+      "res": "4k",
+      "tex": 4096
+    },
+    {
+      "id": "hanging-lamp",
+      "ph": "hanging_industrial_lamp",
+      "res": "2k"
+    },
+    {
+      "id": "fire-escape",
+      "ph": "modular_fire_escape",
+      "res": "4k",
+      "tex": 4096
+    },
+    {
+      "id": "industrial-pipes",
+      "ph": "modular_industrial_pipes_01",
+      "res": "2k"
+    },
+    {
+      "id": "brass-candleholders",
+      "ph": "brass_candleholders",
+      "res": "4k",
+      "tex": 4096
+    },
+    {
+      "id": "wooden-pier",
+      "ph": "modular_wooden_pier",
+      "res": "4k",
+      "tex": 4096
+    },
+    {
+      "id": "coffee-cart",
+      "ph": "CoffeeCart_01",
+      "res": "2k"
+    },
+    {
+      "id": "horse-statue",
+      "ph": "horse_statue_01",
+      "res": "2k"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "workshop",
+      "title": "Workshop",
+      "parts": [
+        "Drill_01",
+        "hand_plane_no4",
+        "metal_tool_chest",
+        "wooden_bookshelf_worn",
+        "WoodenTable_02",
+        "cleaner_tin_01",
+        "Barrel_01",
+        "desk_lamp_arm_01",
+        "brass_blowtorch"
+      ]
+    },
+    {
+      "id": "lantern-lounge",
+      "title": "Lantern Lounge",
+      "parts": [
+        "chinese_sofa",
+        "ornate_mirror_01",
+        "chinese_stool",
+        "Shelf_01",
+        "wooden_bowl_02",
+        "lantern_chandelier_01",
+        "brass_pot_02",
+        "chinese_commode",
+        "potted_plant_02",
+        "carved_wooden_elephant"
+      ]
+    },
+    {
+      "id": "harbour",
+      "title": "Harbour Corner",
+      "parts": [
+        "modular_wooden_pier",
+        "wooden_crate_02",
+        "Barrel_01",
+        "namaqualand_stones_01",
+        "rock_moss_set_02",
+        "street_lamp_02",
+        "ammo_box",
+        "rubber_boots"
+      ]
+    },
+    {
+      "id": "back-alley",
+      "title": "Back Alley",
+      "parts": [
+        "modular_fire_escape",
+        "modular_industrial_pipes_01",
+        "street_lamp_02",
+        "security_camera_01",
+        "wooden_crate_02",
+        "Barrel_01",
+        "portable_welding_cart",
+        "gate_latch_01"
+      ]
+    }
+  ],
+  "splats": [
+    {
+      "id": "mountain",
+      "padilla": "mountain",
+      "lod": "1m",
+      "kind": "world"
+    },
+    {
+      "id": "tree",
+      "padilla": "tree",
+      "lod": "1m",
+      "kind": "world"
+    },
+    {
+      "id": "pizza",
+      "padilla": "pizza",
+      "lod": "500k",
+      "kind": "world"
+    },
+    {
+      "id": "plant-scan",
+      "padilla": "plant",
+      "lod": null,
+      "kind": "world"
+    }
+  ]
+}

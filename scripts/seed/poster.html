@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>html,body{margin:0;background:#0b0b10}canvas{display:block}</style>
+<script type="importmap">
+{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const q = new URLSearchParams(location.search);
+const W = 720, H = 1280;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14141c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const gltf = await loader.loadAsync(q.get("src"));
+scene.add(gltf.scene);
+const box = new THREE.Box3().setFromObject(gltf.scene);
+const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+const sph = box.getBoundingSphere(new THREE.Sphere());
+const cam = new THREE.PerspectiveCamera(35, W / H, 0.01, 1000);
+const vf = THREE.MathUtils.degToRad(cam.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
+const dist = (sph.radius / Math.sin(Math.min(vf, hf) / 2)) * (q.get("world") ? 0.72 : 1.08);
+const dir = new THREE.Vector3(0.6, q.get("world") ? 0.6 : 0.3, 1).normalize();
+cam.position.copy(sph.center).addScaledVector(dir, dist);
+cam.lookAt(sph.center);
+scene.environmentIntensity = 1.6;
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 6, 4); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbbccff, 0x222233, 0.8));
+renderer.render(scene, cam);
+document.title = "done";
+</script>

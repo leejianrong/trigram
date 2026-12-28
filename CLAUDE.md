@@ -21,3 +21,4 @@ Build status: Vite + three.js app shell only (TRI-1). Feed, worlds and API are n
 - No secrets in the repo or chat. Cloudflare and OAuth secrets are set by Jian via `dopbase`.
 - Ask Jian before paid Cloudflare plans, payments, or anything touching the store milestone.
 - Do not scrape Sketchfab. Seed content must be CC0/CC-BY with attribution kept.
+- Seed content: see `docs/seed.md` (R2 bucket `trigram-seed`, rebuild scripts in `scripts/seed/`).
