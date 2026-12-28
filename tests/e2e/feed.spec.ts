@@ -27,6 +27,20 @@ async function openFeedWith(page: Page, extra: string) {
   return { errors, requests };
 }
 
+type Pose = { x: number; y: number; z: number; yaw: number; pitch: number };
+const fly = (page: Page) => page.evaluate(() => (window as unknown as { __trigram: { fly(): Pose | null } }).__trigram.fly());
+const forwardOf = (p: Pose) => [-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch)];
+const moved = (a: Pose, b: Pose) => [b.x - a.x, b.y - a.y, b.z - a.z];
+const dot = (a: number[], b: number[]) => a.reduce((n, v, i) => n + v * b[i]!, 0);
+async function enterWorld(page: Page, index: number) {
+  await goTo(page, index);
+  const slot = page.locator(".slot").nth(index);
+  await expect(slot).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+  await slot.locator(".enter").click();
+  await expect(slot).toHaveAttribute("data-entered", "true");
+  return slot;
+}
+
 const goTo = (page: Page, i: number) => page.evaluate((n) => document.querySelectorAll(".slot")[n]?.scrollIntoView({ block: "start" }), i);
 const states = (page: Page) => page.evaluate(() => (window as unknown as { __trigram: { states(): [string, string][] } }).__trigram.states());
 // renderer.info describes the last frame drawn, so wait for two fresh frames before trusting it.
@@ -169,17 +183,21 @@ for (const [index, label] of [[1, "splat"], [2, "glTF scene"]] as const) {
     await expect(slot).toHaveAttribute("data-entered", "true");
     expect(await page.locator("#feed").evaluate((f) => getComputedStyle(f).overflowY)).toBe("hidden");
 
-    // Entered: one-finger vertical drag orbits (it would scroll the feed otherwise).
-    const before = await view(page);
+    // Entered: one-finger drag looks around (it would scroll the feed otherwise) and the orbit camera stays put.
+    const before = (await fly(page))!;
+    expect(before).not.toBeNull();
+    const orbitBefore = await view(page);
     await page.locator("canvas.viewer").evaluate((c) => {
       const fire = (type: string, y: number) => c.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: "touch", clientX: 200, clientY: y, bubbles: true }));
       fire("pointerdown", 300);
       for (let i = 1; i <= 6; i++) fire("pointermove", 300 + i * 20);
       fire("pointerup", 420);
     });
-    expect(Math.abs((await view(page)).elevation - before.elevation)).toBeGreaterThan(0.3);
+    expect(Math.abs((await fly(page))!.pitch - before.pitch)).toBeGreaterThan(0.3);
+    expect(await view(page)).toEqual(orbitBefore);
 
     await slot.locator(".exit").click();
+    expect(await fly(page)).toBeNull();
     await expect(slot).not.toHaveAttribute("data-entered", "true");
     expect(await page.locator("#feed").evaluate((f) => getComputedStyle(f).overflowY)).toBe("scroll");
     expect((await states(page)).find(([, s]) => s === "live")?.[0]).toBe(`fx-${index}`);
@@ -198,4 +216,64 @@ test("world posts: the browser Back button exits a world too", async ({ page }) 
   await page.goBack();
   await expect(slot).not.toHaveAttribute("data-entered", "true");
   await expect(slot).toHaveAttribute("data-state", "live");
+});
+
+test("fly mode: WASD moves forward, back and sideways relative to where you look", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors } = await openFeed(page);
+  await enterWorld(page, 2);
+  const start = (await fly(page))!;
+  const fwd = forwardOf(start);
+  await page.keyboard.down("w");
+  await page.waitForTimeout(600);
+  await page.keyboard.up("w");
+  const afterW = (await fly(page))!;
+  expect(dot(moved(start, afterW), fwd)).toBeGreaterThan(0.01);
+
+  await page.keyboard.down("s");
+  await page.waitForTimeout(600);
+  await page.keyboard.up("s");
+  const afterS = (await fly(page))!;
+  expect(dot(moved(afterW, afterS), fwd)).toBeLessThan(-0.01);
+
+  await page.keyboard.down("e");
+  await page.waitForTimeout(400);
+  await page.keyboard.up("e");
+  expect(((await fly(page))!.y) - afterS.y).toBeGreaterThan(0.005);
+
+  // Released keys stop the camera.
+  const rest = (await fly(page))!;
+  await page.waitForTimeout(300);
+  expect(await fly(page)).toEqual(rest);
+  expect(errors).toEqual([]);
+});
+
+test("fly mode: the joystick moves the camera and the controls survive rotating the phone", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors } = await openFeed(page);
+  const slot = await enterWorld(page, 2);
+  const stick = slot.locator(".joystick");
+  await expect(stick).toBeVisible();
+  const box = (await stick.boundingBox())!;
+  const start = (await fly(page))!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 4, { steps: 4 }); // push fully forward
+  await page.waitForTimeout(600);
+  await page.mouse.up();
+  const after = (await fly(page))!;
+  expect(dot(moved(start, after), forwardOf(start))).toBeGreaterThan(0.01);
+
+  // Rotate to landscape: same pose, still entered, controls still on screen.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.height, height: size.width });
+  await expect(slot).toHaveAttribute("data-entered", "true");
+  await expect(stick).toBeVisible();
+  await expect(slot.locator(".fly-btn").first()).toBeVisible();
+  const rest = (await fly(page))!;
+  expect(rest.yaw).toBeCloseTo(after.yaw);
+  expect(rest.pitch).toBeCloseTo(after.pitch);
+  const b2 = (await stick.boundingBox())!;
+  expect(b2.y + b2.height).toBeLessThanOrEqual(size.width);
+  expect(errors).toEqual([]);
 });
