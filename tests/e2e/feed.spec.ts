@@ -156,3 +156,46 @@ test("debug HUD runs a tour and returns a report", async ({ page }) => {
   expect(report.firstPosterMs).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
+
+for (const [index, label] of [[1, "splat"], [2, "glTF scene"]] as const) {
+  test(`world posts: Enter locks the feed on a ${label}, Exit returns to the same item`, async ({ page }) => {
+    test.setTimeout(120_000); // software GL stalls the main thread while a splat frame renders
+    const { errors } = await openFeed(page);
+    await expect(page.locator(".slot").nth(0).locator(".enter")).toHaveCount(0); // assets have no Enter
+    await goTo(page, index);
+    const slot = page.locator(".slot").nth(index);
+    await expect(slot).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+    await slot.locator(".enter").click();
+    await expect(slot).toHaveAttribute("data-entered", "true");
+    expect(await page.locator("#feed").evaluate((f) => getComputedStyle(f).overflowY)).toBe("hidden");
+
+    // Entered: one-finger vertical drag orbits (it would scroll the feed otherwise).
+    const before = await view(page);
+    await page.locator("canvas.viewer").evaluate((c) => {
+      const fire = (type: string, y: number) => c.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: "touch", clientX: 200, clientY: y, bubbles: true }));
+      fire("pointerdown", 300);
+      for (let i = 1; i <= 6; i++) fire("pointermove", 300 + i * 20);
+      fire("pointerup", 420);
+    });
+    expect(Math.abs((await view(page)).elevation - before.elevation)).toBeGreaterThan(0.3);
+
+    await slot.locator(".exit").click();
+    await expect(slot).not.toHaveAttribute("data-entered", "true");
+    expect(await page.locator("#feed").evaluate((f) => getComputedStyle(f).overflowY)).toBe("scroll");
+    expect((await states(page)).find(([, s]) => s === "live")?.[0]).toBe(`fx-${index}`);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("world posts: the browser Back button exits a world too", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openFeed(page);
+  await goTo(page, 1);
+  const slot = page.locator(".slot").nth(1);
+  await expect(slot).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+  await slot.locator(".enter").click();
+  await expect(slot).toHaveAttribute("data-entered", "true");
+  await page.goBack();
+  await expect(slot).not.toHaveAttribute("data-entered", "true");
+  await expect(slot).toHaveAttribute("data-state", "live");
+});
