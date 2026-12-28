@@ -31,6 +31,7 @@ try {
   (window as unknown as { __trigram: unknown }).__trigram = {
     stats: () => viewer.stats(),
     view: () => viewer.view(),
+    fly: () => viewer.flyPose(),
     tour,
     states: () => slots.map((s) => [s.data.id, s.el.dataset.state]),
   };

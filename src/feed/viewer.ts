@@ -6,6 +6,8 @@ import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { ViewGizmo } from "./gizmo";
 import type { FeedItem } from "./manifest";
 import { FrameStats } from "../debug/frameStats";
+import { FlyState, flySpeed } from "./fly";
+import { FlyControls } from "./flyControls";
 import { cameraDirection, OrbitState } from "./orbit";
 
 export interface ViewerStats {
@@ -36,7 +38,8 @@ export class SharedViewer {
   private last = performance.now();
   private pointers = new Map<number, { x: number; y: number }>();
   private pinchDist = 0;
-  private entered = false;
+  private fly: FlyState | null = null;
+  private flyControls = new FlyControls();
 
   constructor() {
     this.canvas.className = "viewer";
@@ -52,7 +55,7 @@ export class SharedViewer {
 
   /** Move the canvas into `host` (the active feed slot). */
   attach(host: HTMLElement): void {
-    if (this.canvas.parentElement !== host) host.append(this.canvas, this.gizmo.el);
+    if (this.canvas.parentElement !== host) host.append(this.canvas, this.gizmo.el, this.flyControls.el);
     this.resize();
   }
 
@@ -73,10 +76,22 @@ export class SharedViewer {
     this.orbit.reset(this.baseZoom);
   }
 
-  /** Entered worlds own every touch: the feed is locked, so one finger can orbit on both axes. */
+  /** Entering a world switches to free flight from where the orbit camera was; leaving goes back to orbit. */
   setEntered(on: boolean): void {
-    this.entered = on;
     this.canvas.classList.toggle("entered", on);
+    this.flyControls.setActive(on);
+    if (!on) {
+      this.fly = null;
+      return;
+    }
+    const { azimuth, elevation } = this.orbit;
+    this.fly = FlyState.fromOrbit(this.camera.position.toArray(), azimuth, elevation);
+  }
+
+  /** Free-flight camera pose, or null while orbiting. */
+  flyPose(): { x: number; y: number; z: number; yaw: number; pitch: number } | null {
+    const f = this.fly;
+    return f && { x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: f.pitch };
   }
 
   clear(): void {
@@ -149,6 +164,13 @@ export class SharedViewer {
     this.last = now;
     if (!this.current) return;
     this.frames.push(elapsed);
+    if (this.fly) {
+      this.fly.step(dt, this.flyControls.read(), flySpeed(this.radius));
+      this.camera.position.set(this.fly.x, this.fly.y, this.fly.z);
+      this.camera.rotation.set(this.fly.pitch, this.fly.yaw, 0, "YXZ");
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     this.orbit.update(dt);
     this.gizmo.update();
     const vf = THREE.MathUtils.degToRad(this.camera.fov);
@@ -166,6 +188,7 @@ export class SharedViewer {
     const c = this.canvas;
     c.addEventListener("pointerdown", (e) => {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.fly) return;
       if (this.pointers.size === 2) this.pinchDist = this.pointerDistance();
     });
     c.addEventListener("pointermove", (e) => {
@@ -174,12 +197,14 @@ export class SharedViewer {
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
       p.x = e.clientX;
       p.y = e.clientY;
-      if (this.pointers.size === 2) {
+      if (this.fly) {
+        this.fly.look(-dx * 0.005, -dy * 0.005);
+      } else if (this.pointers.size === 2) {
         const d = this.pointerDistance();
         if (this.pinchDist > 0 && d > 0) this.orbit.zoomBy(this.pinchDist / d);
         this.pinchDist = d;
       } else if (this.pointers.size === 1) {
-        this.orbit.orbit(-dx * 0.008, e.pointerType === "mouse" || this.entered ? dy * 0.006 : 0);
+        this.orbit.orbit(-dx * 0.008, e.pointerType === "mouse" ? dy * 0.006 : 0);
       }
     });
     const end = (e: PointerEvent) => {

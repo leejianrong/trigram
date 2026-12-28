@@ -1,7 +1,7 @@
 # Trigram
 
 A social feed for 3D assets and explorable worlds (TikTok-style, mobile web first).
-Build status: snap feed with one shared renderer (TRI-3), touch controls (TRI-24) and a perf HUD (`?debug=1`, TRI-4). World posts have Enter/Exit (TRI-5: locks the feed, full one-finger orbit, Back exits). Free-fly (TRI-6), upload, API and accounts are not built yet.
+Build status: snap feed with one shared renderer (TRI-3), touch controls (TRI-24) and a perf HUD (`?debug=1`, TRI-4). World posts have Enter/Exit (TRI-5: locks the feed, Back exits) and free-fly (TRI-6: joystick + drag-look on touch, WASD + mouse drag on desktop, `src/feed/fly.ts` is the pure math). Upload, API and accounts are not built yet.
 
 ## Where things are
 - `PLAN.md` the plan. `docs/adr/` decisions, do not re-litigate them. `SLICES.md` build order and acceptance tests.
