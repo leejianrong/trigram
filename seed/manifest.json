@@ -10,7 +10,8 @@
     "poster": "mountain.poster.webp",
     "license": "CC-BY-4.0",
     "author": "lastloginname",
-    "source": "https://github.com/marcelpadilla/splats/tree/main/data/mountain"
+    "source": "https://github.com/marcelpadilla/splats/tree/main/data/mountain",
+    "upAxis": "-y"
   },
   {
     "id": "chinese-sofa",
@@ -449,7 +450,8 @@
     "poster": "tree.poster.webp",
     "license": "CC-BY-4.0",
     "author": "warmarine759",
-    "source": "https://github.com/marcelpadilla/splats/tree/main/data/tree"
+    "source": "https://github.com/marcelpadilla/splats/tree/main/data/tree",
+    "upAxis": "-y"
   },
   {
     "id": "pizza",
@@ -462,7 +464,8 @@
     "poster": "pizza.poster.webp",
     "license": "CC-BY-4.0",
     "author": "Rigsters",
-    "source": "https://github.com/marcelpadilla/splats/tree/main/data/pizza"
+    "source": "https://github.com/marcelpadilla/splats/tree/main/data/pizza",
+    "upAxis": "-y"
   },
   {
     "id": "plant-scan",
@@ -475,6 +478,7 @@
     "poster": "plant-scan.poster.webp",
     "license": "CC-BY-4.0",
     "author": "Marcel Padilla",
-    "source": "https://github.com/marcelpadilla/splats/tree/main/data/plant"
+    "source": "https://github.com/marcelpadilla/splats/tree/main/data/plant",
+    "upAxis": "-y"
   }
 ]

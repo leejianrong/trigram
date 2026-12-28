@@ -1,7 +1,7 @@
 # Trigram
 
 A social feed for 3D assets and explorable worlds (TikTok-style, mobile web first).
-Build status: Vite + three.js app shell only (TRI-1). Feed, worlds and API are not built yet. Trust the code over the docs once code exists.
+Build status: snap feed with one shared renderer (TRI-3) over the seed set. Worlds are shown orbit-only; Enter/fly, upload, API and accounts are not built yet.
 
 ## Where things are
 - `PLAN.md` the plan. `docs/adr/` decisions, do not re-litigate them. `SLICES.md` build order and acceptance tests.
@@ -22,3 +22,4 @@ Build status: Vite + three.js app shell only (TRI-1). Feed, worlds and API are n
 - Ask Jian before paid Cloudflare plans, payments, or anything touching the store milestone.
 - Do not scrape Sketchfab. Seed content must be CC0/CC-BY with attribution kept.
 - Seed content: see `docs/seed.md` (R2 bucket `trigram-seed`, rebuild scripts in `scripts/seed/`).
+- `node scripts/make-fixtures.mjs` regenerates the tiny e2e fixtures in `tests/fixtures/`. E2E never hits the network; add `?media=https://fixtures.test` and route it (see `tests/e2e/feed.spec.ts`).
