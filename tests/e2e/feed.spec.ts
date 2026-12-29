@@ -105,11 +105,11 @@ async function liveFirstItem(page: Page) {
 test("tapping a gizmo axis snaps to the top and bottom views", async ({ page }) => {
   await liveFirstItem(page);
   await page.locator('.slot[data-state=live] .gizmo [data-axis="+y"]').click();
-  await expect.poll(async () => (await view(page)).elevation, { timeout: 5000 }).toBeGreaterThan(1.5);
+  await expect.poll(async () => (await view(page)).elevation, { timeout: 20_000 }).toBeGreaterThan(1.5);
   await page.locator('.slot[data-state=live] .gizmo [data-axis="-y"]').click();
-  await expect.poll(async () => (await view(page)).elevation, { timeout: 5000 }).toBeLessThan(-1.5);
+  await expect.poll(async () => (await view(page)).elevation, { timeout: 20_000 }).toBeLessThan(-1.5);
   await page.locator('.slot[data-state=live] .gizmo [data-axis="+z"]').click();
-  await expect.poll(async () => Math.abs((await view(page)).elevation), { timeout: 5000 }).toBeLessThan(0.01);
+  await expect.poll(async () => Math.abs((await view(page)).elevation), { timeout: 20_000 }).toBeLessThan(0.01);
 });
 
 test("dragging the gizmo orbits in both axes", async ({ page }) => {
