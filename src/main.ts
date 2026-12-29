@@ -1,10 +1,12 @@
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/feed.css";
+import "./styles/shell.css";
 import { mediaBase } from "./config";
 import { mountFeed } from "./feed/feed";
 import { createTour, mountHud } from "./debug/hud";
 import { loadManifest, type FeedItem } from "./feed/manifest";
+import { mountShell } from "./shell/shell";
 import { reloadWhenUpdated } from "./updates";
 
 reloadWhenUpdated();
@@ -27,7 +29,8 @@ function showBootError(err: unknown): void {
 let items: FeedItem[] = [];
 try {
   items = await loadManifest(mediaBase());
-  const { viewer, slots, loads, firstPosterMs, enterActive, leaveActive, reveal } = mountFeed(root, items);
+  const { viewer, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab } = mountFeed(root, items);
+  mountShell({ viewer, showTab, currentTab });
   const tour = createTour(viewer, slots, loads, firstPosterMs, reveal);
   if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour, { enterActive, leaveActive, slots, reveal });
   // Debug/test handle: GPU memory counters, per-item state and camera view, no behaviour.

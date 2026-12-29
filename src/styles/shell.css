@@ -1,0 +1,30 @@
+/* App shell: bottom tab bar, stub pages, toast, post overlay. Colours via tokens only. */
+:root { --bar-h: calc(52px + env(safe-area-inset-bottom)); }
+body.immersive { --bar-h: 0px; }
+
+.bar { position: fixed; z-index: calc(var(--z-chrome) + 2); left: 0; right: 0; bottom: 0; height: var(--bar-h); padding-bottom: env(safe-area-inset-bottom); display: flex; background: var(--paper); border-top: 1px solid var(--line); color: var(--ink); }
+body.immersive .bar { display: none; }
+.bar button { flex: 1; display: grid; place-items: center; border: 0; background: none; color: var(--muted); }
+.bar button[aria-current=true] { color: var(--ink); }
+.bar button[aria-current=true] .icon { stroke-width: 2.5; }
+
+.page { position: fixed; z-index: calc(var(--z-chrome) + 1); inset: 0 0 var(--bar-h) 0; display: grid; place-content: center; justify-items: center; gap: var(--space-4); padding: var(--space-5); text-align: center; background: var(--paper); color: var(--ink); }
+.page[hidden] { display: none; }
+.page h1 { margin: 0; font-size: var(--text-xl); }
+.page p { margin: 0; color: var(--muted); }
+body.has-page .tabs { display: none; }
+
+.toast { position: fixed; z-index: calc(var(--z-debug) + 1); left: 50%; bottom: calc(var(--bar-h) + var(--space-4)); transform: translateX(-50%); max-width: calc(100vw - 32px); padding: var(--space-3) var(--space-4); border-radius: var(--radius-pill); background: var(--ink); color: var(--paper); font-size: var(--text-sm); font-weight: 600; }
+.toast[hidden] { display: none; }
+
+/* post overlay: byline, title and licence bottom-left; action column bottom-right */
+.meta .byline { display: flex; align-items: center; gap: var(--space-2); pointer-events: auto; }
+.meta .byline .avatar { --size: 32px; background: var(--stage-raised); color: var(--stage-ink); }
+.meta .author { font-size: var(--text-sm); }
+.meta .follow { min-height: 28px; padding: 0 var(--space-3); background: none; color: var(--stage-ink); box-shadow: inset 0 0 0 1px var(--stage-muted); }
+.meta .title { margin: var(--space-1) 0 0; font-weight: 600; }
+.meta .license { margin: 0; font-size: var(--text-xs); color: var(--stage-muted); }
+.actions { position: absolute; z-index: var(--z-controls); right: var(--space-2); bottom: calc(var(--bar-h) + var(--space-4)); display: flex; flex-direction: column; gap: var(--space-2); }
+.action { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--stage-ink); filter: drop-shadow(0 1px 3px var(--scrim)); }
+.action .icon { width: 28px; height: 28px; }
+.slot[data-entered] .actions { display: none; }

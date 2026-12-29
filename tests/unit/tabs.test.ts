@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pathForTab, tabForKind, tabFromPath } from "../../src/feed/tabs";
+import { pageFromPath, pathForTab, tabForKind, tabFromPath } from "../../src/feed/tabs";
 
 describe("tabs", () => {
   it("maps URL paths to tabs, defaulting to Assets", () => {
@@ -15,5 +15,13 @@ describe("tabs", () => {
     expect(tabFromPath(pathForTab("assets"))).toBe("assets");
     expect(tabForKind("world")).toBe("worlds");
     expect(tabForKind("asset")).toBe("assets");
+  });
+  it("finds non-feed pages by path", () => {
+    expect(pageFromPath("/explore")).toBe("explore");
+    expect(pageFromPath("/profile/")).toBe("profile");
+    expect(pageFromPath("/upload")).toBe("upload");
+    expect(pageFromPath("/")).toBeNull();
+    expect(pageFromPath("/worlds")).toBeNull();
+    expect(pageFromPath("/profiles")).toBeNull();
   });
 });
