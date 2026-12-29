@@ -2,5 +2,6 @@
   "name": "trigram",
   "compatibility_date": "2026-12-01",
   "main": "worker/index.ts",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/p/*"] }
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/p/*", "/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "trigram", "database_id": "c651ebf7-a782-4265-8639-7bf556d55239", "migrations_dir": "migrations" }]
 }

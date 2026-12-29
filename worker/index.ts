@@ -1,15 +1,18 @@
 import { DEFAULT_MEDIA_BASE } from "../src/config";
 import { parseManifest } from "../src/feed/manifest";
 import { postIdFromPath, renderPost } from "../src/share";
+import { handleApi, type ApiEnv } from "./api/router";
+import { ApiError, errorResponse } from "./api/errors";
 
-interface Env {
+interface Env extends ApiEnv {
   ASSETS: { fetch(input: Request | URL | string): Promise<Response> };
 }
 
-/** Static app from ASSETS; /p/<id> is answered with the app page plus that post's preview tags. */
+/** Static app from ASSETS; /api/v1 is the JSON API; /p/<id> is answered with the app page plus that post's preview tags. */
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) return url.pathname.startsWith("/api/v1/") || url.pathname === "/api/v1" ? handleApi(request, env) : errorResponse(new ApiError("not_found", "No such endpoint"));
     const id = postIdFromPath(url.pathname);
     if (!id || request.method !== "GET") return env.ASSETS.fetch(request);
     const page = await env.ASSETS.fetch(new URL("/", url));
