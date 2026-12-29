@@ -1,10 +1,13 @@
 import type { Db } from "./db";
-import { ApiError } from "./errors";
+import { validateUpload, LIMITS } from "../validate";
+import { ApiError, type ErrorCode } from "./errors";
 
 /** The part of an R2 bucket we use, so tests can swap in memory. The uploads bucket is private: only this Worker can read or write it. */
 export interface Bucket {
   put(key: string, body: ReadableStream | ArrayBuffer | string, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
   head(key: string): Promise<{ size: number } | null>;
+  get(key: string, opts?: { range?: { offset: number; length: number } }): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
+  delete(key: string): Promise<unknown>;
 }
 
 /** Hard ceiling for an original upload: the free plan's request body limit is 100 MB. Per-format caps are enforced by the validator (TRI-10). */
@@ -58,6 +61,20 @@ export async function storeOriginal(db: Db, bucket: Bucket, media: Media, req: R
   await bucket.put(media.original_key, req.body, { httpMetadata: { contentType: media.content_type ?? "application/octet-stream" } });
   const stored = await bucket.head(media.original_key);
   if (stored?.size !== media.bytes_original) throw new ApiError("size_mismatch", "The upload was cut short; try again");
-  await db.prepare("UPDATE media SET uploaded_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").bind(media.id).run();
+
+  // Early check on the first bytes (the optimizer repeats it on the whole file). A rejected file is deleted, not kept.
+  const ext = media.filename.split(".").pop()!.toLowerCase();
+  const headBytes = Math.min(media.bytes_original, ext === "glb" ? 20 + LIMITS.earlyJsonBytes : ext === "ply" ? 65536 : ext === "spz" ? 4096 : 0);
+  const head = headBytes ? new Uint8Array(await (await bucket.get(media.original_key, { range: { offset: 0, length: headBytes } }))!.arrayBuffer()) : new Uint8Array(0);
+  const verdict = await validateUpload(media.filename, media.bytes_original, head, { early: true });
+  if (!verdict.ok) {
+    await bucket.delete(media.original_key);
+    await db.prepare("UPDATE media SET error_code = ? WHERE id = ?").bind(verdict.code, media.id).run();
+    throw new ApiError(verdict.code as ErrorCode, verdict.message);
+  }
+  await db
+    .prepare("UPDATE media SET uploaded_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), triangles = ?, splats = ? WHERE id = ?")
+    .bind(verdict.info.triangles ?? null, verdict.info.splats ?? null, media.id)
+    .run();
   return (await getMedia(db, media.id))!;
 }

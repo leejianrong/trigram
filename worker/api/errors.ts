@@ -1,7 +1,9 @@
-/** Stable, machine-readable error codes. Clients switch on `code`; `message` is for humans and may change. */
-export type ErrorCode = "unauthenticated" | "forbidden" | "not_found" | "invalid_body" | "invalid_license" | "price_not_supported" | "stale_version" | "unsupported_type" | "file_too_large" | "size_mismatch" | "length_required" | "already_uploaded" | "method_not_allowed" | "internal";
+import type { RejectCode } from "../validate/limits";
 
-const STATUS: Record<ErrorCode, number> = { unauthenticated: 401, forbidden: 403, not_found: 404, invalid_body: 400, invalid_license: 400, price_not_supported: 400, stale_version: 409, unsupported_type: 415, file_too_large: 413, size_mismatch: 400, length_required: 411, already_uploaded: 409, method_not_allowed: 405, internal: 500 };
+/** Stable, machine-readable error codes. Clients switch on `code`; `message` is for humans and may change. */
+export type ErrorCode = RejectCode | "unauthenticated" | "forbidden" | "not_found" | "invalid_body" | "invalid_license" | "price_not_supported" | "stale_version" | "unsupported_type" | "file_too_large" | "size_mismatch" | "length_required" | "already_uploaded" | "method_not_allowed" | "internal";
+
+const STATUS: Partial<Record<ErrorCode, number>> = { unauthenticated: 401, forbidden: 403, not_found: 404, invalid_body: 400, invalid_license: 400, price_not_supported: 400, stale_version: 409, unsupported_type: 415, file_too_large: 413, size_mismatch: 400, length_required: 411, already_uploaded: 409, method_not_allowed: 405, internal: 500 };
 
 export class ApiError extends Error {
   constructor(readonly code: ErrorCode, message: string) {
@@ -10,4 +12,4 @@ export class ApiError extends Error {
 }
 
 export const json = (body: unknown, status = 200): Response => Response.json(body, { status, headers: { "cache-control": "no-store" } });
-export const errorResponse = (e: ApiError): Response => json({ error: { code: e.code, message: e.message } }, STATUS[e.code]);
+export const errorResponse = (e: ApiError): Response => json({ error: { code: e.code, message: e.message } }, STATUS[e.code] ?? 422); // validator rejections (bad file) are 422 unless listed above

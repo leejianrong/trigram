@@ -19,3 +19,7 @@ Licences: `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`, `CC-BY-NC-4.0`, `ARR` (all rig
 Tests run the real migrations on SQLite (`node:sqlite`) behind the D1 interface (`tests/helpers/d1.ts`), so SQL is tested without Cloudflare. Apply migrations to the live database with `npx wrangler d1 migrations apply trigram --remote`.
 
 Uploads and why they stream through the Worker: ADR-0008. Browser helper with progress: `src/upload/client.ts`.
+
+## Validation (TRI-10)
+
+`worker/validate/` checks every upload and is pure TypeScript, so the Worker (first bytes only, `early`) and the optimizer (whole file) share it. Caps live in `worker/validate/limits.ts`: 100 MB per original, 1M triangles, 4096 px textures, 64 images, 8M splats (accepted worlds are later decimated to 1M), glTF extension allowlist (no Draco), `data:` URIs only (no outside addresses). A rejected upload is deleted from the private bucket, its code is saved on the media row, and the PUT returns 422 with one of: `not_a_glb`, `truncated_file`, `json_too_large`, `invalid_gltf`, `unsupported_extension`, `external_uri`, `too_many_triangles`, `texture_too_large`, `too_many_textures`, `not_a_splat`, `unsupported_format`, `too_many_splats` (plus 413 `file_too_large`, 415 `unsupported_type`). The Worker skips a glTF JSON chunk over 2 MB (free-plan CPU), leaving that to the optimizer.
