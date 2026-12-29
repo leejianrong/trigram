@@ -21,7 +21,7 @@ Round 1 of 3 max. Competitor research dated 2026-12-27 (see bottom).
 | A1 | Actors | Anonymous viewers, signed-in creators/viewers, one admin moderator. No agents as users | low |
 | A2 | Data model | User, Post (kind: asset or world), Media (original + optimized + poster), Like, Follow, Comment, Report. Stable UUID per Post. Original file kept immutable | high, but standard |
 | A3 | Upload formats | GLB/glTF, SPZ/PLY splat. Others (FBX, OBJ, USDZ) converted client-side or rejected with a clear message | med |
-| A4 | Optimization | Server-side pipeline on upload: gltf-transform (meshopt/Draco, KTX2 textures), splat to SPZ, poster render. Caps: asset 25 MB, world 60 MB optimized | med |
+| A4 | Optimization | Server-side pipeline on upload: gltf-transform (meshopt/Draco, KTX2 textures), splat to SPZ, poster render. Caps: asset 25 MB optimized; world 60 MB optimized AND at most 1,000,000 splats (the splat count is what binds, measured TRI-26: 1M splats is only about 4 MB of SPZ) | med |
 | A5 | Feed | Full-screen vertical snap feed. Poster image first, ONE live WebGL context at a time, next item prefetched. Ranking v1 = chronological + following + simple recency/likes score | med |
 | A6 | Viewer controls | Asset: orbit/zoom, tap-to-pause auto-rotate. World: tap "Enter", then orbit or free-fly with touch joystick or WASD. No avatar, no physics | low |
 | A7 | Creation tooling | v1 is upload-only. Creator tooling is a spike run by this project's agent and Jian. Hooks: import-from-link for Marble, Luma and Polycam exports | none (user said defer) |

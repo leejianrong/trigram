@@ -1,0 +1,14 @@
+{
+  "note": "Street decimated by importance (scripts/seed/decimate.ts), Benchmark splat budget button, 20 s scripted fly-through each (TRI-26). An earlier run before PR #18 reported 250000 for all three rows (stale display) and is discarded except its valid 250k row (59.9-60.2 fps, p95 18 ms).",
+  "device": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+  "dpr": 2.625,
+  "screen": "412x924",
+  "budget": {
+    "id": "street", "seconds": 20,
+    "runs": [
+      { "splats": 250000, "frames": 1199, "fps": 59.9, "medianMs": 17, "p95Ms": 20, "worstMs": 46 },
+      { "splats": 500000, "frames": 1116, "fps": 59.9, "medianMs": 17, "p95Ms": 23, "worstMs": 107 },
+      { "splats": 1000000, "frames": 870, "fps": 59.9, "medianMs": 17, "p95Ms": 69, "worstMs": 171 }
+    ]
+  }
+}

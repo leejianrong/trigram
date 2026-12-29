@@ -1,0 +1,13 @@
+{
+  "note": "Street (spz, 23.6 MB, 2.67M splats), Benchmark world button, 40 s scripted fly-through each (TRI-7). Same phone as the TRI-4 tour. Also: an earlier 60 s Fly run at default ratio gave 20.5 fps, p95 195 ms, worst 588 ms, 1353 frames, heap 199 MB.",
+  "device": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+  "dpr": 2.625,
+  "screen": "412x924",
+  "bench": {
+    "id": "street", "format": "spz", "mb": 23.6, "splats": 2671814,
+    "runs": [
+      { "setting": "default", "pixelRatio": 2, "frames": 890, "fps": 20.3, "medianMs": 49, "p95Ms": 196, "worstMs": 576, "heapMb": 10 },
+      { "setting": "pixel ratio 1", "pixelRatio": 1, "frames": 987, "fps": 22.2, "medianMs": 45, "p95Ms": 194, "worstMs": 260, "heapMb": 10 }
+    ]
+  }
+}

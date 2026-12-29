@@ -93,7 +93,7 @@ If creator and viewer needs conflict (for example a heavy asset against a smooth
 
 - **Data model.** User, Post, Media, Like, Follow, Comment, Report. Post has a UUID, owner, kind (`asset` or `world`), title, description, license, `download_allowed`, nullable `price_cents` and `currency` (unused in MVP), status (`draft`, `published`, `removed`) and a current Media pointer. Media holds the immutable original, the optimized file, the poster, `format_version` and sizes. Editing a file creates a new Media revision, and old public URLs keep working. Edits to metadata use an optimistic version counter, and a stale write is rejected.
 - **Contracts.** JSON errors with stable codes. Upload rejection reasons are specific, such as `too_many_triangles` and `unsupported_extension`.
-- **Rendering budget.** Optimized caps: assets 25 MB, worlds 60 MB. Textures KTX2, meshes meshopt, splats SPZ.
+- **Rendering budget.** Optimized caps: assets 25 MB, worlds 60 MB and at most 1,000,000 splats (500k recommended; TRI-26 phone numbers in `docs/perf-v1.md`). Over-cap splats are decimated by importance, not rejected. Textures KTX2, meshes meshopt, splats SPZ.
 - **Secrets.** None in the repo. Cloudflare tokens and OAuth secrets are set by Jian through `dopbase`.
 - **Auth.** Email magic link plus Google OAuth, HttpOnly cookie sessions.
 
