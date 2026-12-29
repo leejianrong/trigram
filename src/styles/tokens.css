@@ -1,0 +1,94 @@
+/* Design tokens. Every colour in the app comes from here; other stylesheets use var(--role) only.
+   Chrome (nav, profile, settings) follows the system theme. The stage (the full-screen 3D feed) is dark in both themes, like Reels. */
+:root {
+  /* chrome, light */
+  --paper: #ffffff;
+  --sunken: #fafafa;
+  --line: #dbdbdb;
+  --ink: #111111;
+  --muted: #6b6b6b;
+  --accent: #3e63dd;
+  --on-accent: #ffffff;
+  --danger: #c62a2f;
+  --like: #e0245e;
+
+  /* stage: always dark */
+  --stage: #0b0b10;
+  --stage-raised: #14141c;
+  --stage-ink: #ffffff;
+  --stage-muted: #b8b8c4;
+  --stage-accent: #3e63dd;
+  --stage-on-accent: #ffffff;
+  --scrim: #000000aa;
+
+  /* axis gizmo */
+  --axis-x: #e5484d;
+  --axis-y: #46a758;
+  --axis-z: #3e63dd;
+
+  /* the one gradient: logo mark and avatar ring only */
+  --prism-1: #ff5d8f;
+  --prism-2: #ffb347;
+  --prism-3: #6a5cff;
+  --prism: linear-gradient(135deg, var(--prism-1) 0%, var(--prism-2) 45%, var(--prism-3) 100%);
+
+  /* type */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+
+  /* space (4 px base), radius, motion, layers */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+  --dur-fast: 150ms;
+  --dur: 250ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --z-stage: 2;
+  --z-controls: 3;
+  --z-chrome: 5;
+  --z-debug: 10;
+  color-scheme: light dark;
+}
+
+/* chrome, dark: follows the system unless data-theme forces one */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0b0b10;
+    --sunken: #14141c;
+    --line: #2a2a36;
+    --ink: #f4f4f6;
+    --muted: #a0a0ad;
+    --accent: #7b93ff;
+    --on-accent: #0b0b10;
+    --danger: #ff7b80;
+    --like: #ff5c8a;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0b0b10;
+  --sunken: #14141c;
+  --line: #2a2a36;
+  --ink: #f4f4f6;
+  --muted: #a0a0ad;
+  --accent: #7b93ff;
+  --on-accent: #0b0b10;
+  --danger: #ff7b80;
+  --like: #ff5c8a;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}

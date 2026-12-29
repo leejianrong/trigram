@@ -1,0 +1,47 @@
+/* The feed (the stage) and its controls. Colours via tokens only. */
+#feed { background: var(--stage); color: var(--stage-ink); height: 100dvh; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
+.slot { position: relative; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
+.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--stage-raised); }
+.viewer { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; opacity: 0; transition: opacity var(--dur) var(--ease); }
+.slot[data-state=live] .viewer { opacity: 1; }
+.slot[data-state=live] .viewer.pending { opacity: 0; }
+#feed.locked { overflow-y: hidden; }
+.slot[hidden], .tabs[hidden], .empty[hidden] { display: none; }
+.tabs { position: fixed; z-index: var(--z-chrome); top: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 28px; padding: calc(12px + env(safe-area-inset-top)) 0 24px; background: linear-gradient(var(--scrim), transparent); pointer-events: none; }
+.tabs button { pointer-events: auto; padding: 6px 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--stage-muted); font: 600 var(--text-md) var(--font); }
+.tabs button[aria-pressed=true] { color: var(--stage-ink); border-bottom-color: var(--stage-ink); }
+.tabs button:focus-visible { outline: 2px solid var(--stage-ink); outline-offset: 4px; border-radius: 4px; }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--stage-muted); }
+.viewer.entered { touch-action: none; }
+.fly-controls { display: none; }
+.slot[data-entered] .fly-controls { display: block; }
+.slot[data-entered] .gizmo { display: none; }
+.joystick { z-index: var(--z-controls); position: absolute; left: 20px; bottom: calc(28px + env(safe-area-inset-bottom)); border-radius: 50%; background: color-mix(in srgb, var(--stage-ink) 8%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--stage-ink) 19%, transparent); touch-action: none; display: grid; place-items: center; }
+.knob { border-radius: 50%; background: color-mix(in srgb, var(--stage-ink) 63%, transparent); pointer-events: none; }
+.fly-vert { z-index: var(--z-controls); position: absolute; right: 16px; bottom: calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.fly-btn { width: 52px; height: 52px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--stage-ink) 12%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--stage-ink) 19%, transparent); color: var(--stage-ink); font-size: 1.1rem; touch-action: none; user-select: none; }
+.fly-btn:active { background: color-mix(in srgb, var(--stage-ink) 25%, transparent); }
+.enter, .exit { z-index: var(--z-controls); position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 16px; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--stage-accent); color: var(--stage-on-accent); font: 600 var(--text-sm) var(--font); display: none; }
+.exit { background: var(--scrim); }
+.slot[data-state=live] .enter { display: block; }
+.slot[data-entered] .enter { display: none; }
+.slot[data-entered] .exit { display: block; }
+.slot[data-entered] .meta { bottom: auto; top: calc(20px + env(safe-area-inset-top)); right: 120px; opacity: .6; }
+.gizmo { z-index: var(--z-stage); position: absolute; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); touch-action: none; opacity: 0; transition: opacity var(--dur) var(--ease); border-radius: 50%; background: color-mix(in srgb, var(--stage-ink) 5%, transparent); }
+.slot[data-state=live] .gizmo { opacity: 1; }
+.gizmo svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gizmo .ball { position: absolute; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--c); color: var(--stage-ink); font: 700 11px var(--font); display: grid; place-items: center; touch-action: none; }
+.gizmo .ball.neg { background: color-mix(in srgb, var(--c) 35%, var(--stage-raised)); box-shadow: inset 0 0 0 1.5px var(--c); }
+#hud { position: fixed; top: calc(56px + env(safe-area-inset-top)); left: 8px; z-index: var(--z-debug); padding: 8px 10px; border-radius: 8px; background: var(--scrim); color: var(--stage-ink); font: 11px/1.4 var(--font-mono); max-width: 70vw; }
+#hud pre { margin: 0 0 6px; white-space: pre-wrap; max-height: 40vh; overflow: auto; }
+#hud button { font: inherit; padding: 5px 8px; border: 0; border-radius: 5px; background: var(--stage-accent); color: var(--stage-on-accent); }
+#hud button:disabled { opacity: .45; }
+#hud progress { display: block; width: 100%; height: 8px; margin: 6px 0 2px; accent-color: var(--stage-accent); }
+#hud progress[hidden] { display: none; }
+#boot-error { height: 100dvh; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; }
+#boot-error button { justify-self: center; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: inherit; }
+.meta { z-index: var(--z-stage); position: absolute; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 2px; text-shadow: 0 1px 4px var(--scrim); pointer-events: none; }
+.meta span { font-size: .8rem; opacity: .75; }
+.slot[data-state=loading]::after { content: ""; position: absolute; top: 16px; right: 16px; width: 18px; height: 18px; border: 2px solid color-mix(in srgb, var(--stage-ink) 27%, transparent); border-top-color: var(--stage-ink); border-radius: 50%; animation: spin .8s linear infinite; }
+.slot[data-state=error]::after { content: "Could not load this 3D file"; position: absolute; top: 16px; right: 16px; font-size: .8rem; opacity: .8; }
+@keyframes spin { to { transform: rotate(360deg); } }

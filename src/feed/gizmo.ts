@@ -87,5 +87,5 @@ export class ViewGizmo {
   }
 }
 
-const COLOR: Record<AxisId, string> = { "+x": "#e5484d", "-x": "#e5484d", "+y": "#46a758", "-y": "#46a758", "+z": "#3e63dd", "-z": "#3e63dd" };
+const COLOR: Record<AxisId, string> = { "+x": "var(--axis-x)", "-x": "var(--axis-x)", "+y": "var(--axis-y)", "-y": "var(--axis-y)", "+z": "var(--axis-z)", "-z": "var(--axis-z)" };
 const AXIS_NAME: Record<AxisId, string> = { "+x": "the right", "-x": "the left", "+y": "above", "-y": "below", "+z": "the front", "-z": "the back" };
