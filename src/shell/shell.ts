@@ -1,6 +1,6 @@
 import type { SharedViewer } from "../feed/viewer";
 import { pageFromPath, type Page, type Tab } from "../feed/tabs";
-import { icon, type IconName } from "../ui/icons";
+import { icon, logoMark, type IconName } from "../ui/icons";
 
 interface FeedApi { viewer: SharedViewer; showTab(tab: Tab): void; currentTab(): Tab }
 
@@ -22,13 +22,17 @@ export function mountShell(feed: FeedApi): void {
   const bar = document.createElement("nav");
   bar.className = "bar";
   bar.setAttribute("aria-label", "Main");
+  const brand = document.createElement("div");
+  brand.className = "brand";
+  brand.innerHTML = `${logoMark(32)}<span class="label wordmark">Trigram</span>`;
+  bar.append(brand);
   const buttons = new Map<Route, HTMLButtonElement>();
   for (const it of ITEMS) {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.route = it.route;
     b.setAttribute("aria-label", it.label);
-    b.innerHTML = icon(it.icon);
+    b.innerHTML = `${icon(it.icon)}<span class="label">${it.label}</span>`;
     b.addEventListener("click", () => go(it.route));
     bar.append(b);
     buttons.set(it.route, b);
@@ -53,6 +57,10 @@ export function mountShell(feed: FeedApi): void {
     pages.set(p, el);
   }
   document.body.append(bar);
+  const side = document.createElement("aside");
+  side.className = "side";
+  side.innerHTML = `<h2>Suggested</h2><p>Nobody to suggest yet</p>`;
+  document.body.append(side);
 
   const toast = document.createElement("div");
   toast.className = "toast";
