@@ -80,3 +80,19 @@ What this says:
 - **Memory is flat** over the swipe phase (JS heap, textures, geometries). This does not measure real GPU memory, and textures are WebP, not KTX2 (TRI-11), so the GPU side is still untested.
 - **The 4G number is not clean.** A 10 MB file in 449 ms is about 180 Mbit/s, faster than 4G, so the phone was probably on a good 5G or LTE-A link, or the file was already cached. Load times for later items are also warm because of prefetch. Treat these as best case. A throttled run (Chrome DevTools remote debugging, 4G profile) would give the real figure.
 - The earlier 36 to 47 s stalls were a headless software-GL artifact: on the phone no item took more than 1.0 s to load.
+
+## World result (2026-12-29, TRI-7)
+
+Street intersection (spz, 23.6 MB, 2.67M splats), scripted 40 s fly-through in an entered world, same Android 10 / Chrome 159 phone, dpr 2.625, via the **Benchmark world** button in `?debug=1`.
+
+| Splat pixel ratio | Frames | Median fps | Median ms | p95 ms | Worst ms |
+|---|---|---|---|---|---|
+| 2 (default) | 890 | 20.3 | 49 | 196 | 576 |
+| 1 | 987 | 22.2 | 45 | 194 | 260 |
+
+An earlier 60 s run at the default ratio gave 20.5 fps, p95 195 ms, so the runs agree.
+
+- **The 30 fps world target is missed** at 2.67M splats: about 20 fps median.
+- **Resolution is not the bottleneck.** A quarter of the pixels buys about 10% (20.3 to 22.2 fps) and p95 does not move. The cost scales with the splat count (generate and sort), not fill rate. The p95 of about 195 ms is the periodic re-sort.
+- **Next lever is fewer splats, not a lower pixel ratio** (TRI-26): decimate worlds on upload and set a splat cap. The earlier 1M-splat mountain ran at 20 fps in TRI-4 too, so the cap has to be well under 1M for 30 fps; the tree (2M) and pizza (1M) show the stutter at p95 as well. The pixel-ratio override stays as a debug knob.
+- JS heap reads about 10 MB, so splat data lives outside the JS heap. GPU memory is still unmeasured.
