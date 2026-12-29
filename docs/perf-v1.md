@@ -115,3 +115,5 @@ Decision:
 - **The byte cap is not the binding limit.** 1M splats is 4 MB of SPZ, so the 60 MB world cap stays as a safety net only. Splat count is the budget.
 - **Caveat:** the TRI-4 mountain (1M splats, different scene, tuned differently) ran at 20 fps, so scene content (splat size, overdraw) matters too. The cap is validated for the street; other scenes need a spot check. TRI-21 should gate on this.
 - The first run showed 20 fps at the full 2.67M splats, so the unmodified street fails the target and is replaced by the decimated version in the seed set.
+
+Raw phone reports: `docs/perf/2026-12-29-street-world.json` and `docs/perf/2026-12-29-street-splat-budget.json`. The TRI-4 tour numbers are in the table above. Add new phone runs to `docs/perf/` as dated JSON files.
