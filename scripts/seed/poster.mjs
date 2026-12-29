@@ -12,7 +12,7 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/g
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   const rel = decodeURIComponent(url.pathname);
-  const file = rel.startsWith("/seed/out/") ? path.join(ROOT, rel) : rel.startsWith("/node_modules/three/") || rel === "/scripts/seed/poster.html" ? path.join(ROOT, rel) : null;
+  const file = rel.startsWith("/seed/out/") ? path.join(ROOT, rel) : rel.startsWith("/node_modules/three/") || rel === "/optimizer/poster.html" ? path.join(ROOT, rel) : null;
   if (!file || !path.resolve(file).startsWith(ROOT)) { res.writeHead(404).end(); return; }
   try { const b = await fs.readFile(file); res.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(b); } catch { res.writeHead(404).end(); }
 });
@@ -26,7 +26,7 @@ for (const m of manifest) {
   if (m.format === "spz") {
     await sharp(path.join(ROOT, "seed/out", `${m.id}.thumb.png`)).resize(720, 1280, { fit: "contain", background: "#14141c" }).webp({ quality: 82 }).toFile(out);
   } else {
-    await page.goto(`${base}/scripts/seed/poster.html?src=/seed/out/${m.file}${m.kind === "world" ? "&world=1" : ""}`);
+    await page.goto(`${base}/optimizer/poster.html?src=/seed/out/${m.file}${m.kind === "world" ? "&world=1" : ""}`);
     await page.waitForFunction(() => document.title === "done", null, { timeout: 60000 });
     await sharp(await page.screenshot()).webp({ quality: 82 }).toFile(out);
   }

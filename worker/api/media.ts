@@ -4,7 +4,7 @@ import { ApiError, type ErrorCode } from "./errors";
 
 /** The part of an R2 bucket we use, so tests can swap in memory. The uploads bucket is private: only this Worker can read or write it. */
 export interface Bucket {
-  put(key: string, body: ReadableStream | ArrayBuffer | string, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  put(key: string, body: ReadableStream | ArrayBuffer | ArrayBufferView | string, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
   head(key: string): Promise<{ size: number } | null>;
   get(key: string, opts?: { range?: { offset: number; length: number } }): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
   delete(key: string): Promise<unknown>;

@@ -5,7 +5,7 @@ export function memoryBucket(): Bucket & { keys(): string[]; size(key: string): 
   const files = new Map<string, Uint8Array>();
   return {
     async put(key, body) {
-      const bytes = typeof body === "string" ? new TextEncoder().encode(body) : body instanceof ArrayBuffer ? new Uint8Array(body) : new Uint8Array(await new Response(body).arrayBuffer());
+      const bytes = typeof body === "string" ? new TextEncoder().encode(body) : body instanceof ArrayBuffer ? new Uint8Array(body) : ArrayBuffer.isView(body) ? new Uint8Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer) : new Uint8Array(await new Response(body).arrayBuffer());
       files.set(key, bytes);
     },
     async get(key, opts) {
