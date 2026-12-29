@@ -6,7 +6,7 @@
 
 **Rebuild:** `node scripts/seed/build.mjs [id ...]`, then `node scripts/seed/poster.mjs`, `node scripts/seed/attribution.mjs`, `scripts/seed/upload.sh`. Raw downloads go to `.seed-work/` and outputs to `seed/out/`, both gitignored.
 
-**Sizes:** assets 0.4 to 20 MB, scenes 3.5 to 5.4 MB, object splats 1.6 to 10.4 MB (113k to 1M splats), `street` 23.6 MB (2.67M splats).
+**Sizes:** assets 0.4 to 20 MB, scenes 3.5 to 5.4 MB, object splats 1.6 to 10.4 MB (113k to 1M splats), `street` 4.0 MB (1M splats, decimated from 2.67M, see below).
 
 ## Known gaps (matter for V1/V2 results)
 
@@ -20,3 +20,7 @@
 ## Splat decimation and bench files (TRI-26)
 
 `scripts/seed/decimate.ts` keeps the N most important Gaussians of a 3DGS `.ply` (importance = opacity x projected area). `node scripts/seed/decimate-cli.mjs in.ply out.spz N` decimates and transcodes to SPZ. The street at 250k / 500k / 1M splats (1.6 / 2.5 / 4.0 MB) lives in R2 under `bench/street-N.spz`; only the debug button **Benchmark splat budget** loads them. They are not in the manifest.
+
+## The street at the splat cap (TRI-7, TRI-26)
+
+The full 2.67M-splat street (23.6 MB) ran at 20 fps on the reference phone, so the feed serves `street-1m.spz`: the same scene decimated to the 1,000,000-splat cap (4.0 MB, 60 fps median, p95 69 ms, see `docs/perf-v1.md`). The original `street.spz` stays in R2 unreferenced (the key is immutable-cached for a year, so the new build has a new name). To trade fidelity for smoothness, rebuild with `node scripts/seed/decimate-cli.mjs .seed-work/street/street.ply seed/out/street-1m.spz 500000` and update `bytes` and `splats` in `seed/manifest.json`.

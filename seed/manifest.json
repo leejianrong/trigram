@@ -270,7 +270,7 @@
       },
       {
         "name": "Shelf 01",
-        "author": "Gabriel Radić",
+        "author": "Gabriel Radi\u0107",
         "source": "https://polyhaven.com/a/Shelf_01",
         "license": "CC0-1.0"
       },
@@ -486,9 +486,9 @@
     "kind": "world",
     "title": "Street intersection",
     "format": "spz",
-    "file": "street.spz",
-    "bytes": 23552821,
-    "splats": 2671814,
+    "file": "street-1m.spz",
+    "bytes": 4008371,
+    "splats": 1000000,
     "poster": "street.poster.webp",
     "license": "CC-BY-4.0",
     "author": "cfahlgren1",
