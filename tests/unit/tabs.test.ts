@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { pathForTab, tabForKind, tabFromPath } from "../../src/feed/tabs";
+
+describe("tabs", () => {
+  it("maps URL paths to tabs, defaulting to Assets", () => {
+    expect(tabFromPath("/")).toBe("assets");
+    expect(tabFromPath("/assets")).toBe("assets");
+    expect(tabFromPath("/worlds")).toBe("worlds");
+    expect(tabFromPath("/worlds/")).toBe("worlds");
+    expect(tabFromPath("/worldsmith")).toBe("assets");
+    expect(tabFromPath("/something-else")).toBe("assets");
+  });
+  it("round-trips a tab through its path and kind", () => {
+    expect(tabFromPath(pathForTab("worlds"))).toBe("worlds");
+    expect(tabFromPath(pathForTab("assets"))).toBe("assets");
+    expect(tabForKind("world")).toBe("worlds");
+    expect(tabForKind("asset")).toBe("assets");
+  });
+});

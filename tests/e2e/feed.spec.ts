@@ -9,7 +9,7 @@ async function openFeed(page: Page) {
   return openFeedWith(page, "");
 }
 
-async function openFeedWith(page: Page, extra: string) {
+async function openFeedWith(page: Page, extra: string, at = "/") {
   const errors: string[] = [];
   const requests: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -22,7 +22,7 @@ async function openFeedWith(page: Page, extra: string) {
       headers: { "content-type": types[path.extname(file)] ?? "application/octet-stream", "access-control-allow-origin": "*" },
     });
   });
-  await page.goto(`/?media=https://fixtures.test${extra}`);
+  await page.goto(`${at}?media=https://fixtures.test${extra}`);
   await expect(page.locator("html[data-ready=true]")).toBeAttached();
   return { errors, requests };
 }
@@ -41,7 +41,14 @@ async function enterWorld(page: Page, index: number) {
   return slot;
 }
 
-const goTo = (page: Page, i: number) => page.evaluate((n) => document.querySelectorAll(".slot")[n]?.scrollIntoView({ block: "start" }), i);
+// Slots of the other tab are hidden, so bring the slot's tab forward first (as a user would) before scrolling to it.
+const goTo = (page: Page, i: number) => page.evaluate((n) => {
+  const el = document.querySelectorAll<HTMLElement>(".slot")[n];
+  if (!el) return;
+  if (el.hidden) document.querySelector<HTMLElement>(`.tabs [data-tab=${el.dataset.kind}s]`)?.click();
+  el.scrollIntoView({ block: "start" });
+}, i);
+const visibleKinds = (page: Page) => page.evaluate(() => [...new Set([...document.querySelectorAll<HTMLElement>(".slot")].filter((e) => !e.hidden).map((e) => e.dataset.kind))]);
 const states = (page: Page) => page.evaluate(() => (window as unknown as { __trigram: { states(): [string, string][] } }).__trigram.states());
 // renderer.info describes the last frame drawn, so wait for two fresh frames before trusting it.
 const stats = (page: Page) => page.evaluate(async () => {
@@ -181,6 +188,7 @@ for (const [index, label] of [[1, "splat"], [2, "glTF scene"]] as const) {
     await expect(slot).toHaveAttribute("data-state", "live", { timeout: 45_000 });
     await slot.locator(".enter").click();
     await expect(slot).toHaveAttribute("data-entered", "true");
+    await expect(page.locator(".tabs")).toBeHidden(); // no tab switching while inside a world
     expect(await page.locator("#feed").evaluate((f) => getComputedStyle(f).overflowY)).toBe("hidden");
 
     // Entered: one-finger drag looks around (it would scroll the feed otherwise) and the orbit camera stays put.
@@ -314,5 +322,56 @@ test("scripted fly-through reports frame times and moves the camera", async ({ p
   expect(summary.fps).toBeGreaterThan(0);
   const end = (await fly(page))!;
   expect(Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z)).toBeGreaterThan(0.01);
+  expect(errors).toEqual([]);
+});
+
+test("Assets and Worlds are separate tabs with their own URL", async ({ page }) => {
+  const { errors } = await openFeed(page);
+  await expect(page.locator(".tabs [data-tab=assets]")).toHaveAttribute("aria-pressed", "true");
+  expect(new URL(page.url()).pathname).toBe("/assets");
+  expect(await visibleKinds(page)).toEqual(["asset"]);
+  await expect(page.locator(".empty")).toBeHidden(); // the "No assets yet" message only shows for an empty tab
+  await page.locator(".tabs [data-tab=worlds]").click();
+  expect(new URL(page.url()).pathname).toBe("/worlds");
+  expect(new URL(page.url()).searchParams.get("media")).toBe("https://fixtures.test"); // other params survive
+  expect(await visibleKinds(page)).toEqual(["world"]);
+  await page.locator(".tabs [data-tab=assets]").click();
+  expect(await visibleKinds(page)).toEqual(["asset"]);
+  expect(errors).toEqual([]);
+});
+
+test("a /worlds link opens the Worlds tab and its first world becomes live", async ({ page }) => {
+  await openFeedWith(page, "", "/worlds");
+  await expect(page.locator(".tabs [data-tab=worlds]")).toHaveAttribute("aria-pressed", "true");
+  expect(await visibleKinds(page)).toEqual(["world"]);
+  await expect(page.locator('.slot[data-id="fx-1"]')).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+});
+
+test("each tab remembers where you were", async ({ page }) => {
+  await openFeed(page);
+  await goTo(page, 6); // third asset down
+  await expect(page.locator('.slot[data-id="fx-6"]')).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+  await page.locator(".tabs [data-tab=worlds]").click();
+  await expect(page.locator('.slot[data-id="fx-1"]')).toHaveAttribute("data-state", "live", { timeout: 45_000 }); // worlds start at the top
+  await page.locator(".tabs [data-tab=assets]").click();
+  await expect(page.locator('.slot[data-id="fx-6"]')).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+  expect(await page.locator('.slot[data-id="fx-6"]').evaluate((e) => Math.abs(e.getBoundingClientRect().top))).toBeLessThan(2);
+});
+
+test("switching tabs repeatedly leaves GPU memory flat", { tag: "@heavy" }, async ({ page }) => {
+  test.setTimeout(180_000);
+  const { errors } = await openFeed(page);
+  const seen: { geometries: number; textures: number }[] = [];
+  for (let i = 0; i < 6; i++) {
+    await page.locator(`.tabs [data-tab=${i % 2 ? "assets" : "worlds"}]`).click();
+    const first = page.locator(`.slot:not([hidden])`).first();
+    await expect(first).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+    if (i % 2 === 1) {
+      const s = await stats(page);
+      seen.push({ geometries: s.geometries, textures: s.textures });
+    }
+  }
+  expect(Math.max(...seen.map((s) => s.geometries)) - Math.min(...seen.map((s) => s.geometries))).toBe(0);
+  expect(Math.max(...seen.map((s) => s.textures)) - Math.min(...seen.map((s) => s.textures))).toBeLessThanOrEqual(3);
   expect(errors).toEqual([]);
 });

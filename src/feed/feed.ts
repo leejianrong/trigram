@@ -1,6 +1,7 @@
 import { activate, deactivate, failed, initial, loaded, type Item } from "./itemState";
 import type { FeedItem } from "./manifest";
 import { SharedViewer } from "./viewer";
+import { pathForTab, tabForKind, tabFromPath, TABS, type Tab } from "./tabs";
 
 interface Slot {
   data: FeedItem;
@@ -17,7 +18,7 @@ export interface LoadRecord {
   ms: number;
 }
 
-export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void } {
+export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void } {
   const loads: LoadRecord[] = [];
   let firstPoster: number | null = null;
   const viewer = new SharedViewer();
@@ -25,6 +26,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     const el = document.createElement("section");
     el.className = "slot";
     el.dataset.id = data.id;
+    el.dataset.kind = data.kind;
     el.dataset.state = "poster";
     el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><b></b><span></span></div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
     const img = el.querySelector("img") as HTMLImageElement;
@@ -45,6 +47,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     entered = s;
     s.el.dataset.entered = "true";
     root.classList.add("locked");
+    nav.hidden = true;
     viewer.setEntered(true);
     history.pushState({ entered: s.data.id }, "");
   };
@@ -52,6 +55,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     if (!entered) return;
     delete entered.el.dataset.entered;
     root.classList.remove("locked");
+    nav.hidden = false;
     viewer.setEntered(false);
     entered = null;
   };
@@ -60,6 +64,45 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     s.el.querySelector(".exit")?.addEventListener("click", () => { if (!entered) return; leave(); history.back(); });
   }
   window.addEventListener("popstate", leave);
+
+  // Assets and Worlds are separate tabs over the same slots: the other tab's slots are hidden, and each tab remembers its scroll position.
+  let tab: Tab = tabFromPath(location.pathname);
+  const scrollAt = new Map<Tab, number>();
+  const nav = document.createElement("nav");
+  nav.className = "tabs";
+  nav.setAttribute("aria-label", "Feed");
+  const empty = document.createElement("p");
+  empty.className = "empty";
+  empty.hidden = true;
+  root.append(empty);
+  const buttons = TABS.map((t) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.tab = t.id;
+    b.textContent = t.label;
+    b.addEventListener("click", () => showTab(t.id));
+    nav.append(b);
+    return b;
+  });
+  root.before(nav);
+  function showTab(next: Tab) {
+    if (entered) return;
+    if (next !== tab) scrollAt.set(tab, root.scrollTop);
+    tab = next;
+    for (const s of slots) s.el.hidden = tabForKind(s.data.kind) !== tab;
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
+    const count = slots.filter((s) => !s.el.hidden).length;
+    empty.hidden = count > 0;
+    empty.textContent = `No ${tab} yet`;
+    root.scrollTop = scrollAt.get(tab) ?? 0;
+    history.replaceState(history.state, "", pathForTab(tab) + location.search);
+  }
+  showTab(tab);
+  /** Bring a slot's tab forward so it can be scrolled to. */
+  const reveal = (el: HTMLElement) => {
+    const s = slots.find((x) => x.el === el);
+    if (s?.el.hidden) showTab(tabForKind(s.data.kind));
+  };
 
   const set = (s: Slot, item: Item) => {
     s.item = item;
@@ -112,5 +155,5 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     return entered === active;
   };
   const leaveActive = () => { if (entered) { leave(); history.back(); } };
-  return { viewer, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive };
+  return { viewer, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive, reveal };
 }
