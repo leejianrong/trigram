@@ -18,6 +18,8 @@ export interface ViewerStats {
   triangles: number;
   activeId: string | null;
   splats: boolean;
+  /** Splats Spark is actually drawing right now (0 when none). */
+  displayedSplats: number;
 }
 
 /** One WebGL context for the whole feed. Attaches to the active item, frees GPU memory on detach. */
@@ -76,6 +78,27 @@ export class SharedViewer {
     this.currentId = item.id;
     this.frameObject(obj, item);
     this.orbit.reset(this.baseZoom);
+    this.setPixelRatio(obj instanceof SplatMesh);
+    // Spark keeps drawing the previous splat until its first pass over the new one finishes. Do not report "loaded" before that,
+    // or the old item shows through (seen on a phone with a 2.7M-splat world after the houseplant).
+    if (obj instanceof SplatMesh) await this.displayed(obj, signal);
+  }
+
+  private async displayed(mesh: SplatMesh, signal: AbortSignal, timeoutMs = 90_000): Promise<void> {
+    const t0 = performance.now();
+    while (!this.spark.display?.mapping.some((m) => m.node === mesh)) {
+      if (signal.aborted) throw new DOMException("aborted", "AbortError");
+      if (performance.now() - t0 > timeoutMs) throw new Error("splats were not ready in time");
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+
+  /** Splat cost is fill-rate bound, so worlds can render at a lower resolution than assets. `?splatpr=1` overrides it for A/B runs. */
+  private setPixelRatio(splat: boolean): void {
+    const override = Number(new URLSearchParams(location.search).get("splatpr"));
+    const ratio = splat && override > 0 ? override : 2;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratio));
+    this.resize();
   }
 
   /** Entering a world switches to free flight from where the orbit camera was; leaving goes back to orbit. */
@@ -130,6 +153,7 @@ export class SharedViewer {
       triangles: render.triangles,
       activeId: this.currentId,
       splats: this.current instanceof SplatMesh,
+      displayedSplats: this.spark.display?.numSplats ?? 0,
     };
   }
 
