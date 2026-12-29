@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { handleApi, type ApiEnv } from "../../worker/api/router";
+import { memoryBucket } from "../helpers/bucket";
 import { testDb } from "../helpers/d1";
 
 const env = (): ApiEnv & { db: ReturnType<typeof testDb> } => {
   const db = testDb();
-  return { DB: db, DEV_AUTH: "1", db };
+  return { DB: db, UPLOADS: memoryBucket(), DEV_AUTH: "1", db };
 };
 const call = (e: ApiEnv, method: string, path: string, body?: unknown, user?: string) =>
   handleApi(new Request(`https://t.example/api/v1${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: user ? { "x-dev-user": user } : {} }), e);
