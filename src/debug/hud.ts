@@ -34,8 +34,13 @@ const heapMb = () => {
   return m ? Math.round(m.usedJSHeapSize / 1e5) / 10 : null;
 };
 
-export function createTour(viewer: SharedViewer, slots: Slotish[], loads: LoadRecord[], firstPosterMs: () => number | null) {
-  const goTo = (i: number) => slots[i]?.el.scrollIntoView({ block: "start" });
+export function createTour(viewer: SharedViewer, slots: Slotish[], loads: LoadRecord[], firstPosterMs: () => number | null, reveal: (el: HTMLElement) => void) {
+  const goTo = (i: number) => {
+    const s = slots[i];
+    if (!s) return;
+    reveal(s.el);
+    s.el.scrollIntoView({ block: "start" });
+  };
   const settle = async (i: number, timeoutMs: number) => {
     const el = slots[i]!.el;
     const t0 = performance.now();
@@ -89,7 +94,7 @@ export function createTour(viewer: SharedViewer, slots: Slotish[], loads: LoadRe
 }
 
 /** Floating overlay, shown with ?debug=1. Live numbers, a "Run tour" button and a copyable report. */
-export interface WorldControls { enterActive(): boolean; leaveActive(): void; slots: (Slotish & { data: { kind?: string } })[] }
+export interface WorldControls { enterActive(): boolean; leaveActive(): void; reveal(el: HTMLElement): void; slots: (Slotish & { data: { kind?: string } })[] }
 
 export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: ReturnType<typeof createTour>, world: WorldControls): void {
   const box = document.createElement("div");
@@ -173,6 +178,7 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
     const p = track([15_000, 41_500, 41_500]);
     try {
       p.next(`Loading ${target.data.id}`);
+      world.reveal(target.el);
       target.el.scrollIntoView({ block: "start" });
       for (const t0 = performance.now(); target.el.dataset.state !== "live"; await sleep(100)) {
         if (target.el.dataset.state === "error" || performance.now() - t0 > 180_000) throw new Error(`${target.data.id} did not load`);
@@ -215,6 +221,7 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
     const p = track([15_000, ...BUDGETS.flatMap(() => [5_000, 21_500])]);
     try {
       p.next("Loading street");
+      world.reveal(target.el);
       target.el.scrollIntoView({ block: "start" });
       for (const t0 = performance.now(); target.el.dataset.state !== "live"; await sleep(100)) {
         if (target.el.dataset.state === "error" || performance.now() - t0 > 180_000) throw new Error("street did not load");
