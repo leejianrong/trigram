@@ -2,6 +2,7 @@ import { activate, deactivate, failed, initial, loaded, type Item } from "./item
 import type { FeedItem } from "./manifest";
 import type { SharedViewer } from "./viewer";
 import { icon } from "../ui/icons";
+import { postIdFromPath, postUrl } from "../share";
 import { pageFromPath, pathForTab, tabForKind, tabFromPath, TABS, type Tab } from "./tabs";
 
 interface Slot {
@@ -21,9 +22,25 @@ export interface LoadRecord {
 
 /** Right-hand action column. Without accounts these only explain themselves (see shell.ts toast). */
 const actions = () =>
-  [["like", "Like", "Liking"], ["comment", "Comment", "Commenting"], ["save", "Save", "Saving"], ["share", "Share", "Sharing"], ["more", "More", "More options"]]
-    .map(([name, label, soon]) => `<button type="button" class="action" aria-label="${label}" data-soon="${soon}">${icon(name as Parameters<typeof icon>[0])}</button>`)
+  [["like", "Like", "Liking"], ["comment", "Comment", "Commenting"], ["save", "Save", "Saving"], ["share", "Share", ""], ["more", "More", "More options"]]
+    .map(([name, label, soon]) => `<button type="button" class="action" aria-label="${label}"${soon ? ` data-soon="${soon}"` : ""}>${icon(name as Parameters<typeof icon>[0])}</button>`)
     .join("");
+
+const toast = (message: string) => window.dispatchEvent(new CustomEvent("trigram:toast", { detail: message }));
+
+/** Share the post's permalink: the phone's share sheet where there is one, otherwise copy it. */
+async function sharePost(item: FeedItem): Promise<void> {
+  const url = postUrl(location.origin, item.id);
+  try {
+    if (navigator.share) await navigator.share({ title: item.title, url });
+    else {
+      await navigator.clipboard.writeText(url);
+      toast("Link copied");
+    }
+  } catch (e) {
+    if ((e as Error).name !== "AbortError") toast("Could not share the link");
+  }
+}
 
 /**
  * `loadViewer` brings in the 3D engine (three.js + Spark, about 1 MB gzipped). It starts after the first poster has loaded (or 800 ms),
@@ -60,6 +77,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     (el.querySelector(".author") as HTMLElement).textContent = data.author;
     (el.querySelector(".avatar") as HTMLElement).textContent = data.author.slice(0, 1).toUpperCase();
     (el.querySelector(".license") as HTMLElement).textContent = `${data.kind} · ${data.license}`;
+    el.querySelector("[aria-label=Share]")?.addEventListener("click", () => void sharePost(data));
     root.append(el);
     return { data, el, item: initial(), abort: null };
   });
@@ -92,7 +110,8 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
   window.addEventListener("popstate", leave);
 
   // Assets and Worlds are separate tabs over the same slots: the other tab's slots are hidden, and each tab remembers its scroll position.
-  let tab: Tab = tabFromPath(location.pathname);
+  const linked = slots.find((s) => s.data.id === postIdFromPath(location.pathname)); // opened from a /p/<id> link
+  let tab: Tab = linked ? tabForKind(linked.data.kind) : tabFromPath(location.pathname);
   const scrollAt = new Map<Tab, number>();
   const nav = document.createElement("nav");
   nav.className = "tabs";
@@ -123,7 +142,8 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     root.scrollTop = scrollAt.get(tab) ?? 0;
     if (writeUrl) history.replaceState(history.state, "", pathForTab(tab) + location.search);
   }
-  showTab(tab, !pageFromPath(location.pathname));
+  showTab(tab, !pageFromPath(location.pathname) && !linked);
+  linked?.el.scrollIntoView({ block: "start" });
   /** Bring a slot's tab forward so it can be scrolled to. */
   const reveal = (el: HTMLElement) => {
     const s = slots.find((x) => x.el === el);

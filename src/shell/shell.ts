@@ -68,13 +68,16 @@ export function mountShell(feed: FeedApi): void {
   toast.hidden = true;
   document.body.append(toast);
   let toastTimer = 0;
-  document.addEventListener("click", (e) => {
-    const what = (e.target as Element).closest<HTMLElement>("[data-soon]")?.dataset.soon;
-    if (!what) return;
-    toast.textContent = `${what} needs an account, coming soon`;
+  const showToast = (message: string) => {
+    toast.textContent = message;
     toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => (toast.hidden = true), 2200);
+  };
+  window.addEventListener("trigram:toast", (e) => showToast((e as CustomEvent<string>).detail));
+  document.addEventListener("click", (e) => {
+    const what = (e.target as Element).closest<HTMLElement>("[data-soon]")?.dataset.soon;
+    if (what) showToast(`${what} needs an account, coming soon`);
   });
 
   function go(route: Route, writeUrl = true) {
@@ -82,7 +85,7 @@ export function mountShell(feed: FeedApi): void {
     for (const [r, b] of buttons) b.setAttribute("aria-current", String(r === route));
     document.body.classList.toggle("has-page", route !== "home");
     feed.viewer.setPaused(route !== "home");
-    if (route === "home") feed.showTab(feed.currentTab());
+    if (route === "home") { if (writeUrl) feed.showTab(feed.currentTab()); } // not on first load: the feed already chose its tab and scroll (a /p/<id> link)
     else if (writeUrl) history.replaceState(history.state, "", `/${route}${location.search}`);
   }
   go(pageFromPath(location.pathname) ?? "home", false);
