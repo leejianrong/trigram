@@ -78,9 +78,9 @@ test("GPU memory is freed when leaving an item", async ({ page }) => {
   // A glTF item must render only itself: the fixture sphere is 1152 triangles. Extra triangles mean the previous splat is still being drawn.
   for (const [i, v] of seen.entries()) if (!v.splats) expect(v.triangles, `triangles at item ${i}`).toBe(1152);
   // Splat items hold more textures than glTF items, so compare each item with the previous one of the same kind (i % 3).
-  // The first splat leaves a fixed set of Spark textures allocated for the session, so measure from the second visit on: a per-visit leak shows up as growth along 3,6,9 (and 4,7,10 and 5,8,11).
+  // Spark allocates a fixed set of textures lazily during the first two splat visits (when exactly depends on CI speed), so measure from the third visit on: a per-visit leak still shows up as growth between 6 and 9 (and 7 and 10, 8 and 11).
   for (let k = 0; k < 3; k++) {
-    const series = seen.filter((_, i) => i % 3 === k).slice(1);
+    const series = seen.filter((_, i) => i % 3 === k).slice(2);
     expect(series.at(-1)!.geometries, `geometries, kind ${k}: ${JSON.stringify(series)}`).toBeLessThanOrEqual(series[0]!.geometries);
     expect(series.at(-1)!.textures, `textures, kind ${k}: ${JSON.stringify(series)}`).toBeLessThanOrEqual(series[0]!.textures);
   }
