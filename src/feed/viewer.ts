@@ -79,16 +79,18 @@ export class SharedViewer {
     this.frameObject(obj, item);
     this.orbit.reset(this.baseZoom);
     this.setPixelRatio(obj instanceof SplatMesh);
-    // Spark keeps drawing the previous splat until its first pass over the new one finishes. Do not report "loaded" before that,
-    // or the old item shows through (seen on a phone with a 2.7M-splat world after the houseplant).
-    if (obj instanceof SplatMesh) await this.displayed(obj, signal);
+    // Spark keeps drawing the previous splat until its first pass over the new one finishes (seen on a phone: the houseplant
+    // stayed on screen over a 2.7M-splat world). Keep the canvas hidden, so the poster shows, until the new splat is displayed.
+    this.canvas.classList.toggle("pending", obj instanceof SplatMesh);
+    if (obj instanceof SplatMesh) void this.whenDisplayed(obj, signal).then(() => this.canvas.classList.remove("pending"));
   }
 
-  private async displayed(mesh: SplatMesh, signal: AbortSignal, timeoutMs = 90_000): Promise<void> {
+  /** Resolves once Spark's display includes the mesh; gives up (and shows the canvas anyway) after `timeoutMs`, never on abort. */
+  private async whenDisplayed(mesh: SplatMesh, signal: AbortSignal, timeoutMs = 120_000): Promise<void> {
     const t0 = performance.now();
     while (!this.spark.display?.mapping.some((m) => m.node === mesh)) {
-      if (signal.aborted) throw new DOMException("aborted", "AbortError");
-      if (performance.now() - t0 > timeoutMs) throw new Error("splats were not ready in time");
+      if (signal.aborted || this.current !== mesh) return new Promise<void>(() => {}); // superseded: leave the flag to the next show()
+      if (performance.now() - t0 > timeoutMs) return;
       await new Promise((r) => setTimeout(r, 50));
     }
   }
