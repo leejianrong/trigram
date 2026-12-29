@@ -1,0 +1,13 @@
+/** Stable, machine-readable error codes. Clients switch on `code`; `message` is for humans and may change. */
+export type ErrorCode = "unauthenticated" | "forbidden" | "not_found" | "invalid_body" | "invalid_license" | "price_not_supported" | "stale_version" | "method_not_allowed" | "internal";
+
+const STATUS: Record<ErrorCode, number> = { unauthenticated: 401, forbidden: 403, not_found: 404, invalid_body: 400, invalid_license: 400, price_not_supported: 400, stale_version: 409, method_not_allowed: 405, internal: 500 };
+
+export class ApiError extends Error {
+  constructor(readonly code: ErrorCode, message: string) {
+    super(message);
+  }
+}
+
+export const json = (body: unknown, status = 200): Response => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+export const errorResponse = (e: ApiError): Response => json({ error: { code: e.code, message: e.message } }, STATUS[e.code]);
