@@ -115,6 +115,18 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     if (s?.el.hidden) showTab(tabForKind(s.data.kind));
   };
 
+  // Desktop: Up/Down (and k/j) move between the posts of the current tab. Inside a world the same keys fly the camera.
+  document.addEventListener("keydown", (e) => {
+    const step = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key];
+    if (!step || entered || e.metaKey || e.ctrlKey || e.altKey || document.body.classList.contains("has-page")) return;
+    if ((e.target as Element).closest("input, textarea, select, [contenteditable]")) return;
+    const shown = slots.filter((s) => !s.el.hidden);
+    const here = shown.findIndex((s) => s.el.getBoundingClientRect().top > -root.clientHeight / 2);
+    const next = shown[Math.max(0, Math.min(shown.length - 1, (here < 0 ? 0 : here) + step))];
+    e.preventDefault();
+    next?.el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+
   const set = (s: Slot, item: Item) => {
     s.item = item;
     s.el.dataset.state = item.state;

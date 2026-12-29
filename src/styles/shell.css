@@ -28,3 +28,32 @@ body.has-page .tabs { display: none; }
 .action { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--stage-ink); filter: drop-shadow(0 1px 3px var(--scrim)); }
 .action .icon { width: 28px; height: 28px; }
 .slot[data-entered] .actions { display: none; }
+
+.bar .brand, .side { display: none; }
+.bar .label { display: none; }
+
+/* Desktop: a left rail, a centred feed column, and (wide screens) a suggestions panel. Inside a world the column grows to the whole window. */
+@media (min-width: 900px) {
+  :root { --bar-h: 0px; --rail-w: 72px; --col-w: 470px; --col-left: calc(var(--rail-w) + (100vw - var(--rail-w) - var(--col-w)) / 2); }
+  #feed { margin-left: var(--col-left); width: var(--col-w); border-inline: 1px solid var(--line); }
+  body.immersive #feed { margin-left: 0; width: 100%; border: 0; }
+  .bar { top: 0; right: auto; bottom: auto; width: var(--rail-w); height: 100dvh; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-2); border-top: 0; border-right: 1px solid var(--line); }
+  .bar .brand { display: flex; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-3) 0 var(--space-5); }
+  .bar button { flex: none; height: 48px; display: flex; align-items: center; justify-content: center; gap: var(--space-4); border-radius: var(--radius-md); }
+  .bar button:hover { background: var(--sunken); }
+  .tabs { left: var(--col-left); right: auto; width: var(--col-w); }
+  .page { inset: 0 0 0 var(--rail-w); }
+  .toast { left: calc(var(--col-left) + var(--col-w) / 2); bottom: var(--space-5); }
+}
+@media (min-width: 1200px) {
+  :root { --rail-w: 244px; }
+  .bar { padding-inline: var(--space-3); }
+  .bar .brand { justify-content: flex-start; padding-inline: var(--space-3); }
+  .bar button { justify-content: flex-start; padding: 0 var(--space-3); }
+  .bar .label { display: inline; font-weight: 600; font-size: var(--text-md); }
+  .bar .wordmark { font-size: var(--text-lg); font-weight: 700; color: var(--ink); }
+  .side { display: block; position: fixed; top: 0; right: 0; width: calc((100vw - var(--rail-w) - var(--col-w)) / 2); padding: var(--space-6) var(--space-5); color: var(--ink); }
+  body.immersive .side, body.has-page .side { display: none; }
+  .side h2 { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--muted); }
+  .side p { margin: 0; font-size: var(--text-sm); color: var(--muted); }
+}

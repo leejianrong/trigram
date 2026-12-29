@@ -421,3 +421,52 @@ for (const size of [{ width: 412, height: 915 }, { width: 360, height: 640 }]) {
     }
   });
 }
+
+test("desktop: a left rail and a centred 470 px feed column, suggestions panel on wide screens", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { errors } = await openFeed(page);
+  const rail = (await page.locator(".bar").boundingBox())!;
+  const col = (await page.locator("#feed").boundingBox())!;
+  const tabs = (await page.locator(".tabs button[aria-pressed=true]").boundingBox())!;
+  expect([rail.x, rail.width, rail.height]).toEqual([0, 244, 900]);
+  expect(col.width).toBe(470);
+  expect(Math.round(col.x)).toBe(Math.round(244 + (1440 - 244 - 470) / 2)); // centred in the space right of the rail
+  expect(tabs.x).toBeGreaterThan(col.x); // tabs sit over the column, not the window
+  expect(tabs.x + tabs.width).toBeLessThan(col.x + col.width);
+  await expect(page.locator(".bar [data-route=explore] .label")).toBeVisible();
+  await expect(page.locator(".side")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("desktop at 1000 px: icon-only rail, no suggestions panel", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await openFeed(page);
+  expect((await page.locator(".bar").boundingBox())!.width).toBe(72);
+  await expect(page.locator(".bar [data-route=explore] .label")).toBeHidden();
+  await expect(page.locator(".side")).toBeHidden();
+});
+
+test("desktop: arrow keys move between posts, up and down", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openFeed(page);
+  const top = (id: string) => page.locator(`.slot[data-id="${id}"]`).evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  await expect(page.locator('.slot[data-id="fx-0"]')).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => top("fx-3"), { timeout: 20_000 }).toBe(0); // the next asset (worlds are on the other tab)
+  await page.keyboard.press("j");
+  await expect.poll(() => top("fx-6"), { timeout: 20_000 }).toBe(0);
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => top("fx-3"), { timeout: 20_000 }).toBe(0);
+});
+
+test("desktop: entering a world uses the whole window and Exit brings the layout back", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openFeed(page);
+  const slot = await enterWorld(page, 2); // glTF scene
+  await expect(page.locator(".bar")).toBeHidden();
+  expect(await page.locator("#feed").boundingBox()).toMatchObject({ x: 0, width: 1440 });
+  await slot.locator(".exit").click();
+  await expect(page.locator(".bar")).toBeVisible();
+  expect((await page.locator("#feed").boundingBox())!.width).toBe(470);
+});
