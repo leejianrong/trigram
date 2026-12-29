@@ -97,10 +97,23 @@ export class SharedViewer {
 
   /** Splat cost is fill-rate bound, so worlds can render at a lower resolution than assets. `?splatpr=1` overrides it for A/B runs. */
   private setPixelRatio(splat: boolean): void {
-    const override = Number(new URLSearchParams(location.search).get("splatpr"));
+    const override = this.splatRatio ?? Number(new URLSearchParams(location.search).get("splatpr"));
     const ratio = splat && override > 0 ? override : 2;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratio));
     this.resize();
+  }
+
+  private splatRatio: number | null = null;
+
+  /** Runtime override of the splat pixel ratio (null goes back to the URL / default). Used by the benchmark button. */
+  setSplatPixelRatio(ratio: number | null): void {
+    this.splatRatio = ratio;
+    this.setPixelRatio(this.current instanceof SplatMesh);
+  }
+
+  /** Effective renderer pixel ratio right now. */
+  pixelRatio(): number {
+    return this.renderer.getPixelRatio();
   }
 
   /** Entering a world switches to free flight from where the orbit camera was; leaving goes back to orbit. */

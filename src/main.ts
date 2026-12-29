@@ -26,7 +26,7 @@ try {
   items = await loadManifest(mediaBase());
   const { viewer, slots, loads, firstPosterMs, enterActive, leaveActive } = mountFeed(root, items);
   const tour = createTour(viewer, slots, loads, firstPosterMs);
-  if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour, { enterActive, leaveActive });
+  if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour, { enterActive, leaveActive, slots });
   // Debug/test handle: GPU memory counters, per-item state and camera view, no behaviour.
   (window as unknown as { __trigram: unknown }).__trigram = {
     stats: () => viewer.stats(),
