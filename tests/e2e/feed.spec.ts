@@ -10,6 +10,14 @@ async function openFeed(page: Page) {
 }
 
 async function openFeedWith(page: Page, extra: string, at = "/") {
+  const { errors, requests } = await routeFixtures(page);
+  await page.goto(`${at}?media=https://fixtures.test${extra}`);
+  await expect(page.locator("html[data-ready=true]")).toBeAttached();
+  return { errors, requests };
+}
+
+/** Serve the tiny fixtures for https://fixtures.test and collect console errors and requested files. */
+async function routeFixtures(page: Page) {
   const errors: string[] = [];
   const requests: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -22,8 +30,6 @@ async function openFeedWith(page: Page, extra: string, at = "/") {
       headers: { "content-type": types[path.extname(file)] ?? "application/octet-stream", "access-control-allow-origin": "*" },
     });
   });
-  await page.goto(`${at}?media=https://fixtures.test${extra}`);
-  await expect(page.locator("html[data-ready=true]")).toBeAttached();
   return { errors, requests };
 }
 
@@ -469,4 +475,22 @@ test("desktop: entering a world uses the whole window and Exit brings the layout
   await slot.locator(".exit").click();
   await expect(page.locator(".bar")).toBeVisible();
   expect((await page.locator("#feed").boundingBox())!.width).toBe(470);
+});
+
+test("the first poster shows before the 3D engine has loaded", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route(/\/assets\/viewer-.*\.js/, async (route) => {
+    await gate; // hold the engine chunk (three.js + Spark) back
+    await route.continue();
+  });
+  const { errors } = await routeFixtures(page);
+  await page.goto("/?media=https://fixtures.test");
+  const poster = page.locator(".slot").first().locator("img.poster");
+  await expect.poll(() => poster.evaluate((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true);
+  await expect(page.locator("html")).not.toHaveAttribute("data-ready", "true"); // engine still held back
+  release();
+  await expect(page.locator("html[data-ready=true]")).toBeAttached();
+  await expect(page.locator(".slot").first()).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+  expect(errors).toEqual([]);
 });

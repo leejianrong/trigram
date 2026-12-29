@@ -29,7 +29,8 @@ function showBootError(err: unknown): void {
 let items: FeedItem[] = [];
 try {
   items = await loadManifest(mediaBase());
-  const { viewer, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab } = mountFeed(root, items);
+  const { viewerReady, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab } = mountFeed(root, items, () => import("./feed/viewer").then((m) => new m.SharedViewer()));
+  const viewer = await viewerReady;
   mountShell({ viewer, showTab, currentTab });
   const tour = createTour(viewer, slots, loads, firstPosterMs, reveal);
   if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour, { enterActive, leaveActive, slots, reveal });

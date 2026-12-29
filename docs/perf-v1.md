@@ -117,3 +117,18 @@ Decision:
 - The first run showed 20 fps at the full 2.67M splats, so the unmodified street fails the target and is replaced by the decimated version in the seed set.
 
 Raw phone reports: `docs/perf/2026-12-29-street-world.json` and `docs/perf/2026-12-29-street-splat-budget.json`. The TRI-4 tour numbers are in the table above. Add new phone runs to `docs/perf/` as dated JSON files.
+
+## First poster (2026-12-30, TRI-25)
+
+The phone tour measured 1261 ms (target 1.0 s). Cause: the app was one 3.4 MB script (1.15 MB gzipped: three.js and Spark) that had to download and run before the manifest was even requested, so the first poster waited for the whole 3D engine.
+
+Fix: the 3D engine is now a separate chunk (`viewer-*.js`) loaded after the first poster (or 800 ms); the entry script is 7.7 KB gzipped. An inline head script starts a `preconnect` and a manifest `preload` for the media bucket while the app script downloads (skipped when `?media=` overrides the bucket, as tests do). A regression test holds the engine chunk back and requires the poster to be painted first.
+
+Measured in headless Chromium with the network at 1.6 Mbps down, 150 ms RTT and a 4x CPU slowdown (not a phone, not a clean 4G):
+
+| Build | First poster (ms) |
+|---|---|
+| Before (live, single bundle) | 7062, 7137, 7544 |
+| After (split engine, hints) | 916, 940, 942, 941 |
+
+The manifest request now starts at about 200 ms and the poster at about 570 ms, so the remaining time is two round trips plus a 32 KB image. Next real-phone tour should confirm `firstPosterMs` under 1000. The engine now arrives after the poster, so the first item shows a spinner a moment longer before it goes live; the per-item load times in the tour no longer include the engine download.
