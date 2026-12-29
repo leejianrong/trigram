@@ -15,7 +15,7 @@ Build status: snap feed with one shared renderer (TRI-3), touch controls (TRI-24
 - Node 22+. Dependencies are locked: commit `package-lock.json`.
 
 ## Conventions
-- The dev box is shared by ~27 agents. Browser runs are throttled (`test:e2e` is niced, 3 cores, 1 worker). Run e2e rarely: once per milestone, not per edit. Lean on unit tests and CI. Never screenshot a splat scene in software GL unless the visuals truly matter, and never leave a browser running.
+- The dev box is shared by ~27 agents. Browser runs are throttled (`test:e2e` is niced, 3 cores, 1 worker). Run e2e rarely: once per milestone, not per edit. `npm run test:e2e` is the smoke set (what gates PRs); `npm run test:e2e:heavy` runs the `@heavy` tests (CI runs them on main, nightly and on viewer PRs; not a required check). Tag a test `{ tag: "@heavy" }` if it takes over ~30 s on CI. CI retries a test once and lists retried (flaky) tests in the job summary: fix those, never raise a timeout to hide one. Lean on unit tests and CI. Never screenshot a splat scene in software GL unless the visuals truly matter, and never leave a browser running.
 - Branch per card off fresh `main` (`tri-12-upload-page`), PR only, squash-merge once CI is green. No direct pushes, no force-push.
 - Fast tests need no network, browser or Cloudflare. Heavier tests (Playwright, real bindings) run in CI only.
 - Every bug gets a failing test first. Perf budgets in SLICES.md are tests, not opinions.
