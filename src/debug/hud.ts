@@ -1,5 +1,6 @@
 import type { LoadRecord } from "../feed/feed";
 import type { SharedViewer } from "../feed/viewer";
+import { isDisplayed, overallFraction } from "./budget";
 import type { FeedItem } from "../feed/manifest";
 
 interface Slotish { data: { id: string; format: string; bytes: number }; el: HTMLElement }
@@ -93,13 +94,29 @@ export interface WorldControls { enterActive(): boolean; leaveActive(): void; sl
 export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: ReturnType<typeof createTour>, world: WorldControls): void {
   const box = document.createElement("div");
   box.id = "hud";
-  box.innerHTML = `<pre></pre><div><button data-act="tour">Run tour</button> <button data-act="bench">Benchmark world</button> <button data-act="budget">Benchmark splat budget</button> <button data-act="fly">Fly 60 s</button> <button data-act="copy" disabled>Copy report</button></div><small></small>`;
+  box.innerHTML = `<pre></pre><div><button data-act="tour">Run tour</button> <button data-act="bench">Benchmark world</button> <button data-act="budget">Benchmark splat budget</button> <button data-act="fly">Fly 60 s</button> <button data-act="copy" disabled>Copy report</button></div><progress max="1" value="0" hidden></progress><small></small>`;
   document.body.append(box);
   const pre = box.querySelector("pre")!, small = box.querySelector("small")!;
   const tourBtn = box.querySelector<HTMLButtonElement>('[data-act="tour"]')!, copyBtn = box.querySelector<HTMLButtonElement>('[data-act="copy"]')!;
   const flyBtn = box.querySelector<HTMLButtonElement>('[data-act="fly"]')!;
   const benchBtn = box.querySelector<HTMLButtonElement>('[data-act="bench"]')!;
   const budgetBtn = box.querySelector<HTMLButtonElement>('[data-act="budget"]')!;
+  const bar = box.querySelector("progress")!;
+  /** Progress bar over steps with estimated durations (ms); returns next(label) to start a step and done() to hide the bar. */
+  const track = (steps: number[]) => {
+    let i = -1, t0 = 0, label = "";
+    const start = performance.now(), totalS = Math.round(steps.reduce((a, b) => a + b, 0) / 1000);
+    bar.hidden = false;
+    bar.value = 0;
+    const timer = setInterval(() => {
+      bar.value = overallFraction(steps, i, performance.now() - t0);
+      small.textContent = `${label} (step ${i + 1}/${steps.length}, ${Math.round((performance.now() - start) / 1000)} s of about ${totalS} s)`;
+    }, 200);
+    return {
+      next(l: string) { i++; t0 = performance.now(); label = l; },
+      done() { clearInterval(timer); bar.hidden = true; },
+    };
+  };
   let report: unknown = null;
 
   setInterval(() => {
@@ -153,8 +170,9 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
     benchBtn.disabled = budgetBtn.disabled = flyBtn.disabled = tourBtn.disabled = copyBtn.disabled = true;
     const runs: unknown[] = [];
     let entered = false;
+    const p = track([15_000, 41_500, 41_500]);
     try {
-      small.textContent = `Loading ${target.data.id}...`;
+      p.next(`Loading ${target.data.id}`);
       target.el.scrollIntoView({ block: "start" });
       for (const t0 = performance.now(); target.el.dataset.state !== "live"; await sleep(100)) {
         if (target.el.dataset.state === "error" || performance.now() - t0 > 180_000) throw new Error(`${target.data.id} did not load`);
@@ -166,7 +184,7 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
       entered = true;
       for (const [label, ratio] of [["default", null], ["pixel ratio 1", 1]] as const) {
         viewer.setSplatPixelRatio(ratio);
-        small.textContent = `Flying 40 s (${label})...`;
+        p.next(`Flying 40 s (${label})`);
         await sleep(1500);
         const f = await viewer.flyThrough(40_000);
         runs.push({ setting: label, pixelRatio: viewer.pixelRatio(), frames: f.frames, fps: Math.round(f.fps * 10) / 10, medianMs: Math.round(f.medianMs), p95Ms: Math.round(f.p95Ms), worstMs: Math.round(f.worstMs), heapMb: heapMb() });
@@ -178,6 +196,7 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
     } catch (e) {
       small.textContent = `Benchmark failed: ${e instanceof Error ? e.message : String(e)}`;
     }
+    p.done();
     viewer.setSplatPixelRatio(null);
     if (entered) world.leaveActive();
     benchBtn.disabled = budgetBtn.disabled = flyBtn.disabled = tourBtn.disabled = false;
@@ -193,22 +212,23 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
     }
     benchBtn.disabled = budgetBtn.disabled = flyBtn.disabled = tourBtn.disabled = copyBtn.disabled = true;
     const runs: unknown[] = [];
+    const p = track([15_000, ...BUDGETS.flatMap(() => [5_000, 21_500])]);
     try {
-      small.textContent = "Loading street...";
+      p.next("Loading street");
       target.el.scrollIntoView({ block: "start" });
       for (const t0 = performance.now(); target.el.dataset.state !== "live"; await sleep(100)) {
         if (target.el.dataset.state === "error" || performance.now() - t0 > 180_000) throw new Error("street did not load");
       }
       if (!world.enterActive()) throw new Error("could not enter the world");
       for (const n of BUDGETS) {
-        small.textContent = `Loading ${n / 1000}k splats...`;
+        p.next(`Loading ${n / 1000}k splats`);
         const item: FeedItem = { ...target.data, url: target.data.url.replace(/[^/]+$/, `bench/street-${n}.spz`) };
         await viewer.show(item, new AbortController().signal);
-        for (const t0 = performance.now(); viewer.stats().displayedSplats === 0 || viewer.stats().displayedSplats > n * 1.01; await sleep(100)) {
+        for (const t0 = performance.now(); !isDisplayed(viewer.stats().displayedSplats, n); await sleep(100)) {
           if (performance.now() - t0 > 120_000) throw new Error(`${n} splats never displayed`);
         }
         viewer.setEntered(true); // fresh fly pose for the newly framed splat
-        small.textContent = `Flying 20 s at ${n / 1000}k splats...`;
+        p.next(`Flying 20 s at ${n / 1000}k splats`);
         await sleep(1500);
         const f = await viewer.flyThrough(20_000);
         runs.push({ splats: viewer.stats().displayedSplats, frames: f.frames, fps: Math.round(f.fps * 10) / 10, medianMs: Math.round(f.medianMs), p95Ms: Math.round(f.p95Ms), worstMs: Math.round(f.worstMs) });
@@ -219,6 +239,7 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
     } catch (e) {
       small.textContent = `Budget run failed: ${e instanceof Error ? e.message : String(e)}. Reload the page.`;
     }
+    p.done();
     world.leaveActive();
     benchBtn.disabled = budgetBtn.disabled = flyBtn.disabled = tourBtn.disabled = false;
   });
