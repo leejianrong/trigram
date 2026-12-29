@@ -1,5 +1,6 @@
 import type { LoadRecord } from "../feed/feed";
 import type { SharedViewer } from "../feed/viewer";
+import { isDisplayed } from "./budget";
 import type { FeedItem } from "../feed/manifest";
 
 interface Slotish { data: { id: string; format: string; bytes: number }; el: HTMLElement }
@@ -204,7 +205,7 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
         small.textContent = `Loading ${n / 1000}k splats...`;
         const item: FeedItem = { ...target.data, url: target.data.url.replace(/[^/]+$/, `bench/street-${n}.spz`) };
         await viewer.show(item, new AbortController().signal);
-        for (const t0 = performance.now(); viewer.stats().displayedSplats === 0 || viewer.stats().displayedSplats > n * 1.01; await sleep(100)) {
+        for (const t0 = performance.now(); !isDisplayed(viewer.stats().displayedSplats, n); await sleep(100)) {
           if (performance.now() - t0 > 120_000) throw new Error(`${n} splats never displayed`);
         }
         viewer.setEntered(true); // fresh fly pose for the newly framed splat
