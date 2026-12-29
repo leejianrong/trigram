@@ -49,7 +49,7 @@ const stats = (page: Page) => page.evaluate(async () => {
   return (window as unknown as { __trigram: { stats(): { geometries: number; textures: number; triangles: number; splats: boolean; activeId: string } } }).__trigram.stats();
 });
 
-test("scrolling 20 items: poster is ready first, one live view at a time, no errors", async ({ page }) => {
+test("scrolling 20 items: poster is ready first, one live view at a time, no errors", { tag: "@heavy" }, async ({ page }) => {
   test.setTimeout(180_000); // CI has software GL on few cores: ~5x slower than a laptop
   const { errors } = await openFeed(page);
   await expect(page.locator(".slot")).toHaveCount(20);
@@ -156,7 +156,7 @@ test("a failed manifest shows a message and a retry button instead of a black sc
   await expect(page.locator("#boot-error button")).toBeVisible();
 });
 
-test("debug HUD runs a tour and returns a report", async ({ page }) => {
+test("debug HUD runs a tour and returns a report", { tag: "@heavy" }, async ({ page }) => {
   test.setTimeout(180_000);
   const { errors } = await openFeedWith(page, "&debug=1");
   await expect(page.locator("#hud")).toBeVisible();
@@ -279,7 +279,7 @@ test("fly mode: the joystick moves the camera and the controls survive rotating 
 });
 
 for (const [index, label] of [[1, "splat"], [2, "glTF scene"]] as const) {
-  test(`10 enter/exit cycles on a ${label} leave GPU memory flat`, async ({ page }) => {
+  test(`10 enter/exit cycles on a ${label} leave GPU memory flat`, { tag: "@heavy" }, async ({ page }) => {
     test.setTimeout(180_000);
     const { errors } = await openFeed(page);
     const slot = await enterWorld(page, index);
