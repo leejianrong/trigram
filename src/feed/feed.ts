@@ -1,7 +1,8 @@
 import { activate, deactivate, failed, initial, loaded, type Item } from "./itemState";
 import type { FeedItem } from "./manifest";
 import { SharedViewer } from "./viewer";
-import { pathForTab, tabForKind, tabFromPath, TABS, type Tab } from "./tabs";
+import { icon } from "../ui/icons";
+import { pageFromPath, pathForTab, tabForKind, tabFromPath, TABS, type Tab } from "./tabs";
 
 interface Slot {
   data: FeedItem;
@@ -18,7 +19,13 @@ export interface LoadRecord {
   ms: number;
 }
 
-export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void } {
+/** Right-hand action column. Without accounts these only explain themselves (see shell.ts toast). */
+const actions = () =>
+  [["like", "Like", "Liking"], ["comment", "Comment", "Commenting"], ["save", "Save", "Saving"], ["share", "Share", "Sharing"], ["more", "More", "More options"]]
+    .map(([name, label, soon]) => `<button type="button" class="action" aria-label="${label}" data-soon="${soon}">${icon(name as Parameters<typeof icon>[0])}</button>`)
+    .join("");
+
+export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void; showTab: (tab: Tab) => void; currentTab: () => Tab } {
   const loads: LoadRecord[] = [];
   let firstPoster: number | null = null;
   const viewer = new SharedViewer();
@@ -28,14 +35,16 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     el.dataset.id = data.id;
     el.dataset.kind = data.kind;
     el.dataset.state = "poster";
-    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><b></b><span></span></div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
+    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
     const img = el.querySelector("img") as HTMLImageElement;
     img.alt = data.title;
     img.loading = "lazy";
     img.addEventListener("load", () => { firstPoster ??= performance.now(); }, { once: true });
     img.src = data.posterUrl;
-    (el.querySelector("b") as HTMLElement).textContent = data.title;
-    (el.querySelector("span") as HTMLElement).textContent = `${data.kind} · ${data.license} · ${data.author}`;
+    (el.querySelector(".title") as HTMLElement).textContent = data.title;
+    (el.querySelector(".author") as HTMLElement).textContent = data.author;
+    (el.querySelector(".avatar") as HTMLElement).textContent = data.author.slice(0, 1).toUpperCase();
+    (el.querySelector(".license") as HTMLElement).textContent = `${data.kind} · ${data.license}`;
     root.append(el);
     return { data, el, item: initial(), abort: null };
   });
@@ -48,6 +57,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     s.el.dataset.entered = "true";
     root.classList.add("locked");
     nav.hidden = true;
+    document.body.classList.add("immersive");
     viewer.setEntered(true);
     history.pushState({ entered: s.data.id }, "");
   };
@@ -56,6 +66,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     delete entered.el.dataset.entered;
     root.classList.remove("locked");
     nav.hidden = false;
+    document.body.classList.remove("immersive");
     viewer.setEntered(false);
     entered = null;
   };
@@ -85,7 +96,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     return b;
   });
   root.before(nav);
-  function showTab(next: Tab) {
+  function showTab(next: Tab, writeUrl = true) {
     if (entered) return;
     if (next !== tab) scrollAt.set(tab, root.scrollTop);
     tab = next;
@@ -95,9 +106,9 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     empty.hidden = count > 0;
     empty.textContent = `No ${tab} yet`;
     root.scrollTop = scrollAt.get(tab) ?? 0;
-    history.replaceState(history.state, "", pathForTab(tab) + location.search);
+    if (writeUrl) history.replaceState(history.state, "", pathForTab(tab) + location.search);
   }
-  showTab(tab);
+  showTab(tab, !pageFromPath(location.pathname));
   /** Bring a slot's tab forward so it can be scrolled to. */
   const reveal = (el: HTMLElement) => {
     const s = slots.find((x) => x.el === el);
@@ -155,5 +166,5 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     return entered === active;
   };
   const leaveActive = () => { if (entered) { leave(); history.back(); } };
-  return { viewer, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive, reveal };
+  return { viewer, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive, reveal, showTab: (t: Tab) => showTab(t), currentTab: () => tab };
 }

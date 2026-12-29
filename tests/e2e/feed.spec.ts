@@ -189,6 +189,8 @@ for (const [index, label] of [[1, "splat"], [2, "glTF scene"]] as const) {
     await slot.locator(".enter").click();
     await expect(slot).toHaveAttribute("data-entered", "true");
     await expect(page.locator(".tabs")).toBeHidden(); // no tab switching while inside a world
+    await expect(page.locator(".bar")).toBeHidden(); // nor the app chrome and post actions
+    await expect(slot.locator(".actions")).toBeHidden();
     expect(await page.locator("#feed").evaluate((f) => getComputedStyle(f).overflowY)).toBe("hidden");
 
     // Entered: one-finger drag looks around (it would scroll the feed otherwise) and the orbit camera stays put.
@@ -375,3 +377,47 @@ test("switching tabs repeatedly leaves GPU memory flat", { tag: "@heavy" }, asyn
   expect(Math.max(...seen.map((s) => s.textures)) - Math.min(...seen.map((s) => s.textures))).toBeLessThanOrEqual(3);
   expect(errors).toEqual([]);
 });
+
+test("bottom bar: Home is the feed, other items open a page, Home comes back", async ({ page }) => {
+  const { errors } = await openFeed(page);
+  await expect(page.locator(".bar [data-route=home]")).toHaveAttribute("aria-current", "true");
+  await page.locator(".bar [data-route=explore]").click();
+  await expect(page.locator(".page[data-page=explore]")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/explore");
+  expect(new URL(page.url()).searchParams.get("media")).toBe("https://fixtures.test");
+  await expect(page.locator(".tabs")).toBeHidden();
+  await page.locator(".bar [data-route=home]").click();
+  await expect(page.locator(".page[data-page=explore]")).toBeHidden();
+  await expect(page.locator(".tabs")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/assets");
+  expect(errors).toEqual([]);
+});
+
+test("a /profile link opens the profile page", async ({ page }) => {
+  await openFeedWith(page, "", "/profile");
+  await expect(page.locator(".page[data-page=profile]")).toBeVisible();
+  await expect(page.locator(".bar [data-route=profile]")).toHaveAttribute("aria-current", "true");
+});
+
+test("post actions without accounts explain themselves instead of doing nothing", async ({ page }) => {
+  await liveFirstItem(page);
+  await page.locator(".slot:not([hidden]) .action[aria-label=Like]").first().click();
+  await expect(page.locator(".toast")).toContainText("Liking needs an account");
+});
+
+for (const size of [{ width: 412, height: 915 }, { width: 360, height: 640 }]) {
+  test(`post overlay, gizmo, tabs and bar do not overlap at ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await liveFirstItem(page);
+    const boxes = await page.evaluate(() => {
+      const r = (sel: string) => { const b = document.querySelector(sel)!.getBoundingClientRect(); return { sel, x: b.left, y: b.top, w: b.width, h: b.height }; };
+      const slot = ".slot:not([hidden])";
+      return [r(`${slot} .meta`), r(`${slot} .actions`), r(`${slot} .gizmo`), r(".tabs button[aria-pressed=true]"), r(".bar")];
+    });
+    for (const a of boxes) for (const b of boxes) {
+      if (a.sel >= b.sel) continue;
+      const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      expect(overlap, `${a.sel} overlaps ${b.sel}: ${JSON.stringify([a, b])}`).toBe(false);
+    }
+  });
+}

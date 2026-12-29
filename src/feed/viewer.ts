@@ -207,7 +207,15 @@ export class SharedViewer {
     this.camera.updateProjectionMatrix();
   }
 
+  private paused = false;
+
+  /** Stop drawing (and burning battery) while a non-feed page covers the feed. */
+  setPaused(on: boolean): void {
+    this.paused = on;
+  }
+
   private frame(): void {
+    if (this.paused) return;
     const now = performance.now();
     const elapsed = now - this.last;
     const dt = Math.min(elapsed / 1000, 0.1);
