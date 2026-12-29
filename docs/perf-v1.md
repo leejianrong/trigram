@@ -96,3 +96,22 @@ An earlier 60 s run at the default ratio gave 20.5 fps, p95 195 ms, so the runs 
 - **Resolution is not the bottleneck.** A quarter of the pixels buys about 10% (20.3 to 22.2 fps) and p95 does not move. The cost scales with the splat count (generate and sort), not fill rate. The p95 of about 195 ms is the periodic re-sort.
 - **Next lever is fewer splats, not a lower pixel ratio** (TRI-26): decimate worlds on upload and set a splat cap. The earlier 1M-splat mountain ran at 20 fps in TRI-4 too, so the cap has to be well under 1M for 30 fps; the tree (2M) and pizza (1M) show the stutter at p95 as well. The pixel-ratio override stays as a debug knob.
 - JS heap reads about 10 MB, so splat data lives outside the JS heap. GPU memory is still unmeasured.
+
+## Splat budget (2026-12-29, TRI-26)
+
+The street decimated by importance (opacity x projected area) and flown for 20 s each on the same phone (`Benchmark splat budget`, fix in PR #18). Pixel ratio default.
+
+| Splats | SPZ size | Median fps | p95 ms | Worst ms |
+|---|---|---|---|---|
+| 250,000 | 1.6 MB | 59.9 | 20 | 46 |
+| 500,000 | 2.5 MB | 59.9 | 23 | 107 |
+| 1,000,000 | 4.0 MB | 59.9 | 69 | 171 |
+| 2,671,814 (full) | 23.6 MB | 20.3 | 196 | 576 |
+
+Decision:
+
+- **Cap: 1,000,000 splats per world.** It holds the 30 fps median with room to spare (60 fps). Over-cap uploads are decimated, not rejected.
+- **Recommended: 500,000 or fewer.** At 1M the median is fine but p95 reaches 69 ms, which is visible stutter. At 500k p95 is 23 ms.
+- **The byte cap is not the binding limit.** 1M splats is 4 MB of SPZ, so the 60 MB world cap stays as a safety net only. Splat count is the budget.
+- **Caveat:** the TRI-4 mountain (1M splats, different scene, tuned differently) ran at 20 fps, so scene content (splat size, overdraw) matters too. The cap is validated for the street; other scenes need a spot check. TRI-21 should gate on this.
+- The first run showed 20 fps at the full 2.67M splats, so the unmodified street fails the target and is replaced by the decimated version in the seed set.

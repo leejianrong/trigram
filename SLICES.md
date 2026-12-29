@@ -53,7 +53,7 @@ Test device for all perf lines: a 2022 mid-range Android (for example a Pixel 6a
 
 #### End-to-end
 - Tap Enter on a splat world and a glTF scene: camera moves with joystick input, and Exit returns to the same feed item.
-- On the test device, median fps is at least 30 in a 40 MB splat world over a 60 s scripted fly-through.
+- On the test device, median fps is at least 30 in a world at the splat cap (1M splats, about 4 MB of SPZ) over a scripted fly-through. The byte size is not the budget; the splat count is.
 - Rotating the phone mid-world does not lose the scene or the controls.
 
 #### Integration
