@@ -1,6 +1,6 @@
 import { activate, deactivate, failed, initial, loaded, type Item } from "./itemState";
 import type { FeedItem } from "./manifest";
-import { SharedViewer } from "./viewer";
+import type { SharedViewer } from "./viewer";
 import { icon } from "../ui/icons";
 import { pageFromPath, pathForTab, tabForKind, tabFromPath, TABS, type Tab } from "./tabs";
 
@@ -25,10 +25,25 @@ const actions = () =>
     .map(([name, label, soon]) => `<button type="button" class="action" aria-label="${label}" data-soon="${soon}">${icon(name as Parameters<typeof icon>[0])}</button>`)
     .join("");
 
-export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: SharedViewer; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void; showTab: (tab: Tab) => void; currentTab: () => Tab } {
+/**
+ * `loadViewer` brings in the 3D engine (three.js + Spark, about 1 MB gzipped). It starts after the first poster has loaded (or 800 ms),
+ * so the poster path is just the small app shell, the manifest and one image.
+ */
+export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () => Promise<SharedViewer>): { viewerReady: Promise<SharedViewer>; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void; showTab: (tab: Tab) => void; currentTab: () => Tab } {
   const loads: LoadRecord[] = [];
   let firstPoster: number | null = null;
-  const viewer = new SharedViewer();
+  let viewer!: SharedViewer;
+  let startEngine!: () => void;
+  const viewerReady = new Promise<SharedViewer>((resolve, reject) => {
+    let started = false;
+    startEngine = () => {
+      if (started) return;
+      started = true;
+      loadViewer().then((v) => { viewer = v; resolve(v); }, reject);
+    };
+  });
+  viewerReady.catch(() => {}); // failures surface per item (setActive), not as an unhandled rejection
+  setTimeout(() => startEngine(), 800);
   const slots: Slot[] = items.map((data) => {
     const el = document.createElement("section");
     el.className = "slot";
@@ -39,7 +54,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     const img = el.querySelector("img") as HTMLImageElement;
     img.alt = data.title;
     img.loading = "lazy";
-    img.addEventListener("load", () => { firstPoster ??= performance.now(); }, { once: true });
+    img.addEventListener("load", () => { firstPoster ??= performance.now(); startEngine(); }, { once: true });
     img.src = data.posterUrl;
     (el.querySelector(".title") as HTMLElement).textContent = data.title;
     (el.querySelector(".author") as HTMLElement).textContent = data.author;
@@ -145,15 +160,18 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
       active.abort?.abort();
       set(active, deactivate(active.item));
     }
-    viewer.clear();
     active = next;
     const started = activate(next.item);
     set(next, started);
-    viewer.attach(next.el);
     next.abort = new AbortController();
-    const t0 = performance.now();
+    const signal = next.abort.signal;
     try {
-      await viewer.show(next.data, next.abort.signal);
+      await viewerReady; // first scroll can beat the engine download; the item shows its spinner meanwhile
+      if (signal.aborted) return;
+      viewer.clear();
+      viewer.attach(next.el);
+      const t0 = performance.now();
+      await viewer.show(next.data, signal);
       set(next, loaded(next.item, started.generation));
       loads.push({ id: next.data.id, format: next.data.format, bytes: next.data.bytes, ms: Math.round(performance.now() - t0) });
     } catch (e) {
@@ -178,5 +196,5 @@ export function mountFeed(root: HTMLElement, items: FeedItem[]): { viewer: Share
     return entered === active;
   };
   const leaveActive = () => { if (entered) { leave(); history.back(); } };
-  return { viewer, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive, reveal, showTab: (t: Tab) => showTab(t), currentTab: () => tab };
+  return { viewerReady, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive, reveal, showTab: (t: Tab) => showTab(t), currentTab: () => tab };
 }
