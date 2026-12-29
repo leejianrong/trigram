@@ -1,0 +1,27 @@
+/** Inline SVG icons (24 px grid, stroke style). Our own drawings; nothing copied from another app. */
+const PATHS = {
+  asset: '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+  world: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9Z"/>',
+  explore: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  upload: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',
+  profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+  like: '<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"/>',
+  comment: '<path d="M4 5h16v11H9l-5 4V5Z"/>',
+  share: '<path d="M21 4 3 11l7 2.5L13 21l8-17ZM10 13.5 21 4"/>',
+  save: '<path d="M6 3.5h12V21l-6-4.5L6 21V3.5Z"/>',
+  more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+export const ICON_NAMES = Object.keys(PATHS) as IconName[];
+
+export function icon(name: IconName, opts: { filled?: boolean; label?: string } = {}): string {
+  const a11y = opts.label ? `role="img" aria-label="${opts.label}"` : 'aria-hidden="true"';
+  return `<svg class="icon${opts.filled ? " filled" : ""}" viewBox="0 0 24 24" ${a11y}>${PATHS[name]}</svg>`;
+}
+
+/** The Trigram mark: three bars narrowing into a triangle (the three lines of a trigram). Filled with the prism gradient. */
+export function logoMark(size = 28): string {
+  return `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 28 28" role="img" aria-label="Trigram"><defs><linearGradient id="prism" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--prism-1)"/><stop offset=".45" style="stop-color:var(--prism-2)"/><stop offset="1" style="stop-color:var(--prism-3)"/></linearGradient></defs><rect x="3" y="5" width="22" height="4.5" rx="2.25" fill="url(#prism)"/><rect x="7" y="12" width="14" height="4.5" rx="2.25" fill="url(#prism)"/><rect x="11" y="19" width="6" height="4.5" rx="2.25" fill="url(#prism)"/></svg>`;
+}

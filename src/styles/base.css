@@ -1,0 +1,25 @@
+/* Reset and shared components: button, avatar, skeleton, icon. Colours via tokens only. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: var(--text-md); overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon.filled { fill: currentColor; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: var(--text-sm); transition: opacity var(--dur-fast) var(--ease); }
+.btn:active { opacity: 0.8; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.secondary { background: var(--sunken); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.btn.ghost { background: none; color: var(--ink); }
+.btn.pill { border-radius: var(--radius-pill); min-height: 40px; padding: 0 var(--space-5); }
+
+.avatar { --size: 40px; position: relative; display: inline-grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50%; background: var(--sunken); color: var(--muted); font-weight: 600; font-size: calc(var(--size) * 0.4); overflow: hidden; flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* unseen posts: a prism ring, like a story ring */
+.avatar.ring { overflow: visible; isolation: isolate; box-shadow: 0 0 0 2px var(--paper); }
+.avatar.ring::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: var(--prism); z-index: -1; }
+
+.skeleton { background: linear-gradient(90deg, var(--sunken) 25%, var(--line) 50%, var(--sunken) 75%); background-size: 200% 100%; border-radius: var(--radius-sm); animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
