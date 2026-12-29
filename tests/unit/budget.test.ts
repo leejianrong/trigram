@@ -15,3 +15,19 @@ describe("isDisplayed", () => {
     expect(isDisplayed(2_671_814, 250_000)).toBe(false);
   });
 });
+
+import { overallFraction } from "../../src/debug/budget";
+
+describe("overallFraction", () => {
+  const steps = [10_000, 30_000, 60_000];
+  it("starts at 0 and counts finished steps fully", () => {
+    expect(overallFraction(steps, -1, 0)).toBe(0);
+    expect(overallFraction(steps, 0, 0)).toBe(0);
+    expect(overallFraction(steps, 1, 0)).toBeCloseTo(0.1);
+    expect(overallFraction(steps, 2, 30_000)).toBeCloseTo(0.7);
+  });
+  it("never reads as complete while a step overruns", () => {
+    expect(overallFraction(steps, 2, 999_999)).toBeLessThan(1);
+    expect(overallFraction(steps, 0, 999_999)).toBeCloseTo(0.099);
+  });
+});
