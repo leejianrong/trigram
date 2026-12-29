@@ -87,16 +87,17 @@ export function createTour(viewer: SharedViewer, slots: Slotish[], loads: LoadRe
 }
 
 /** Floating overlay, shown with ?debug=1. Live numbers, a "Run tour" button and a copyable report. */
-export interface WorldControls { enterActive(): boolean; leaveActive(): void }
+export interface WorldControls { enterActive(): boolean; leaveActive(): void; slots: (Slotish & { data: { kind?: string } })[] }
 
 export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: ReturnType<typeof createTour>, world: WorldControls): void {
   const box = document.createElement("div");
   box.id = "hud";
-  box.innerHTML = `<pre></pre><div><button data-act="tour">Run tour</button> <button data-act="fly">Fly 60 s</button> <button data-act="copy" disabled>Copy report</button></div><small></small>`;
+  box.innerHTML = `<pre></pre><div><button data-act="tour">Run tour</button> <button data-act="bench">Benchmark world</button> <button data-act="fly">Fly 60 s</button> <button data-act="copy" disabled>Copy report</button></div><small></small>`;
   document.body.append(box);
   const pre = box.querySelector("pre")!, small = box.querySelector("small")!;
   const tourBtn = box.querySelector<HTMLButtonElement>('[data-act="tour"]')!, copyBtn = box.querySelector<HTMLButtonElement>('[data-act="copy"]')!;
   const flyBtn = box.querySelector<HTMLButtonElement>('[data-act="fly"]')!;
+  const benchBtn = box.querySelector<HTMLButtonElement>('[data-act="bench"]')!;
   let report: unknown = null;
 
   setInterval(() => {
@@ -138,6 +139,46 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
     }
     world.leaveActive();
     flyBtn.disabled = tourBtn.disabled = false;
+  });
+
+  // One tap: go to the last world, enter it, fly 40 s at the default splat resolution, then 40 s at pixel ratio 1, report both.
+  benchBtn.addEventListener("click", async () => {
+    const target = world.slots.filter((s) => s.data.kind === "world").at(-1);
+    if (!target) {
+      small.textContent = "No world in the feed.";
+      return;
+    }
+    benchBtn.disabled = flyBtn.disabled = tourBtn.disabled = copyBtn.disabled = true;
+    const runs: unknown[] = [];
+    let entered = false;
+    try {
+      small.textContent = `Loading ${target.data.id}...`;
+      target.el.scrollIntoView({ block: "start" });
+      for (const t0 = performance.now(); target.el.dataset.state !== "live"; await sleep(100)) {
+        if (target.el.dataset.state === "error" || performance.now() - t0 > 180_000) throw new Error(`${target.data.id} did not load`);
+      }
+      for (const t0 = performance.now(); viewer.stats().activeId !== target.data.id || (viewer.stats().splats && !viewer.stats().displayedSplats); await sleep(100)) {
+        if (performance.now() - t0 > 180_000) throw new Error("splats never displayed");
+      }
+      if (!world.enterActive()) throw new Error("could not enter the world");
+      entered = true;
+      for (const [label, ratio] of [["default", null], ["pixel ratio 1", 1]] as const) {
+        viewer.setSplatPixelRatio(ratio);
+        small.textContent = `Flying 40 s (${label})...`;
+        await sleep(1500);
+        const f = await viewer.flyThrough(40_000);
+        runs.push({ setting: label, pixelRatio: viewer.pixelRatio(), frames: f.frames, fps: Math.round(f.fps * 10) / 10, medianMs: Math.round(f.medianMs), p95Ms: Math.round(f.p95Ms), worstMs: Math.round(f.worstMs), heapMb: heapMb() });
+      }
+      const load = loads.filter((l) => l.id === target.data.id).at(-1);
+      report = { device: navigator.userAgent, dpr: window.devicePixelRatio, screen: `${screen.width}x${screen.height}`, bench: { id: target.data.id, format: load?.format, mb: load ? Math.round(load.bytes / 1e5) / 10 : null, splats: viewer.stats().displayedSplats, runs } };
+      small.textContent = "Done. Tap Copy report and paste it to me.";
+      copyBtn.disabled = false;
+    } catch (e) {
+      small.textContent = `Benchmark failed: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    viewer.setSplatPixelRatio(null);
+    if (entered) world.leaveActive();
+    benchBtn.disabled = flyBtn.disabled = tourBtn.disabled = false;
   });
   copyBtn.addEventListener("click", async () => {
     if (!report) return;
