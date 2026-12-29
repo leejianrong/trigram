@@ -515,3 +515,70 @@ test("Share uses the share sheet when there is one, and copies the link when not
   await page.locator(".slot:not([hidden]) .action[aria-label=Share]").first().click();
   expect(await page.evaluate(() => (window as unknown as { shared: { title: string; url: string } }).shared)).toMatchObject({ title: "Fixture 0", url: expect.stringMatching(/\/p\/fx-0$/) });
 });
+
+test.describe("upload page", () => {
+  async function openUpload(page: Page, api: { create?: number; start?: number; put?: number; putBody?: object }) {
+    const calls: { create?: Record<string, unknown>; start?: Record<string, unknown>; put?: number } = {};
+    await routeFixtures(page);
+    await page.route("**/api/v1/**", async (route) => {
+      const req = route.request();
+      const url = new URL(req.url()).pathname;
+      const json = (status: number, body: object) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+      if (url === "/api/v1/posts" && req.method() === "POST") {
+        calls.create = req.postDataJSON();
+        return api.create && api.create !== 201 ? json(api.create, { error: { code: "unauthenticated", message: "Sign in" } }) : json(201, { id: "p1" });
+      }
+      if (url === "/api/v1/posts/p1/media") {
+        calls.start = req.postDataJSON();
+        return json(api.start ?? 201, { media_id: "m1", upload_url: "/api/v1/media/m1/content", max_bytes: 1e8 });
+      }
+      if (url === "/api/v1/media/m1/content") {
+        calls.put = (req.postDataBuffer() ?? Buffer.alloc(0)).length;
+        return json(api.put ?? 200, api.putBody ?? { media_id: "m1" });
+      }
+      return route.continue();
+    });
+    await page.goto("/upload?media=https://fixtures.test");
+    await expect(page.locator(".composer")).toBeVisible();
+    return calls;
+  }
+  const choose = (page: Page, name: string, bytes = 2048) => page.setInputFiles("input[type=file]", { name, mimeType: "application/octet-stream", buffer: Buffer.alloc(bytes) });
+
+  test("sends a glb: draft first, then the bytes, then says it is uploaded", async ({ page }) => {
+    const calls = await openUpload(page, {});
+    await expect(page.locator(".composer button[type=submit]")).toBeDisabled();
+    await choose(page, "Red Chair.glb");
+    await expect(page.locator("input[name=title]")).toHaveValue("Red Chair");
+    await page.selectOption("select[name=license]", "CC-BY-4.0");
+    await page.click(".composer button[type=submit]");
+    await expect(page.locator(".status")).toContainText("Uploaded");
+    expect(calls.create).toMatchObject({ kind: "asset", title: "Red Chair", license: "CC-BY-4.0", download_allowed: false });
+    expect(calls.start).toMatchObject({ filename: "Red Chair.glb", bytes: 2048 });
+    expect(calls.put).toBe(2048);
+    await expect(page.locator(".meter")).toHaveJSProperty("value", 100);
+  });
+
+  test("a splat file is posted as a world", async ({ page }) => {
+    const calls = await openUpload(page, {});
+    await choose(page, "garden.ply");
+    await page.click(".composer button[type=submit]");
+    await expect(page.locator(".status")).toContainText("Uploaded");
+    expect(calls.create).toMatchObject({ kind: "world" });
+  });
+
+  test("a rejected file shows the reason in plain words and can be retried", async ({ page }) => {
+    await openUpload(page, { put: 422, putBody: { error: { code: "external_uri", message: "outside address" } } });
+    await choose(page, "evil.glb");
+    await page.click(".composer button[type=submit]");
+    await expect(page.locator(".status")).toContainText("links to images or data outside the .glb");
+    await expect(page.locator(".status")).not.toContainText("external_uri");
+    await expect(page.locator(".composer button[type=submit]")).toBeEnabled();
+  });
+
+  test("without an account it says uploads open with accounts", async ({ page }) => {
+    await openUpload(page, { create: 401 });
+    await choose(page, "chair.glb");
+    await page.click(".composer button[type=submit]");
+    await expect(page.locator(".status")).toContainText("accounts");
+  });
+});

@@ -1,6 +1,7 @@
 import type { SharedViewer } from "../feed/viewer";
 import { pageFromPath, type Page, type Tab } from "../feed/tabs";
 import { icon, logoMark, type IconName } from "../ui/icons";
+import { mountUpload } from "../upload/page";
 
 interface FeedApi { viewer: SharedViewer; showTab(tab: Tab): void; currentTab(): Tab }
 
@@ -43,6 +44,12 @@ export function mountShell(feed: FeedApi): void {
     el.className = "page";
     el.dataset.page = p;
     el.hidden = true;
+    if (p === "upload") {
+      mountUpload(el);
+      document.body.append(el);
+      pages.set(p, el);
+      continue;
+    }
     const home = document.createElement("button");
     home.type = "button";
     home.className = "btn pill";
