@@ -12,7 +12,7 @@ async function openFeed(page: Page) {
 async function openFeedWith(page: Page, extra: string, at = "/") {
   const { errors, requests } = await routeFixtures(page);
   await page.goto(`${at}?media=https://fixtures.test${extra}`);
-  await expect(page.locator("html[data-ready=true]")).toBeAttached();
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 }); // ready = the 3D engine is loaded too
   return { errors, requests };
 }
 
@@ -490,7 +490,28 @@ test("the first poster shows before the 3D engine has loaded", async ({ page }) 
   await expect.poll(() => poster.evaluate((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).toBe(true);
   await expect(page.locator("html")).not.toHaveAttribute("data-ready", "true"); // engine still held back
   release();
-  await expect(page.locator("html[data-ready=true]")).toBeAttached();
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 }); // ready = the 3D engine is loaded too
   await expect(page.locator(".slot").first()).toHaveAttribute("data-state", "live", { timeout: 45_000 });
   expect(errors).toEqual([]);
+});
+
+test("a /p/<id> link opens that post on the right tab", async ({ page }) => {
+  await openFeedWith(page, "", "/p/fx-4"); // a splat world
+  await expect(page.locator(".tabs [data-tab=worlds]")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('.slot[data-id="fx-4"]')).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+  expect(await page.locator('.slot[data-id="fx-4"]').evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBe(0);
+  expect(new URL(page.url()).pathname).toBe("/p/fx-4");
+});
+
+test("Share uses the share sheet when there is one, and copies the link when not", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => { Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); });
+  await liveFirstItem(page);
+  await page.locator(".slot:not([hidden]) .action[aria-label=Share]").first().click();
+  await expect(page.locator(".toast")).toHaveText("Link copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/p\/fx-0$/);
+
+  await page.evaluate(() => { (window as unknown as { shared: unknown }).shared = null; Object.defineProperty(navigator, "share", { value: (d: unknown) => { (window as unknown as { shared: unknown }).shared = d; return Promise.resolve(); }, configurable: true }); });
+  await page.locator(".slot:not([hidden]) .action[aria-label=Share]").first().click();
+  expect(await page.evaluate(() => (window as unknown as { shared: { title: string; url: string } }).shared)).toMatchObject({ title: "Fixture 0", url: expect.stringMatching(/\/p\/fx-0$/) });
 });
