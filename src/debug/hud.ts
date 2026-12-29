@@ -1,5 +1,6 @@
 import type { LoadRecord } from "../feed/feed";
 import type { SharedViewer } from "../feed/viewer";
+import type { FeedItem } from "../feed/manifest";
 
 interface Slotish { data: { id: string; format: string; bytes: number }; el: HTMLElement }
 
@@ -92,12 +93,13 @@ export interface WorldControls { enterActive(): boolean; leaveActive(): void; sl
 export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: ReturnType<typeof createTour>, world: WorldControls): void {
   const box = document.createElement("div");
   box.id = "hud";
-  box.innerHTML = `<pre></pre><div><button data-act="tour">Run tour</button> <button data-act="bench">Benchmark world</button> <button data-act="fly">Fly 60 s</button> <button data-act="copy" disabled>Copy report</button></div><small></small>`;
+  box.innerHTML = `<pre></pre><div><button data-act="tour">Run tour</button> <button data-act="bench">Benchmark world</button> <button data-act="budget">Benchmark splat budget</button> <button data-act="fly">Fly 60 s</button> <button data-act="copy" disabled>Copy report</button></div><small></small>`;
   document.body.append(box);
   const pre = box.querySelector("pre")!, small = box.querySelector("small")!;
   const tourBtn = box.querySelector<HTMLButtonElement>('[data-act="tour"]')!, copyBtn = box.querySelector<HTMLButtonElement>('[data-act="copy"]')!;
   const flyBtn = box.querySelector<HTMLButtonElement>('[data-act="fly"]')!;
   const benchBtn = box.querySelector<HTMLButtonElement>('[data-act="bench"]')!;
+  const budgetBtn = box.querySelector<HTMLButtonElement>('[data-act="budget"]')!;
   let report: unknown = null;
 
   setInterval(() => {
@@ -148,7 +150,7 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
       small.textContent = "No world in the feed.";
       return;
     }
-    benchBtn.disabled = flyBtn.disabled = tourBtn.disabled = copyBtn.disabled = true;
+    benchBtn.disabled = budgetBtn.disabled = flyBtn.disabled = tourBtn.disabled = copyBtn.disabled = true;
     const runs: unknown[] = [];
     let entered = false;
     try {
@@ -178,7 +180,47 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
     }
     viewer.setSplatPixelRatio(null);
     if (entered) world.leaveActive();
-    benchBtn.disabled = flyBtn.disabled = tourBtn.disabled = false;
+    benchBtn.disabled = budgetBtn.disabled = flyBtn.disabled = tourBtn.disabled = false;
+  });
+
+  // TRI-26: the street decimated to 250k / 500k / 1M splats (files in R2 under bench/), 20 s flight each. Reload the page afterwards.
+  const BUDGETS = [250_000, 500_000, 1_000_000];
+  budgetBtn.addEventListener("click", async () => {
+    const target = world.slots.find((s) => s.data.id === "street") as (typeof world.slots)[number] & { data: FeedItem };
+    if (!target) {
+      small.textContent = "No street in the feed.";
+      return;
+    }
+    benchBtn.disabled = budgetBtn.disabled = flyBtn.disabled = tourBtn.disabled = copyBtn.disabled = true;
+    const runs: unknown[] = [];
+    try {
+      small.textContent = "Loading street...";
+      target.el.scrollIntoView({ block: "start" });
+      for (const t0 = performance.now(); target.el.dataset.state !== "live"; await sleep(100)) {
+        if (target.el.dataset.state === "error" || performance.now() - t0 > 180_000) throw new Error("street did not load");
+      }
+      if (!world.enterActive()) throw new Error("could not enter the world");
+      for (const n of BUDGETS) {
+        small.textContent = `Loading ${n / 1000}k splats...`;
+        const item: FeedItem = { ...target.data, url: target.data.url.replace(/[^/]+$/, `bench/street-${n}.spz`) };
+        await viewer.show(item, new AbortController().signal);
+        for (const t0 = performance.now(); viewer.stats().displayedSplats === 0 || viewer.stats().displayedSplats > n * 1.01; await sleep(100)) {
+          if (performance.now() - t0 > 120_000) throw new Error(`${n} splats never displayed`);
+        }
+        viewer.setEntered(true); // fresh fly pose for the newly framed splat
+        small.textContent = `Flying 20 s at ${n / 1000}k splats...`;
+        await sleep(1500);
+        const f = await viewer.flyThrough(20_000);
+        runs.push({ splats: viewer.stats().displayedSplats, frames: f.frames, fps: Math.round(f.fps * 10) / 10, medianMs: Math.round(f.medianMs), p95Ms: Math.round(f.p95Ms), worstMs: Math.round(f.worstMs) });
+      }
+      report = { device: navigator.userAgent, dpr: window.devicePixelRatio, screen: `${screen.width}x${screen.height}`, budget: { id: "street", seconds: 20, runs } };
+      small.textContent = "Done. Tap Copy report, paste it, then reload the page.";
+      copyBtn.disabled = false;
+    } catch (e) {
+      small.textContent = `Budget run failed: ${e instanceof Error ? e.message : String(e)}. Reload the page.`;
+    }
+    world.leaveActive();
+    benchBtn.disabled = budgetBtn.disabled = flyBtn.disabled = tourBtn.disabled = false;
   });
   copyBtn.addEventListener("click", async () => {
     if (!report) return;

@@ -16,3 +16,7 @@
 - `street` rebuild: download the `.ply` from the dataset page, `transcodeSpz` it (see `scripts/seed/build.mjs` for the call). It is not in `build.mjs` yet.
 - glTF scene worlds are composed from props on a flat floor. They test triangle and texture load, not real level design.
 - Tool-converted SPZ drops spherical harmonics (the dataset has none).
+
+## Splat decimation and bench files (TRI-26)
+
+`scripts/seed/decimate.ts` keeps the N most important Gaussians of a 3DGS `.ply` (importance = opacity x projected area). `node scripts/seed/decimate-cli.mjs in.ply out.spz N` decimates and transcodes to SPZ. The street at 250k / 500k / 1M splats (1.6 / 2.5 / 4.0 MB) lives in R2 under `bench/street-N.spz`; only the debug button **Benchmark splat budget** loads them. They are not in the manifest.
