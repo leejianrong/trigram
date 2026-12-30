@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { parseAmbient, parseNear } from "../../src/audio/declare";
+import { SAMPLES, parseAmbient, parseNear } from "../../src/audio/declare";
+import { LENGTH, renderLoop } from "../../src/audio/samples";
 import { MAX_VOICES, clampVolume, distanceGain, nearInside, pickVoices } from "../../src/audio/mix";
 import { Soundscape, type Loop, type Player } from "../../src/audio/soundscape";
 import { parseTap } from "../../src/feed/tap";
@@ -108,5 +109,23 @@ describe("Soundscape", () => {
     s.attach(world());
     s.update(new THREE.Vector3(10, 0, 0));
     expect(log).toEqual([]);
+  });
+});
+
+describe("procedural loops", () => {
+  it.each(SAMPLES)("%s is seamless, bounded, deterministic and cheap", (name) => {
+    const t0 = performance.now();
+    const a = renderLoop(name, 7);
+    const ms = performance.now() - t0;
+    expect(ms).toBeLessThan(500);
+    expect(a.length).toBe(LENGTH);
+    expect(a.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.9 + 1e-6)).toBe(true);
+    const rms = Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
+    expect(rms).toBeGreaterThan(0.05);
+    expect(rms).toBeLessThan(0.25);
+    let d = 0;
+    for (let i = 1; i < a.length; i++) d += (a[i]! - a[i - 1]!) ** 2;
+    expect(Math.abs(a[0]! - a[a.length - 1]!)).toBeLessThan(5 * Math.sqrt(d / a.length) + 1e-3);
+    expect(renderLoop(name, 7)).toEqual(a);
   });
 });
