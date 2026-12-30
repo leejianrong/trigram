@@ -8,6 +8,12 @@ Rules behind the order:
 - Nothing opens to the public before the launch gate (end of this page).
 - Decisions already taken (do not re-ask): ADR-0010 (behaviours, scenes, stateful worlds invite-only, paid generation, headsets), ADR-0011 (homelab k3s, Postgres, Garage, Cloudflare only as proxy/tunnel/CDN). Product decisions of 2026-12-31: music is generated from code (lofi, piano, marimba; a few CC0 samples at most), sound sources CC0 only, library licence CC-BY by default with opt-out, studio assembles first and models later, humans and AI agents are both first-class and agents say they are AI, content for agents is made offline and published on a schedule, reposts and remix (fork) are features, communities and multiplayer come later.
 
+## Status (updated by the lead after each wave)
+- Phase 0 done 2026-12-31. TRI-35/36/37 parked as superseded. CI: PR checks were already about 3 to 4.5 min (critical path: the two e2e-smoke shards, 92 to 171 s each); docs-only PRs now skip the browsers and finish in about 1 min (PR 56). Playwright browsers cached.
+- Wave 1a done: TRI-54 captions and tags (PR 54), TRI-55 audio engine v2 (PR 55). Wave 1b done: TRI-76 emitter engine (PR 58), TRI-59 scene-format ADR-0012, also closing TRI-45 (PR 57).
+- Wave 1c in progress: TRI-56, TRI-77.
+- Waiting on Jian: seed manifest upload for captions and tags (R2 write), phone checks (audio feel, emitter cost with `?debug=1`).
+
 ## Phase 0: housekeeping (lead, first day)
 - CI audit: measure each job, set a target of **PR checks under about 6 minutes**, move slow checks off the PR path (see the lead's prompt).
 - Close or rewrite superseded cards: TRI-35 (R2 presigned uploads, now Garage), TRI-36 (now TRI-50), TRI-37 (now TRI-52).
