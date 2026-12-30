@@ -9,6 +9,7 @@ import { FrameStats, type FrameSummary } from "../debug/frameStats";
 import { percentileBox } from "./bounds";
 import { FlyState, enterZoom, flySpeed } from "./fly";
 import { Animator } from "./animator";
+import { sound } from "./sound";
 import { FlyControls } from "./flyControls";
 import { cameraDirection, OrbitState } from "./orbit";
 
@@ -41,6 +42,8 @@ export class SharedViewer {
   private baseZoom = 1;
   private last = performance.now();
   private pointers = new Map<number, { x: number; y: number }>();
+  private downs = new Map<number, { x: number; y: number; t: number }>();
+  private raycaster = new THREE.Raycaster();
   private pinchDist = 0;
   private fly: FlyState | null = null;
   private flight: { t: number; ms: number; stats: FrameStats; done: (r: FrameSummary) => void } | null = null;
@@ -271,6 +274,7 @@ export class SharedViewer {
     const c = this.canvas;
     c.addEventListener("pointerdown", (e) => {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.downs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
       if (this.fly) return;
       if (this.pointers.size === 2) this.pinchDist = this.pointerDistance();
     });
@@ -292,15 +296,33 @@ export class SharedViewer {
     });
     const end = (e: PointerEvent) => {
       this.pointers.delete(e.pointerId);
+      this.downs.delete(e.pointerId);
       this.pinchDist = 0;
     };
-    c.addEventListener("pointerup", end);
+    c.addEventListener("pointerup", (e) => {
+      const d = this.downs.get(e.pointerId);
+      // A tap: short and nearly still, with one finger, inside a world.
+      if (d && this.fly && this.pointers.size === 1 && performance.now() - d.t < 400 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) this.tapAt(e.clientX, e.clientY);
+      end(e);
+    });
     c.addEventListener("pointercancel", end);
     c.addEventListener("dblclick", () => this.orbit.reset(this.baseZoom));
     c.addEventListener("wheel", (e) => {
       e.preventDefault();
       this.orbit.zoomBy(Math.exp(e.deltaY * 0.001));
     }, { passive: false });
+  }
+
+  private tapAt(x: number, y: number): void {
+    const r = this.canvas.getBoundingClientRect();
+    this.raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
+    const tap = this.animator.pick(this.raycaster.ray);
+    if (tap?.sound) sound.play(tap.sound);
+  }
+
+  /** How many things in the current world answer to a tap. */
+  get tappable(): number {
+    return this.animator.tappable;
   }
 
   private pointerDistance(): number {

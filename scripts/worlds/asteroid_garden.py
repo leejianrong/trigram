@@ -97,7 +97,7 @@ with animated("rock-ring", (0, 0, 0), "spin z 3"):
 
 # a ringed planet and moon in the distance (behind the asteroid from the camera)
 px, py, pz = -6.5, 7.0, 3.5
-with animated("planet", (px, py, pz), "spin z 6"):
+with animated("planet", (px, py, pz), "spin z 6", "sound chime; pulse"):
     ball(PLANET, (px, py, pz), 1.8, 2)
     cyl(PLANET2, (px, py, pz + 0.55), 1.5, 0.45, 14, r2=1.65)
     for k in range(24):  # ring: flat slats around a tilted circle
@@ -106,7 +106,7 @@ with animated("planet", (px, py, pz), "spin z 6"):
             x, y = math.cos(a) * r, math.sin(a) * r
             return (px + x, py + y * math.cos(0.4), pz + y * math.sin(0.4))
         between(RING, rp(a0, 3.3), rp(a1, 3.3), 0.32, 0.32, 4)
-with animated("moon", (-2.5, 7.5, 6.0), "bob z 0.3 8"):
+with animated("moon", (-2.5, 7.5, 6.0), "bob z 0.3 8", "sound bell; hop"):
     ball(MOON, (-2.5, 7.5, 6.0), 0.6, 1)
 
 for i in range(70):

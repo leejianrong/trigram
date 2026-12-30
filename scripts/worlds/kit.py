@@ -98,8 +98,8 @@ def prism(m, loc, w, d, h, rot_z=0.0):
 def join_by_material():
     """Bake transforms, then merge every mesh sharing a material into one object (one draw call each).
     Animated groups (see `animated`) stay separate nodes so the viewer can move them; their pivot is kept."""
-    objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and "behavior" not in o]
-    moving = [o for o in bpy.context.scene.objects if o.type == "MESH" and "behavior" in o]
+    objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and "behavior" not in o and "tap" not in o]
+    moving = [o for o in bpy.context.scene.objects if o.type == "MESH" and ("behavior" in o or "tap" in o)]
     bpy.ops.object.select_all(action="DESELECT")
     for o in moving:
         o.select_set(True)
@@ -176,8 +176,9 @@ def _behavior(text):
 
 
 @contextmanager
-def animated(name, pivot, behavior):
+def animated(name, pivot, behavior="", tap=""):
     """Everything built inside the block becomes one node that moves by `behavior` around `pivot` (Blender coordinates).
+    `tap` makes it answer a tap: 'sound <bell|pop|chime|thud|whoosh|bloop>; <pulse|hop|spin>' (either part can be left out).
     Behaviours: 'spin <axis> <deg per s>', 'bob <axis> <amplitude> <period s>', 'sway <axis> <degrees> <period s>'; join several with ';'."""
     before = set(bpy.context.scene.objects)
     yield
@@ -196,6 +197,9 @@ def animated(name, pivot, behavior):
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
-    o["behavior"] = _behavior(behavior)
+    if behavior:
+        o["behavior"] = _behavior(behavior)
+    if tap:
+        o["tap"] = tap
     # Meshopt quantisation moves a node's origin to its bounding box, so the pivot travels with the node in glTF coordinates.
     o["pivot"] = [pivot[0], pivot[2], -pivot[1]]

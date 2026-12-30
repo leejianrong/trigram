@@ -61,7 +61,7 @@ SW = RW - 0.3  # snow layer: same slope as the roof, lifted 0.2 and inset at the
 prism(ROOF, (CX, CY, H + 0.1), RW, W + 0.7, RH, math.pi / 2)
 prism(SNOW, (CX, CY, H + 0.3), SW, W + 0.5, RH * SW / RW, math.pi / 2)
 box(STONE, (CX + 1.4, CY + 0.3, H + 1.1), (0.55, 0.55, 1.3)); box(SNOW, (CX + 1.4, CY + 0.3, H + 1.8), (0.65, 0.65, 0.14))
-with animated("smoke", (CX + 1.4, CY + 0.3, H + 2.1), "bob z 0.3 5; sway y 6 7"):
+with animated("smoke", (CX + 1.4, CY + 0.3, H + 2.1), "bob z 0.3 5; sway y 6 7", "sound pop; pulse"):
     for k, (dx, dy, dz, r) in enumerate([(0, 0, 0, 0.26), (0.2, 0.1, 0.55, 0.32), (0.45, 0.25, 1.1, 0.38), (0.8, 0.4, 1.7, 0.42)]):
         ball(SMOKE, (CX + 1.4 + dx, CY + 0.3 + dy, H + 2.1 + dz), r, 1)
 # door, windows, porch (front = -y)

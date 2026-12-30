@@ -2,6 +2,7 @@ import { activate, deactivate, failed, initial, loaded, type Item } from "./item
 import { sourceHost, type FeedItem } from "./manifest";
 import type { SharedViewer } from "./viewer";
 import { icon } from "../ui/icons";
+import { sound } from "./sound";
 import { postIdFromPath, postUrl } from "../share";
 import { pageFromPath, pathForTab, tabForKind, tabFromPath, TABS, type Tab } from "./tabs";
 
@@ -67,7 +68,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     el.dataset.id = data.id;
     el.dataset.kind = data.kind;
     el.dataset.state = "poster";
-    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
+    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button><button class="sound-btn" type="button" aria-label="Sound off" aria-pressed="false" hidden>${icon("mute")}</button>` : ""}`;
     const img = el.querySelector("img") as HTMLImageElement;
     img.alt = data.title;
     img.loading = "lazy";
@@ -96,12 +97,20 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     hint.innerHTML = matchMedia("(pointer: coarse)").matches
       ? "Joystick to move · drag to look · ▲ ▼ to rise and sink"
       : "<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · <kbd>E</kbd> up · <kbd>Q</kbd> down · drag to look";
+    if (viewer.tappable) hint.append(" · tap things to play");
     el.append(hint);
     // Goes away on the first key or touch, or after 12 s.
     const done = () => { clearTimeout(timer); el.removeEventListener("pointerdown", done); window.removeEventListener("keydown", done); hint.classList.add("fade"); setTimeout(() => hint.remove(), 700); };
     const timer = setTimeout(done, 12_000);
     el.addEventListener("pointerdown", done, { once: true });
     window.addEventListener("keydown", done, { once: true });
+  };
+  // Sound is off until the speaker button is pressed; that press also unlocks audio on phones.
+  const paintSound = (b: HTMLButtonElement) => {
+    const on = sound.enabled;
+    b.innerHTML = icon(on ? "sound" : "mute");
+    b.setAttribute("aria-label", on ? "Sound on" : "Sound off");
+    b.setAttribute("aria-pressed", String(on));
   };
   const clearFlyHint = (el: HTMLElement) => el.querySelector(".fly-hint")?.remove();
 
@@ -116,6 +125,8 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     document.body.classList.add("immersive");
     viewer.setEntered(true);
     showFlyHint(s.el);
+    const sb = s.el.querySelector<HTMLButtonElement>(".sound-btn");
+    if (sb) { sb.hidden = !viewer.tappable; paintSound(sb); }
     history.pushState({ entered: s.data.id }, "");
   };
   const leave = () => {
@@ -130,6 +141,8 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
   };
   for (const s of slots) {
     s.el.querySelector(".enter")?.addEventListener("click", () => enter(s));
+    const sb = s.el.querySelector<HTMLButtonElement>(".sound-btn");
+    sb?.addEventListener("click", () => { sound.set(!sound.enabled); paintSound(sb); });
     s.el.querySelector(".exit")?.addEventListener("click", () => { if (!entered) return; leave(); history.back(); });
   }
   window.addEventListener("popstate", leave);
