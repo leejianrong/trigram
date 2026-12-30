@@ -68,7 +68,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     el.dataset.id = data.id;
     el.dataset.kind = data.kind;
     el.dataset.state = "poster";
-    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button><button class="sound-btn" type="button" aria-label="Sound off" aria-pressed="false" hidden>${icon("mute")}</button>` : ""}`;
+    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
     const img = el.querySelector("img") as HTMLImageElement;
     img.alt = data.title;
     img.loading = "lazy";
@@ -112,7 +112,16 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     b.setAttribute("aria-label", on ? "Sound on" : "Sound off");
     b.setAttribute("aria-pressed", String(on));
   };
-  const clearFlyHint = (el: HTMLElement) => el.querySelector(".fly-hint")?.remove();
+  // Built on Enter, not per slot, so the 200-post feed keeps its DOM budget.
+  const showSoundButton = (el: HTMLElement) => {
+    const b = document.createElement("button");
+    b.className = "sound-btn";
+    b.type = "button";
+    paintSound(b);
+    b.addEventListener("click", () => { sound.set(!sound.enabled); paintSound(b); });
+    el.append(b);
+  };
+  const clearFlyHint = (el: HTMLElement) => { el.querySelector(".fly-hint")?.remove(); el.querySelector(".sound-btn")?.remove(); };
 
   // Entering locks the feed to this slot and gives the viewer full one-finger orbit. Exit (or Back) restores the feed.
   let entered: Slot | null = null;
@@ -125,8 +134,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     document.body.classList.add("immersive");
     viewer.setEntered(true);
     showFlyHint(s.el);
-    const sb = s.el.querySelector<HTMLButtonElement>(".sound-btn");
-    if (sb) { sb.hidden = !viewer.tappable; paintSound(sb); }
+    if (viewer.tappable) showSoundButton(s.el);
     history.pushState({ entered: s.data.id }, "");
   };
   const leave = () => {
@@ -141,8 +149,6 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
   };
   for (const s of slots) {
     s.el.querySelector(".enter")?.addEventListener("click", () => enter(s));
-    const sb = s.el.querySelector<HTMLButtonElement>(".sound-btn");
-    sb?.addEventListener("click", () => { sound.set(!sound.enabled); paintSound(sb); });
     s.el.querySelector(".exit")?.addEventListener("click", () => { if (!entered) return; leave(); history.back(); });
   }
   window.addEventListener("popstate", leave);
