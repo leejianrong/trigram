@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { parseAmbient, parseNear } from "../../src/audio/declare";
+import { MOODS, parseAmbient, parseMusic, parseNear, type Music } from "../../src/audio/declare";
 import { MAX_VOICES, clampVolume, distanceGain, nearInside, pickVoices } from "../../src/audio/mix";
+import { BARS, HIGH, LOW, RATE, composeMusic, musicLoop, renderMusic, type Song } from "../../src/audio/music";
 import { Soundscape, type Loop, type Player } from "../../src/audio/soundscape";
 import { parseTap } from "../../src/feed/tap";
 
@@ -47,13 +48,14 @@ describe("declared sound extras", () => {
 });
 
 const fakePlayer = () => {
-  const log: string[] = [], gains: Record<string, number> = {};
+  const log: string[] = [], gains: Record<string, number> = {}, music: (Music | null)[] = [];
   const p: Player & { enabled: boolean } = {
     enabled: true,
+    setMusic: (m) => { music.push(m); },
     loop: (name) => { log.push(`start ${name}`); const l: Loop = { setGain: (g) => { gains[name] = g; }, stop: () => log.push(`stop ${name}`) }; return l; },
     play: (name) => log.push(`play ${name}`),
   };
-  return { p, log, gains };
+  return { p, log, gains, music };
 };
 const world = () => {
   const root = new THREE.Group();
@@ -108,5 +110,107 @@ describe("Soundscape", () => {
     s.attach(world());
     s.update(new THREE.Vector3(10, 0, 0));
     expect(log).toEqual([]);
+  });
+});
+
+describe("declared music", () => {
+  it("parses mood, volume and seed with defaults and clamps", () => {
+    expect(parseMusic("lofi")).toEqual({ mood: "lofi", volume: 0.6, seed: 0 });
+    expect(parseMusic("marimba 0.3 7")).toEqual({ mood: "marimba", volume: 0.3, seed: 7 });
+    expect(parseMusic("piano 9 1e9")).toEqual({ mood: "piano", volume: 1, seed: 65535 });
+    expect(parseMusic("piano -1 -5.7")).toEqual({ mood: "piano", volume: 0, seed: 0 });
+  });
+  it("drops unknown moods and URLs", () => {
+    expect(parseMusic("https://evil.test/a.mp3")).toBeNull();
+    expect(parseMusic("metal 1 1")).toBeNull();
+    expect(parseMusic(3)).toBeNull();
+  });
+  it("hands the world's music to the player and drops it on clear", () => {
+    const { p, music } = fakePlayer();
+    const s = new Soundscape(p);
+    const root = new THREE.Group();
+    const marker = new THREE.Object3D();
+    marker.userData.music = "piano 0.4 3";
+    root.add(marker);
+    s.attach(root);
+    expect(music.at(-1)).toEqual({ mood: "piano", volume: 0.4, seed: 3 });
+    s.clear();
+    expect(music.at(-1)).toBeNull();
+    s.attach(new THREE.Group());
+    expect(music.at(-1)).toBeNull();
+  });
+});
+
+const peak = (a: Float32Array) => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+
+describe("generative music", () => {
+  it("makes three moods", () => {
+    expect(MOODS).toEqual(["lofi", "piano", "marimba"]);
+    expect(new Set(MOODS.map((m) => composeMusic(m, 1).voice)).size).toBe(3);
+  });
+  it("gives the same notes for the same seed and different notes for another", () => {
+    for (const m of MOODS) {
+      expect(composeMusic(m, 5)).toEqual(composeMusic(m, 5));
+      expect(composeMusic(m, 5).notes).not.toEqual(composeMusic(m, 6).notes);
+    }
+    expect(composeMusic("lofi", 5).notes).not.toEqual(composeMusic("piano", 5).notes);
+  });
+  it("keeps tempo 60-80, swing sane and every note inside the range, on the bars, in the key", () => {
+    for (const m of MOODS) for (let seed = 0; seed < 40; seed++) {
+      const song = composeMusic(m, seed);
+      expect(song.tempo).toBeGreaterThanOrEqual(60);
+      expect(song.tempo).toBeLessThanOrEqual(80);
+      expect(song.swing).toBeGreaterThanOrEqual(0.5);
+      expect(song.swing).toBeLessThan(0.7);
+      expect(song.notes.length).toBeGreaterThan(BARS * 3);
+      for (const n of song.notes) {
+        expect(n.midi).toBeGreaterThanOrEqual(LOW);
+        expect(n.midi).toBeLessThanOrEqual(HIGH);
+        expect(n.beat).toBeGreaterThanOrEqual(0);
+        expect(n.beat).toBeLessThan(BARS * 4);
+        expect(n.vel).toBeGreaterThan(0);
+        expect(n.vel).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+  it("swings the off-beats for lofi and plays straight for piano", () => {
+    const off = (s: Song) => s.notes.filter((n) => n.beats === 1 && n.beat % 1 !== 0).map((n) => n.beat % 1);
+    expect(off(composeMusic("lofi", 2)).every((o) => o >= 0.58)).toBe(true);
+    expect(off(composeMusic("piano", 2)).every((o) => o === 0.5)).toBe(true);
+  });
+  it("renders the same loop for the same seed, whole bars long, without clipping", () => {
+    for (const m of MOODS) {
+      const song = composeMusic(m, 11), a = renderMusic(song);
+      expect(a).toEqual(renderMusic(composeMusic(m, 11)));
+      expect(a.length).toBe(Math.round(((BARS * 4 * 60) / song.tempo) * RATE));
+      expect(a.length / RATE).toBeGreaterThanOrEqual(24);
+      expect(a.length / RATE).toBeLessThanOrEqual(32);
+      expect(peak(a)).toBeLessThanOrEqual(0.75);
+      expect(a.some((v) => v !== 0)).toBe(true);
+      expect(a.every(Number.isFinite)).toBe(true);
+    }
+  });
+  it("is gapless: a tail past the last beat wraps to the start, and the seam is no louder than the music", () => {
+    const base = composeMusic("piano", 3);
+    const tail: Song = { ...base, notes: [{ beat: BARS * 4 - 1, beats: 1, midi: 60, vel: 0.8 }] };
+    const a = renderMusic(tail);
+    expect(a.slice(0, 2000).some((v) => Math.abs(v) > 0.01)).toBe(true);
+    for (const m of MOODS) {
+      const x = renderMusic(composeMusic(m, 4));
+      let step = 0;
+      for (let i = 1; i < x.length; i++) step = Math.max(step, Math.abs(x[i]! - x[i - 1]!));
+      expect(Math.abs(x[0]! - x.at(-1)!)).toBeLessThanOrEqual(step);
+    }
+  });
+  it("adds vinyl noise only for lofi", () => {
+    const silent = (m: "lofi" | "piano") => renderMusic({ ...composeMusic(m, 1), notes: [] });
+    expect(peak(silent("lofi"))).toBeGreaterThan(0.01);
+    expect(peak(silent("lofi"))).toBeLessThan(0.15);
+    expect(peak(silent("piano"))).toBe(0);
+  });
+  it("caches the loop per mood and seed", async () => {
+    const a = await musicLoop("marimba", 2);
+    expect(await musicLoop("marimba", 2)).toBe(a);
+    expect(a).toEqual(renderMusic(composeMusic("marimba", 2)));
   });
 });

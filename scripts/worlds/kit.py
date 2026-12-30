@@ -214,6 +214,16 @@ def animated(name, pivot, behavior="", tap="", ambient="", near=""):
     o["pivot"] = [pivot[0], pivot[2], -pivot[1]]
 
 
+def music(text):
+    """Sets the world's generated soundtrack on the scene root: '<lofi|piano|marimba> [volume 0..1] [seed 0..65535]', e.g. 'lofi 0.5 7'.
+    The viewer plays it only while the visitor has sound on; the seed picks the key, tempo and tune, so worlds with one mood still differ.
+    Call it once, after the world is built (it marks an empty node, so it survives the optimizer)."""
+    o = bpy.data.objects.new("music", None)
+    bpy.context.collection.objects.link(o)
+    o["music"] = text
+    return o
+
+
 def emitter(name, center, size, emit="", burst=""):
     """An invisible marker whose box (centre and size in Blender coordinates) is where particles appear. The viewer draws them on the GPU, no meshes.
     `emit`: '<flake|smoke|bubble|spark|leaf|rain|dust> <per second> <life s> <speed units/s> <size units> [<sway units>]', e.g. 'flake 40 8 0.6 0.05 0.3'.

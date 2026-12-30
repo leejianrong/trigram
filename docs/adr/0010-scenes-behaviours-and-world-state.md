@@ -23,3 +23,6 @@ Three more declared extras, same rules (fixed names, parsed, clamped, nothing el
 
 ## Addendum 2026-12-31: particle vocabulary (TRI-76)
 Two more declared extras, same rules (fixed names, parsed, clamped): `extras.emit` = `<flake|smoke|bubble|spark|leaf|rain|dust> <rate> <life> <speed> <size> [<sway>]` on an invisible marker node whose box is the emission area, and `extras.burst` = `<puff|confetti> <pieces>` for a tap. Kinds carry their own colour and behaviour; a world supplies numbers and a name only. Positions are computed in the shader (one draw call per emitter), capped at 2000 particles per emitter and 6000 per world, and still under reduced motion. Details in `docs/worlds.md`.
+
+## Addendum 2026-12-31: music (TRI-58)
+One more declared extra, same rules: `extras.music` = `<lofi|piano|marimba> [volume 0..1] [seed 0..65535]` on any node. Music is generated in code (`src/audio/music.ts`, synth voices, no sample files) and rendered once to a gapless loop; it plays on the music layer while sound is on and the world declares it.
