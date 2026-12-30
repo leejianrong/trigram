@@ -35,7 +35,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (method === "POST") {
         const owner = currentUser(req, env);
         const body = await req.json().catch(() => { throw new ApiError("invalid_body", "Body must be valid JSON"); });
-        await env.DB.prepare("INSERT OR IGNORE INTO users (id, handle, display_name) VALUES (?1, ?1, ?1)").bind(owner).run(); // dev stub: users appear on first use
+        await env.DB.prepare("INSERT INTO users (id, handle, display_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(owner, owner, owner).run(); // dev stub: users appear on first use
         return json(await createPost(env.DB, owner, parseNewPost(body)), 201);
       }
       if (method === "GET") return json({ posts: await listPublished(env.DB, Number(url.searchParams.get("limit")) || 50) });
