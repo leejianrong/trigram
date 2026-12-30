@@ -608,3 +608,53 @@ test("200 seeded posts: one live view, bounded DOM, flat JS heap after 60 jumps 
   expect(await page.locator("canvas.viewer").count()).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test.describe("explore", () => {
+  const open = async (page: Page) => {
+    await routeFixtures(page);
+    await page.goto("/explore?media=https://fixtures.test");
+    await expect(page.locator(".page.explore .tile").first()).toBeVisible();
+  };
+  const tiles = (page: Page) => page.locator(".page.explore .tile");
+
+  test("shows a grid of every post and filters by Assets and Worlds", async ({ page }) => {
+    await open(page);
+    await expect(tiles(page)).toHaveCount(20);
+    await page.click(".chip[data-filter=world]");
+    const worlds = await tiles(page).count();
+    expect(worlds).toBeGreaterThan(0);
+    expect(worlds).toBeLessThan(20);
+    await page.click(".chip[data-filter=asset]");
+    expect(await tiles(page).count() + worlds).toBe(20);
+    await expect(page.locator(".chip[aria-pressed=true]")).toHaveText("Assets");
+  });
+
+  test("a query returns matching posts, best match first", async ({ page }) => {
+    await open(page);
+    await page.fill(".search input", "fixture 7");
+    await expect(tiles(page)).toHaveCount(2); // "7" is also in "Fixture 17", which ranks second
+    await expect(tiles(page).first()).toHaveAttribute("aria-label", "Fixture 7 by test");
+    await expect(tiles(page).nth(1)).toHaveAttribute("aria-label", "Fixture 17 by test");
+  });
+
+  test("no match shows a friendly message and Clear search brings the grid back", async ({ page }) => {
+    await open(page);
+    await page.fill(".search input", "zzzz");
+    await expect(page.locator(".none p")).toHaveText("No matches for “zzzz”");
+    await expect(page.locator(".grid")).toBeHidden();
+    await page.click(".none button");
+    await expect(tiles(page)).toHaveCount(20);
+    await expect(page.locator(".search input")).toHaveValue("");
+  });
+
+  test("tapping a tile opens that post in the feed, on its tab", async ({ page }) => {
+    await open(page);
+    await page.fill(".search input", "fixture 13");
+    const kind = await page.evaluate(() => document.querySelector(".page.explore .tile .kind")!.innerHTML.includes("circle") ? "world" : "asset"); // the world icon is a circle
+    await tiles(page).first().click();
+    await expect(page.locator(".page.explore")).toBeHidden();
+    const slot = page.locator(".slot").filter({ hasText: "Fixture 13" });
+    await expect(slot).toBeInViewport();
+    await expect(page).toHaveURL(new RegExp(`/${kind}s`));
+  });
+});

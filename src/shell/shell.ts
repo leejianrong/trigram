@@ -2,8 +2,10 @@ import type { SharedViewer } from "../feed/viewer";
 import { pageFromPath, type Page, type Tab } from "../feed/tabs";
 import { icon, logoMark, type IconName } from "../ui/icons";
 import { mountUpload } from "../upload/page";
+import { mountExplore } from "../explore/page";
+import type { FeedItem } from "../feed/manifest";
 
-interface FeedApi { viewer: SharedViewer; showTab(tab: Tab): void; currentTab(): Tab }
+interface FeedApi { viewer: SharedViewer; showTab(tab: Tab): void; currentTab(): Tab; openPost(id: string): void }
 
 type Route = "home" | Page;
 const ITEMS: { route: Route; label: string; icon: IconName }[] = [
@@ -19,7 +21,7 @@ const COMING: Record<Page, string> = {
 };
 
 /** Bottom tab bar, stub pages and the "needs an account" toast. Home is the feed; Assets and Worlds are its own tabs. */
-export function mountShell(feed: FeedApi): void {
+export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
   const bar = document.createElement("nav");
   bar.className = "bar";
   bar.setAttribute("aria-label", "Main");
@@ -44,6 +46,12 @@ export function mountShell(feed: FeedApi): void {
     el.className = "page";
     el.dataset.page = p;
     el.hidden = true;
+    if (p === "explore") {
+      mountExplore(el, items, (id) => { go("home", false); feed.openPost(id); });
+      document.body.append(el);
+      pages.set(p, el);
+      continue;
+    }
     if (p === "upload") {
       mountUpload(el);
       document.body.append(el);
