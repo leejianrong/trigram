@@ -85,26 +85,29 @@ for k in range(3):
     between(ROCKET2, (p[0] + math.cos(a) * 0.28, p[1] + math.sin(a) * 0.28, p[2] + 0.4), (p[0] + math.cos(a) * 0.6, p[1] + math.sin(a) * 0.6, p[2] + 0.05), 0.05, 0.03, 4)
 
 # ring of drifting rocks, tilted, with a gap on the camera side
-for i in range(26):
-    a = i * 2 * math.pi / 26 + rng.uniform(-0.1, 0.1)
-    d = rng.uniform(6.4, 7.6)
-    x, y = d * math.cos(a), d * math.sin(a)
-    z = 0.6 * math.sin(a * 2) + rng.uniform(-0.4, 0.4) + 0.2 * x
-    if x - y > 5.0 and abs(z) < 3.0:
-        continue
-    ball(ROCK3 if i % 3 == 0 else ROCK, (x, y, z), rng.uniform(0.2, 0.55), 1, jitter=0.07, rng=rng)
+with animated("rock-ring", (0, 0, 0), "spin z 3"):
+    for i in range(26):
+        a = i * 2 * math.pi / 26 + rng.uniform(-0.1, 0.1)
+        d = rng.uniform(6.4, 7.6)
+        x, y = d * math.cos(a), d * math.sin(a)
+        z = 0.6 * math.sin(a * 2) + rng.uniform(-0.4, 0.4) + 0.2 * x
+        if x - y > 5.0 and abs(z) < 3.0:
+            continue
+        ball(ROCK3 if i % 3 == 0 else ROCK, (x, y, z), rng.uniform(0.2, 0.55), 1, jitter=0.07, rng=rng)
 
 # a ringed planet and moon in the distance (behind the asteroid from the camera)
 px, py, pz = -6.5, 7.0, 3.5
-ball(PLANET, (px, py, pz), 1.8, 2)
-cyl(PLANET2, (px, py, pz + 0.55), 1.5, 0.45, 14, r2=1.65)
-for k in range(24):  # ring: flat slats around a tilted circle
-    a0, a1 = k * math.pi / 12, (k + 1) * math.pi / 12
-    def rp(a, r):
-        x, y = math.cos(a) * r, math.sin(a) * r
-        return (px + x, py + y * math.cos(0.4), pz + y * math.sin(0.4))
-    between(RING, rp(a0, 3.3), rp(a1, 3.3), 0.32, 0.32, 4)
-ball(MOON, (-2.5, 7.5, 6.0), 0.6, 1)
+with animated("planet", (px, py, pz), "spin z 6"):
+    ball(PLANET, (px, py, pz), 1.8, 2)
+    cyl(PLANET2, (px, py, pz + 0.55), 1.5, 0.45, 14, r2=1.65)
+    for k in range(24):  # ring: flat slats around a tilted circle
+        a0, a1 = k * math.pi / 12, (k + 1) * math.pi / 12
+        def rp(a, r):
+            x, y = math.cos(a) * r, math.sin(a) * r
+            return (px + x, py + y * math.cos(0.4), pz + y * math.sin(0.4))
+        between(RING, rp(a0, 3.3), rp(a1, 3.3), 0.32, 0.32, 4)
+with animated("moon", (-2.5, 7.5, 6.0), "bob z 0.3 8"):
+    ball(MOON, (-2.5, 7.5, 6.0), 0.6, 1)
 
 for i in range(70):
     a = rng.uniform(0, 6.28); d = rng.uniform(8.5, 11)

@@ -48,7 +48,8 @@ box(RUIN, (CX, CY, 3.2 + 0.5), (1.6, 1.6, 1.0))               # shrine
 box(DARK, (CX, CY - 0.81, 3.2 + 0.4), (0.6, 0.06, 0.8))        # doorway
 box(RUIN2, (CX, CY, 3.2 + 1.08), (1.9, 1.9, 0.16))             # roof slab
 cyl(TRUNK, (CX, CY, 4.9), 0.04, 1.2, 5)
-box(CLOTH, (CX + 0.32, CY, 5.25), (0.6, 0.04, 0.34))           # banner
+with animated("banner", (CX, CY, 5.25), "sway z 10 3"):
+    box(CLOTH, (CX + 0.32, CY, 5.25), (0.6, 0.04, 0.34))           # banner
 
 # --- broken colonnade along y=-4.6 (cols at x = -7..2)
 def column(x, y, h, broken=False):
@@ -123,7 +124,8 @@ for i in range(16):
 
 # floating blocks drifting above the temple
 for x, y, z, s in ((-6.5, 6.0, 5.5, 0.9), (0.5, 7.0, 4.0, 0.6), (-8.0, 2.0, 3.6, 0.5), (3.0, 7.5, 6.2, 0.5)):
-    box(RUIN2, (x, y, z), (s, s, s * 0.8), (0.4, 0.3, rng.uniform(0, 3)))
+    with animated("float-%d" % int(x * 10), (x, y, z), "bob z 0.35 %d; sway z 12 %d" % (6 + int(s * 4), 9 + int(s * 5))):
+        box(RUIN2, (x, y, z), (s, s, s * 0.8), (0.4, 0.3, rng.uniform(0, 3)))
 
 join_by_material()
 export(os.path.join(out_dir(), "desert-ruins.glb"))

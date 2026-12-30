@@ -8,6 +8,7 @@ import { upAxisQuaternion, type FeedItem } from "./manifest";
 import { FrameStats, type FrameSummary } from "../debug/frameStats";
 import { percentileBox } from "./bounds";
 import { FlyState, enterZoom, flySpeed } from "./fly";
+import { Animator } from "./animator";
 import { FlyControls } from "./flyControls";
 import { cameraDirection, OrbitState } from "./orbit";
 
@@ -76,6 +77,7 @@ export class SharedViewer {
     this.scene.add(obj);
     this.current = obj;
     this.currentId = item.id;
+    this.animator.attach(obj);
     this.frameObject(obj, item);
     this.orbit.reset(this.baseZoom);
     this.setPixelRatio(obj instanceof SplatMesh);
@@ -104,6 +106,8 @@ export class SharedViewer {
   }
 
   private splatRatio: number | null = null;
+  private readonly animator = new Animator();
+  private readonly reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /** Runtime override of the splat pixel ratio (null goes back to the URL / default). Used by the benchmark button. */
   setSplatPixelRatio(ratio: number | null): void {
@@ -152,6 +156,7 @@ export class SharedViewer {
       dispose(this.current);
       this.current = null;
       this.currentId = null;
+      this.animator.clear();
     }
   }
 
@@ -223,6 +228,7 @@ export class SharedViewer {
     this.last = now;
     if (!this.current) return;
     this.frames.push(elapsed);
+    if (this.animator.count && !this.reducedMotion) this.animator.update(now / 1000);
     if (this.fly) {
       const input = this.flyControls.read();
       const fl = this.flight;

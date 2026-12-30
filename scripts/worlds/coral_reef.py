@@ -53,13 +53,17 @@ def fan(x, y, h, m, yaw):
     o = ball(m, (x, y, h * 0.65), h * 0.42, 1, squash=1.0, jitter=0.03, rng=rng)
     o.scale = (1, 0.1, 1.2); o.rotation_euler = (0, 0, yaw)
 
+_kelp_n = 0
 def kelp(x, y, h):
-    p = (x, y, 0.0)
-    for i in range(1, 6):
-        q = (x + math.sin(i * 0.9 + x) * 0.25, y + math.cos(i * 0.7 + y) * 0.2, h * i / 5)
-        between(KELP if i % 2 else KELP2, p, q, 0.13 * (1 - i / 7), 0.13 * (1 - (i + 1) / 7), 5)
-        p = q
-    ball(KELP2, p, 0.09, 1)
+    global _kelp_n
+    _kelp_n += 1
+    with animated("kelp-%d" % _kelp_n, (x, y, 0.0), "sway y 6 %d" % (5 + _kelp_n % 4)):
+        p = (x, y, 0.0)
+        for i in range(1, 6):
+            q = (x + math.sin(i * 0.9 + x) * 0.25, y + math.cos(i * 0.7 + y) * 0.2, h * i / 5)
+            between(KELP if i % 2 else KELP2, p, q, 0.13 * (1 - i / 7), 0.13 * (1 - (i + 1) / 7), 5)
+            p = q
+        ball(KELP2, p, 0.09, 1)
 
 # placement, keeping the +x/-y front low
 corals = [("b", -4.2, 2.5, 1.7, PINK), ("b", -1.0, 4.4, 1.4, ORANGE), ("b", -5.6, -1.0, 1.5, PURPLE), ("b", 2.2, 5.0, 1.3, PINK),
@@ -95,11 +99,17 @@ for k in range(5):
     between(STAR, p0, (p0[0] + math.cos(a) * 0.5, p0[1] + math.sin(a) * 0.5, 0.06), 0.1, 0.03, 4)
 
 # fish schools, swimming round a ring
+_fish_n = 0
+
+
 def fish(x, y, z, yaw, body, big=1.0):
     dx, dy = math.cos(yaw), math.sin(yaw)
-    o = ball(body, (x, y, z), 0.2 * big, 1); o.scale = (1.7, 0.6, 0.9); o.rotation_euler = (0, 0, yaw)
-    cyl(body, (x - dx * 0.42 * big, y - dy * 0.42 * big, z), 0.16 * big, 0.2 * big, 3, r2=0.02, rot=(0, math.pi / 2, yaw))
-    ball(FISHW, (x + dx * 0.08 * big, y + dy * 0.08 * big, z + 0.02), 0.07 * big, 0)
+    global _fish_n
+    _fish_n += 1
+    with animated("fish-%d" % _fish_n, (x, y, z), "bob z 0.15 %d; sway z 9 %d" % (3 + _fish_n % 3, 2 + _fish_n % 3)):
+        o = ball(body, (x, y, z), 0.2 * big, 1); o.scale = (1.7, 0.6, 0.9); o.rotation_euler = (0, 0, yaw)
+        cyl(body, (x - dx * 0.42 * big, y - dy * 0.42 * big, z), 0.16 * big, 0.2 * big, 3, r2=0.02, rot=(0, math.pi / 2, yaw))
+        ball(FISHW, (x + dx * 0.08 * big, y + dy * 0.08 * big, z + 0.02), 0.07 * big, 0)
 
 for k in range(11):
     a = k * 0.57
@@ -110,16 +120,19 @@ fish(-4.5, -3.8, 3.6, 0.5, FISH2, 2.0)
 
 # jellyfish
 JX, JY, JZ = -2.4, 1.8, 4.3
-ball(JELLY, (JX, JY, JZ), 0.8, 2, squash=0.65)
-for k in range(7):
-    a = k * 2 * math.pi / 7
-    p0 = (JX + math.cos(a) * 0.45, JY + math.sin(a) * 0.45, JZ - 0.1)
-    between(JELLY2, p0, (p0[0] + math.cos(a) * 0.15, p0[1] + math.sin(a) * 0.15, JZ - 1.4), 0.04, 0.02, 4)
+with animated("jellyfish", (JX, JY, JZ), "bob z 0.4 5; sway x 4 6"):
+    ball(JELLY, (JX, JY, JZ), 0.8, 2, squash=0.65)
+    for k in range(7):
+        a = k * 2 * math.pi / 7
+        p0 = (JX + math.cos(a) * 0.45, JY + math.sin(a) * 0.45, JZ - 0.1)
+        between(JELLY2, p0, (p0[0] + math.cos(a) * 0.15, p0[1] + math.sin(a) * 0.15, JZ - 1.4), 0.04, 0.02, 4)
 
 # bubbles
-for i in range(22):
-    a = rng.uniform(0, 6.28); d = rng.uniform(0, 7.5)
-    ball(BUBBLE, (d * math.cos(a), d * math.sin(a), rng.uniform(1.0, 6.2)), rng.uniform(0.05, 0.13), 1)
+for g in range(3):
+    with animated("bubbles-%d" % g, (0, 0, 3.5), "bob z %.1f %d" % (0.5 + 0.2 * g, 4 + g)):
+        for i in range(8):
+            a = rng.uniform(0, 6.28); d = rng.uniform(0, 7.5)
+            ball(BUBBLE, (d * math.cos(a), d * math.sin(a), rng.uniform(1.0, 6.2)), rng.uniform(0.05, 0.13), 1)
 
 join_by_material()
 export(os.path.join(out_dir(), "coral-reef.glb"))

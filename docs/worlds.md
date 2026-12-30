@@ -26,6 +26,10 @@ node scripts/worlds/poster.mjs worlds/island.glb worlds/island.poster.webp --wor
 | coral-reef (seabed disc, coral, fish, jellyfish) | 7.2k | 600 KB |
 | asteroid-garden (grassy asteroid, cottage, ringed planet) | 3.7k | 370 KB |
 
+## Moving parts
+
+Wrap anything that should move in `with animated("name", pivot, "spin y 22"):` (kit.py). Behaviours: `spin <axis> <deg/s>`, `bob <axis> <amplitude> <period s>`, `sway <axis> <degrees> <period s>`, joined with `;`. Axes and the pivot are in Blender coordinates; the kit converts. The group becomes its own node (everything else is still joined by material), so keep groups few: a cloud, a balloon, a set of blades, not every leaf. The viewer runs them (`src/feed/animator.ts`), see ADR-0010.
+
 ## Props (assets)
 
 Single objects live in `props/` and are built the same way, one script per set (`retro_tech.py`, `food.py`, `succulents.py`, `potions.py`; each writes several glbs). Budget: ≤15k triangles each (the real ones are 250 to 1.3k). Publish with `add-to-seed.ts <id> "<Title>" <id> asset`.

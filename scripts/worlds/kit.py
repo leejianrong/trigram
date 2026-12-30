@@ -1,6 +1,7 @@
 """Shared helpers for scripted Blender worlds. Run through Blender: blender -b --python <world>.py -- <out dir>
 Z is up in Blender; the glTF exporter converts to Y up. Everything is flat-shaded, flat-coloured (no textures)."""
-import math, os, random, sys
+import math, os, random, sys, zlib
+from contextlib import contextmanager
 import bpy, bmesh
 from mathutils import Vector, Euler
 
@@ -95,9 +96,19 @@ def prism(m, loc, w, d, h, rot_z=0.0):
 
 
 def join_by_material():
-    """Bake transforms, then merge every mesh sharing a material into one object (one draw call each)."""
-    objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    """Bake transforms, then merge every mesh sharing a material into one object (one draw call each).
+    Animated groups (see `animated`) stay separate nodes so the viewer can move them; their pivot is kept."""
+    objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and "behavior" not in o]
+    moving = [o for o in bpy.context.scene.objects if o.type == "MESH" and "behavior" in o]
     bpy.ops.object.select_all(action="DESELECT")
+    for o in moving:
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+    if moving:
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in moving:
+            o.data.shade_flat()
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
@@ -122,7 +133,7 @@ def triangles():
 def export(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
-                              export_image_format="NONE", export_cameras=False, export_lights=False)
+                              export_image_format="NONE", export_cameras=False, export_lights=False, export_extras=True)
     print("TRIANGLES", triangles(), "BYTES", os.path.getsize(path))
 
 
@@ -145,3 +156,46 @@ def between(m, p0, p1, r0, r1=None, n=8):
     d = b - a
     rot = d.to_track_quat("Z", "Y").to_euler()
     return cyl(m, tuple((a + b) / 2), r0, d.length, n, r2=r0 if r1 is None else r1, rot=tuple(rot))
+
+
+_AXIS = {"x": "x", "y": "z", "z": "y"}  # Blender axis -> glTF axis (Z up becomes Y up, Y becomes -Z)
+
+
+def _behavior(text):
+    """'spin y 20' with Blender axes -> the glTF-space string the viewer reads. Spin about Blender y turns the other way in glTF."""
+    out = []
+    for part in text.split(";"):
+        w = part.split()
+        if not w:
+            continue
+        kind, axis, args = w[0], w[1], w[2:]
+        if kind == "spin" and axis == "y":
+            args = [str(-float(args[0]))]
+        out.append(" ".join([kind, _AXIS[axis]] + args))
+    return "; ".join(out)
+
+
+@contextmanager
+def animated(name, pivot, behavior):
+    """Everything built inside the block becomes one node that moves by `behavior` around `pivot` (Blender coordinates).
+    Behaviours: 'spin <axis> <deg per s>', 'bob <axis> <amplitude> <period s>', 'sway <axis> <degrees> <period s>'; join several with ';'."""
+    before = set(bpy.context.scene.objects)
+    yield
+    new = [o for o in bpy.context.scene.objects if o not in before and o.type == "MESH"]
+    if not new:
+        return
+    with bpy.context.temp_override(active_object=new[0], selected_editable_objects=new, selected_objects=new):
+        for o in new:
+            o.select_set(True)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        bpy.ops.object.join()
+    o = new[0]
+    o.name = name
+    bpy.context.scene.cursor.location = pivot
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    o["behavior"] = _behavior(behavior)
+    # Meshopt quantisation moves a node's origin to its bounding box, so the pivot travels with the node in glTF coordinates.
+    o["pivot"] = [pivot[0], pivot[2], -pivot[1]]
