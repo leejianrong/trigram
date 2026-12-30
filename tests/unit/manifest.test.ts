@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mediaBase } from "../../src/config";
-import { parseManifest, upAxisQuaternion } from "../../src/feed/manifest";
+import { parseManifest, sourceHost, upAxisQuaternion } from "../../src/feed/manifest";
 
 const entry = { id: "a", kind: "asset", title: "A", format: "glb", file: "a.glb", poster: "a.webp", bytes: 1, license: "CC0-1.0", author: "x" };
 
@@ -34,5 +34,19 @@ describe("upAxisQuaternion", () => {
     expect(rotate(upAxisQuaternion("+y"), [0, 1, 0])).toEqual([0, 1, 0]);
     expect(rotate(upAxisQuaternion("-y"), [0, -1, 0])).toEqual([0, 1, 0]);
     expect(rotate(upAxisQuaternion("+z"), [0, 0, 1])).toEqual([0, 1, 0]);
+  });
+
+  it("posts everything as Trigram and credits the original creator", () => {
+    const [mine, theirs] = parseManifest([{ ...entry, author: "Trigram" }, { ...entry, id: "b", author: "Ana", source: "https://polyhaven.com/a/b" }], "https://m.example");
+    expect(mine?.author).toBe("Trigram");
+    expect(mine?.credit).toBeUndefined();
+    expect(theirs?.author).toBe("Trigram");
+    expect(theirs?.credit).toEqual({ by: "Ana", source: "https://polyhaven.com/a/b" });
+  });
+
+  it("shows a source link only for web URLs", () => {
+    expect(sourceHost("https://www.polyhaven.com/a/b")).toBe("polyhaven.com");
+    expect(sourceHost("javascript:alert(1)")).toBeNull();
+    expect(sourceHost("not a url")).toBeNull();
   });
 });

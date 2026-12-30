@@ -1,8 +1,9 @@
 import type { SharedViewer } from "../feed/viewer";
-import { pageFromPath, type Page, type Tab } from "../feed/tabs";
+import { PAGES, pageFromPath, type Page, type Tab } from "../feed/tabs";
 import { icon, logoMark, type IconName } from "../ui/icons";
 import { mountUpload } from "../upload/page";
 import { mountExplore } from "../explore/page";
+import { mountProfile } from "../profile/page";
 import type { FeedItem } from "../feed/manifest";
 
 interface FeedApi { viewer: SharedViewer; showTab(tab: Tab): void; currentTab(): Tab; openPost(id: string): void }
@@ -14,13 +15,7 @@ const ITEMS: { route: Route; label: string; icon: IconName }[] = [
   { route: "upload", label: "Upload", icon: "upload" },
   { route: "profile", label: "Profile", icon: "profile" },
 ];
-const COMING: Record<Page, string> = {
-  explore: "Search and trending posts are coming soon.",
-  upload: "Uploading is coming soon.",
-  profile: "Profiles arrive with accounts.",
-};
-
-/** Bottom tab bar, stub pages and the "needs an account" toast. Home is the feed; Assets and Worlds are its own tabs. */
+/** Bottom tab bar, the Explore, Upload and Profile pages and the "needs an account" toast. Home is the feed; Assets and Worlds are its own tabs. */
 export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
   const bar = document.createElement("nav");
   bar.className = "bar";
@@ -41,33 +36,18 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     buttons.set(it.route, b);
   }
   const pages = new Map<Page, HTMLElement>();
-  for (const p of Object.keys(COMING) as Page[]) {
+  const open = (id: string) => { go("home", false); feed.openPost(id); };
+  const mounts: Record<Page, (el: HTMLElement) => void> = {
+    explore: (el) => mountExplore(el, items, open),
+    profile: (el) => mountProfile(el, items, open),
+    upload: (el) => mountUpload(el),
+  };
+  for (const p of PAGES) {
     const el = document.createElement("section");
     el.className = "page";
     el.dataset.page = p;
     el.hidden = true;
-    if (p === "explore") {
-      mountExplore(el, items, (id) => { go("home", false); feed.openPost(id); });
-      document.body.append(el);
-      pages.set(p, el);
-      continue;
-    }
-    if (p === "upload") {
-      mountUpload(el);
-      document.body.append(el);
-      pages.set(p, el);
-      continue;
-    }
-    const home = document.createElement("button");
-    home.type = "button";
-    home.className = "btn pill";
-    home.textContent = "Back to feed";
-    home.addEventListener("click", () => go("home"));
-    const h = document.createElement("h1");
-    h.textContent = p[0]!.toUpperCase() + p.slice(1);
-    const msg = document.createElement("p");
-    msg.textContent = COMING[p];
-    el.append(h, msg, home);
+    mounts[p](el);
     document.body.append(el);
     pages.set(p, el);
   }

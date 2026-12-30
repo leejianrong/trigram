@@ -1,5 +1,5 @@
 // Builds the logo mark from geometry: a pyramid of four small pyramids around a solid core, projected once at a fixed angle.
-// node scripts/logo/build.mjs   -> src/ui/logoFaces.ts, public/icon.svg, public/logo-light.svg, public/logo-dark.svg
+// node scripts/logo/build.mjs   -> src/ui/logoFaces.ts, public/favicon.svg (transparent, core follows the tab theme), public/avatar.svg (black square for the Trigram profile), public/icon.svg (dark tile for app icons), public/logo-light.svg, public/logo-dark.svg
 import fs from "node:fs";
 const COLORS = ["#ff5d8f", "#ffb347", "#6a5cff", "#c06ee0"]; // keep in step with --logo-1..4 in tokens.css
 const YAW = 0.8, PITCH = 0.5;
@@ -49,4 +49,8 @@ fs.writeFileSync("public/logo-dark.svg", svg("#ffffff"));
 // favicon: a dark tile so it reads on any tab colour; the mark is inset
 const inner = svg("#ffffff").replace(/^<svg[^>]*>|<\/svg>\n$/g, "");
 fs.writeFileSync("public/icon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#0b0b10"/><g transform="translate(10 10) scale(.8)">${inner}</g></svg>\n`);
+// transparent favicon: the core flips with the browser theme so it always contrasts with the tab
+fs.writeFileSync("public/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>.c{fill:#14121c}@media (prefers-color-scheme:dark){.c{fill:#fff}}</style>${polys("#14121c").replaceAll('fill="#14121c"', 'class="c"')}</svg>\n`);
+// profile picture: the mark on black, padded for a circular crop
+fs.writeFileSync("public/avatar.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0b0b10"/><g transform="translate(17 17) scale(.66)">${inner}</g></svg>\n`);
 console.log(data.length, "faces");

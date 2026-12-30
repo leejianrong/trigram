@@ -30,7 +30,7 @@ export function mountExplore(host: HTMLElement, items: FeedItem[], open: (id: st
     const found = searchItems(items, input.value, filter);
     grid.innerHTML = found
       .map(
-        (i) => `<button type="button" class="tile" data-id="${esc(i.id)}" aria-label="${esc(i.title)} by ${esc(i.author)}">
+        (i) => `<button type="button" class="tile" data-id="${esc(i.id)}" aria-label="${esc(i.title)} by ${esc(i.credit?.by ?? i.author)}">
           <img src="${esc(i.posterUrl)}" alt="" loading="lazy" decoding="async" />
           <span class="kind">${icon(i.kind)}</span>
           <span class="cap">${esc(i.title)}</span>

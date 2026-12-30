@@ -24,3 +24,7 @@
 ## The street at the splat cap (TRI-7, TRI-26)
 
 The full 2.67M-splat street (23.6 MB) ran at 20 fps on the reference phone, so the feed serves `street-1m.spz`: the same scene decimated to the 1,000,000-splat cap (4.0 MB, 60 fps median, p95 69 ms, see `docs/perf-v1.md`). The original `street.spz` stays in R2 unreferenced (the key is immutable-cached for a year, so the new build has a new name). To trade fidelity for smoothness, rebuild with `node scripts/seed/decimate-cli.mjs .seed-work/street/street.ply seed/out/street-1m.spz 500000` and update `bytes` and `splats` in `seed/manifest.json`.
+
+## Who posts what
+
+Until accounts exist every post is posted by the Trigram account (avatar `public/avatar.svg`, profile page at `/profile`). In `manifest.json`, `author` is the **original creator**; the app shows it as a credit line ("asset by Fran Calvente · polyhaven.com · CC0-1.0") with a link to `source`, and the byline is always Trigram. When real posting arrives the upload form needs the same three fields: original creator, source link, licence.
