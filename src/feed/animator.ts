@@ -46,6 +46,16 @@ export class Animator {
 
   /** The tappable node a ray hits first, tested against its padded bounding box so small things are easy to hit on a phone. */
   pick(ray: THREE.Ray): Tap | null {
+    const m = this.hit(ray);
+    return m ? this.trigger(m) : null;
+  }
+
+  /** The tap of the node a ray hits first, without triggering it (a press that may turn into a hold). */
+  peek(ray: THREE.Ray): Tap | null {
+    return this.hit(ray)?.tap ?? null;
+  }
+
+  private hit(ray: THREE.Ray): Moving | null {
     let best: { m: Moving; d: number } | null = null;
     for (const m of this.moving) {
       if (!m.tap) continue;
@@ -55,7 +65,7 @@ export class Animator {
       const at = ray.intersectBox(box, hit);
       if (at && (!best || ray.origin.distanceTo(at) < best.d)) best = { m, d: ray.origin.distanceTo(at) };
     }
-    return best ? this.trigger(best.m) : null;
+    return best?.m ?? null;
   }
 
   private trigger(m: Moving): Tap {

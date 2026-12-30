@@ -1,4 +1,8 @@
 import type { SoundName } from "./tap";
+import type { SampleName } from "../audio/declare";
+import { sampleBuffer } from "../audio/samples";
+import { clampVolume } from "../audio/mix";
+import type { Loop } from "../audio/soundscape";
 
 /** Each sound is a short synthesised blip: no files to download, nothing to license. */
 export interface Voice { type: OscillatorType; from: number; to: number; seconds: number; gain: number }
@@ -12,14 +16,25 @@ export const VOICES: Record<SoundName, Voice> = {
 };
 
 const KEY = "trigram.sound";
+export type Layer = "music" | "effects";
 
 /** Sound is off until the user turns it on with the speaker button (that tap also unlocks audio on phones). */
 export class SoundPlayer {
   private ctx: AudioContext | null = null;
   private on = false;
+  private buses: Record<Layer, GainNode> | null = null;
+  private volumes: Record<Layer, number> = { music: 1, effects: 1 };
+  private held: Loop | null = null;
 
   constructor(private readonly store: Pick<Storage, "getItem" | "setItem"> | null = safeStorage()) {
     this.on = store?.getItem(KEY) === "1";
+    // A hidden tab goes quiet: the context stops, loops included, and carries on when the tab returns.
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) void this.ctx?.suspend();
+        else if (this.on) void this.ctx?.resume();
+      });
+    }
   }
 
   get enabled(): boolean {
@@ -31,6 +46,41 @@ export class SoundPlayer {
     this.on = on;
     this.store?.setItem(KEY, on ? "1" : "0");
     if (on) void this.context()?.resume();
+    else this.release();
+  }
+
+  /** Volume of a layer, 0..1. Music is for the soundtrack (TRI-58); effects cover taps, holds and ambience. */
+  setVolume(layer: Layer, v: number): void {
+    this.volumes[layer] = clampVolume(v);
+    if (this.buses) this.buses[layer].gain.value = this.volumes[layer];
+  }
+
+  /** A looping sample on the effects layer; null while sound is off. */
+  loop(name: SampleName): Loop | null {
+    const ctx = this.on ? this.context() : null;
+    if (!ctx || !this.buses) return null;
+    const src = ctx.createBufferSource(), amp = ctx.createGain();
+    src.buffer = sampleBuffer(ctx, name);
+    src.loop = true;
+    amp.gain.value = 0;
+    src.connect(amp).connect(this.buses.effects);
+    src.start();
+    return {
+      setGain: (g) => amp.gain.setTargetAtTime(g, ctx.currentTime, 0.1),
+      stop: () => { amp.gain.setTargetAtTime(0, ctx.currentTime, 0.05); src.stop(ctx.currentTime + 0.3); },
+    };
+  }
+
+  /** Plays a sample for as long as `release` is not called (the purr while petting). */
+  hold(name: SampleName): void {
+    this.release();
+    this.held = this.loop(name);
+    this.held?.setGain(0.8);
+  }
+
+  release(): void {
+    this.held?.stop();
+    this.held = null;
   }
 
   play(name: SoundName): void {
@@ -44,13 +94,17 @@ export class SoundPlayer {
     if (v.to !== v.from) osc.frequency.exponentialRampToValueAtTime(v.to, t + v.seconds);
     amp.gain.setValueAtTime(v.gain, t);
     amp.gain.exponentialRampToValueAtTime(0.0001, t + v.seconds);
-    osc.connect(amp).connect(ctx.destination);
+    osc.connect(amp).connect(this.buses!.effects);
     osc.start(t);
     osc.stop(t + v.seconds + 0.05);
   }
 
   private context(): AudioContext | null {
-    if (!this.ctx && typeof AudioContext !== "undefined") this.ctx = new AudioContext();
+    if (!this.ctx && typeof AudioContext !== "undefined") {
+      this.ctx = new AudioContext();
+      const bus = (layer: Layer) => { const g = this.ctx!.createGain(); g.gain.value = this.volumes[layer]; g.connect(this.ctx!.destination); return g; };
+      this.buses = { music: bus("music"), effects: bus("effects") };
+    }
     return this.ctx;
   }
 }

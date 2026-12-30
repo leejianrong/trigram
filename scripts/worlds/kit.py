@@ -98,8 +98,8 @@ def prism(m, loc, w, d, h, rot_z=0.0):
 def join_by_material():
     """Bake transforms, then merge every mesh sharing a material into one object (one draw call each).
     Animated groups (see `animated`) stay separate nodes so the viewer can move them; their pivot is kept."""
-    objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and "behavior" not in o and "tap" not in o]
-    moving = [o for o in bpy.context.scene.objects if o.type == "MESH" and ("behavior" in o or "tap" in o)]
+    objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and not _declares(o)]
+    moving = [o for o in bpy.context.scene.objects if o.type == "MESH" and _declares(o)]
     bpy.ops.object.select_all(action="DESELECT")
     for o in moving:
         o.select_set(True)
@@ -175,10 +175,15 @@ def _behavior(text):
     return "; ".join(out)
 
 
+def _declares(o):
+    return any(k in o for k in ("behavior", "tap", "ambient", "near"))
+
+
 @contextmanager
-def animated(name, pivot, behavior="", tap=""):
+def animated(name, pivot, behavior="", tap="", ambient="", near=""):
     """Everything built inside the block becomes one node that moves by `behavior` around `pivot` (Blender coordinates).
-    `tap` makes it answer a tap: 'sound <bell|pop|chime|thud|whoosh|bloop>; <pulse|hop|spin>' (either part can be left out).
+    `tap` makes it answer a tap: 'sound <bell|pop|chime|thud|whoosh|bloop>; <pulse|hop|spin>; hold <wind|hum|purr>' (any part can be left out; hold loops while pressed).
+    `ambient` is a loop heard around it: '<wind|hum|purr> <gain 0..1> <radius>'. `near` plays a sound on flying close: '<sound name> <radius>'.
     Behaviours: 'spin <axis> <deg per s>', 'bob <axis> <amplitude> <period s>', 'sway <axis> <degrees> <period s>'; join several with ';'."""
     before = set(bpy.context.scene.objects)
     yield
@@ -201,5 +206,9 @@ def animated(name, pivot, behavior="", tap=""):
         o["behavior"] = _behavior(behavior)
     if tap:
         o["tap"] = tap
+    if ambient:
+        o["ambient"] = ambient
+    if near:
+        o["near"] = near
     # Meshopt quantisation moves a node's origin to its bounding box, so the pivot travels with the node in glTF coordinates.
     o["pivot"] = [pivot[0], pivot[2], -pivot[1]]
