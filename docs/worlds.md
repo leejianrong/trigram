@@ -1,4 +1,4 @@
-# Crafted worlds and assets
+# Crafted worlds and props
 
 Hand-made low-poly content, scripted in Blender (5.x, headless). Rationale and ideas: the content-spike brief (TRI-38).
 
@@ -22,3 +22,16 @@ node scripts/worlds/poster.mjs worlds/island.glb worlds/island.poster.webp --wor
 | island (floating island village) | 6.6k | 560 KB (about 160 KB optimised) |
 | lofi-room (rainy night bedroom, cut-away) | 3.2k | 280 KB |
 | winter-cabin (snowy clearing, log cabin) | 8.7k | 640 KB |
+
+## Props (assets)
+
+Single objects live in `props/` and are built the same way, one script per set (`retro_tech.py`, `food.py`, `succulents.py`, `potions.py`; each writes several glbs). Budget: ≤15k triangles each (the real ones are 250 to 1.3k). Publish with `add-to-seed.ts <id> "<Title>" <id> asset`.
+
+Pitfalls that bit us: `cone_add` radius1 is the BOTTOM radius; tilting a cylinder by Euler angles is only approximate, so use `kit.between(m, p0, p1, r0, r1)`; materials must be created after `reset()` (per object), not at import; potion liquid is opaque and emissive on purpose (no transparency cost). To see a set: `blender -b --python scripts/worlds/inspect_glb.py -- <dir> props/*.glb` then `node scripts/worlds/sheet.mjs <dir>`.
+
+| Set | Objects |
+|---|---|
+| Retro tech | handheld console, cassette, CRT TV, rotary phone |
+| Food | ramen bowl, nigiri plate, dumpling basket |
+| Succulents | echeveria, barrel cactus, snake plant, jade plant |
+| Potions | purple flask, cyan vial, pink flask, gold bottle, green mushroom brew |

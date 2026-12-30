@@ -16,3 +16,5 @@ test-results/
 .seed-work/
 seed/out/
 *.blend1
+__pycache__/
+*.pyc

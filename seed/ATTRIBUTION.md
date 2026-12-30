@@ -9,6 +9,22 @@ Every file here is CC0 or CC-BY. The street splat is cfahlgren1's CC-BY-4.0 reco
 | Floating island village | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/island.glb |
 | Lofi room at night | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/lofi-room.glb |
 | Winter cabin clearing | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/winter-cabin.glb |
+| Green mushroom brew | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/potion-green-brew.glb |
+| Gold potion bottle | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/potion-gold-bottle.glb |
+| Pink potion flask | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/potion-pink-erlenmeyer.glb |
+| Cyan potion vial | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/potion-cyan-vial.glb |
+| Purple potion flask | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/potion-purple-flask.glb |
+| Jade plant | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/succulent-jade.glb |
+| Snake plant | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/succulent-snake-plant.glb |
+| Barrel cactus | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/succulent-barrel-cactus.glb |
+| Echeveria in terracotta | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/succulent-echeveria.glb |
+| Dumpling basket | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/food-dumplings.glb |
+| Nigiri plate | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/food-nigiri.glb |
+| Ramen bowl | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/food-ramen.glb |
+| Rotary phone | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/retro-rotary-phone.glb |
+| CRT television | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/retro-crt-tv.glb |
+| Cassette tape | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/retro-cassette.glb |
+| Retro handheld console | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/retro-handheld.glb |
 | Mountain | world | CC-BY-4.0 | lastloginname | https://github.com/marcelpadilla/splats/tree/main/data/mountain |
 | Chinese Sofa | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/chinese_sofa |
 | Standing Chalkboard 01 | asset | CC0-1.0 | ParzivalCG | https://polyhaven.com/a/standing_chalkboard_01 |

@@ -128,3 +128,20 @@ def export(path):
 
 def out_dir():
     return sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "worlds"
+
+
+def make(name, build, folder):
+    """Builds one object in a fresh scene and writes <folder>/<name>.glb and .blend. Objects rest on z=0, centred on x/y."""
+    reset()
+    build()
+    join_by_material()
+    export(os.path.join(folder, name + ".glb"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, name + ".blend"), compress=True)
+
+
+def between(m, p0, p1, r0, r1=None, n=8):
+    """Tapered cylinder from point p0 (radius r0) to p1 (radius r1, default r0). Exact, unlike tilting a cylinder by hand."""
+    a, b = Vector(p0), Vector(p1)
+    d = b - a
+    rot = d.to_track_quat("Z", "Y").to_euler()
+    return cyl(m, tuple((a + b) / 2), r0, d.length, n, r2=r0 if r1 is None else r1, rot=tuple(rot))
