@@ -36,6 +36,7 @@ Round 1 of 3 max. Competitor research dated 2026-12-27 (see bottom).
 | A16 | Versioning | Media rows carry `format_version`; API versioned `/v1`. Post re-upload creates a new Media revision, old URLs keep working | low |
 | A17 | Cold start | Seed with CC0/CC-BY content (with attribution and license kept), plus invited creators. No scraping Sketchfab | med |
 | A18 | Tags and captions | A post has a free-text caption (the `description`, max 2000 chars) and up to 10 tags, kept as a separate list, not parsed out of the caption. Tags are lowercase letters, digits and hyphens. Tapping one opens Explore with `#tag` in the search box. Tags are stored as JSON text in a `posts.tags` column on both databases, so there is no tag index; a tag page or trending tags (TRI-later) would need a join table | low |
+| A19 | Scene format | ADR-0012 limits are first guesses: 500 instances, 64 kept (unmerged) nodes, 10 tags, 8 recolour slots, uniform scale only, scene JSON 256 KB. Assets are pinned by exact version; footprint is measured, not authored. Tune from perf data once TRI-68 exists | low |
 
 ## Deferred
 
