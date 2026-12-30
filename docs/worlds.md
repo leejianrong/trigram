@@ -22,6 +22,9 @@ node scripts/worlds/poster.mjs worlds/island.glb worlds/island.poster.webp --wor
 | island (floating island village) | 6.6k | 560 KB (about 160 KB optimised) |
 | lofi-room (rainy night bedroom, cut-away) | 3.2k | 280 KB |
 | winter-cabin (snowy clearing, log cabin) | 8.7k | 640 KB |
+| desert-ruins (stepped temple, colonnade, oasis) | 2.6k | 200 KB |
+| coral-reef (seabed disc, coral, fish, jellyfish) | 7.2k | 600 KB |
+| asteroid-garden (grassy asteroid, cottage, ringed planet) | 3.7k | 370 KB |
 
 ## Props (assets)
 
