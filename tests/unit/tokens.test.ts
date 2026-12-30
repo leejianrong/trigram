@@ -62,7 +62,7 @@ describe("icons", () => {
     expect(icon("like", { filled: true, label: "Like" })).toContain('class="icon filled" viewBox="0 0 24 24" role="img" aria-label="Like"');
   });
   it("the logo takes its colours from the tokens", () => {
-    expect(logoMark()).toContain("var(--prism-1)");
+    for (const t of ["--logo-1", "--logo-2", "--logo-3", "--logo-4", "--logo-core"]) expect(logoMark()).toContain(`var(${t})`);
     expect(logoMark()).not.toMatch(/#[0-9a-f]{6}/i);
   });
 });

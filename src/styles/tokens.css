@@ -12,6 +12,14 @@
   --danger: #c62a2f;
   --like: #e0245e;
 
+  /* logo: four corner pyramids around a core that always contrasts with the page */
+  --logo-1: #ff5d8f;
+  --logo-2: #ffb347;
+  --logo-3: #6a5cff;
+  --logo-4: #c06ee0;
+  --logo-core: #14121c;
+  --font-brand: "Russo One", var(--font);
+
   /* stage: always dark */
   --stage: #0b0b10;
   --stage-raised: #14141c;
@@ -73,6 +81,7 @@
     --on-accent: #0b0b10;
     --danger: #ff7b80;
     --like: #ff5c8a;
+    --logo-core: #ffffff;
   }
 }
 :root[data-theme="dark"] {
@@ -85,6 +94,7 @@
   --on-accent: #0b0b10;
   --danger: #ff7b80;
   --like: #ff5c8a;
+    --logo-core: #ffffff;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }

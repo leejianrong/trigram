@@ -51,7 +51,7 @@ body.has-page .tabs { display: none; }
   .bar .brand { justify-content: flex-start; padding-inline: var(--space-3); }
   .bar button { justify-content: flex-start; padding: 0 var(--space-3); }
   .bar .label { display: inline; font-weight: 600; font-size: var(--text-md); }
-  .bar .wordmark { font-size: var(--text-lg); font-weight: 700; color: var(--ink); }
+  .bar .wordmark { font: 400 var(--text-lg) var(--font-brand); color: var(--ink); }
   .side { display: block; position: fixed; top: 0; right: 0; width: calc((100vw - var(--rail-w) - var(--col-w)) / 2); padding: var(--space-6) var(--space-5); color: var(--ink); }
   body.immersive .side, body.has-page .side { display: none; }
   .side h2 { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--muted); }
