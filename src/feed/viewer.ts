@@ -10,6 +10,7 @@ import { percentileBox } from "./bounds";
 import { FlyState, enterZoom, flySpeed } from "./fly";
 import { Animator } from "./animator";
 import { sound } from "./sound";
+import { Soundscape } from "../audio/soundscape";
 import { FlyControls } from "./flyControls";
 import { cameraDirection, OrbitState } from "./orbit";
 
@@ -25,6 +26,8 @@ export interface ViewerStats {
 }
 
 /** One WebGL context for the whole feed. Attaches to the active item, frees GPU memory on detach. */
+const HOLD_MS = 250;
+
 export class SharedViewer {
   readonly canvas = document.createElement("canvas");
   private renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
@@ -81,6 +84,7 @@ export class SharedViewer {
     this.current = obj;
     this.currentId = item.id;
     this.animator.attach(obj);
+    this.soundscape.attach(obj);
     this.frameObject(obj, item);
     this.orbit.reset(this.baseZoom);
     this.setPixelRatio(obj instanceof SplatMesh);
@@ -110,6 +114,8 @@ export class SharedViewer {
 
   private splatRatio: number | null = null;
   private readonly animator = new Animator();
+  private readonly soundscape = new Soundscape(sound);
+  private holdTimer = 0;
   private readonly reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /** Runtime override of the splat pixel ratio (null goes back to the URL / default). Used by the benchmark button. */
@@ -160,6 +166,7 @@ export class SharedViewer {
       this.current = null;
       this.currentId = null;
       this.animator.clear();
+      this.soundscape.clear();
     }
   }
 
@@ -248,9 +255,11 @@ export class SharedViewer {
       this.fly.step(dt, input, flySpeed(this.radius));
       this.camera.position.set(this.fly.x, this.fly.y, this.fly.z);
       this.camera.rotation.set(this.fly.pitch, this.fly.yaw, 0, "YXZ");
+      if (this.soundscape.count) this.soundscape.update(this.camera.position);
       this.renderer.render(this.scene, this.camera);
       return;
     }
+    if (this.soundscape.count) this.soundscape.silence();
     this.orbit.update(dt);
     this.gizmo.update();
     this.placeOrbitCamera();
@@ -275,7 +284,7 @@ export class SharedViewer {
     c.addEventListener("pointerdown", (e) => {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.downs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
-      if (this.fly) return;
+      if (this.fly) return this.startHold(e.clientX, e.clientY);
       if (this.pointers.size === 2) this.pinchDist = this.pointerDistance();
     });
     c.addEventListener("pointermove", (e) => {
@@ -295,6 +304,7 @@ export class SharedViewer {
       }
     });
     const end = (e: PointerEvent) => {
+      this.stopHold();
       this.pointers.delete(e.pointerId);
       this.downs.delete(e.pointerId);
       this.pinchDist = 0;
@@ -313,11 +323,26 @@ export class SharedViewer {
     }, { passive: false });
   }
 
-  private tapAt(x: number, y: number): void {
+  private rayAt(x: number, y: number): THREE.Ray {
     const r = this.canvas.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
-    const tap = this.animator.pick(this.raycaster.ray);
+    return this.raycaster.ray;
+  }
+
+  private tapAt(x: number, y: number): void {
+    const tap = this.animator.pick(this.rayAt(x, y));
     if (tap?.sound) sound.play(tap.sound);
+  }
+
+  /** Pressing a node that declares a hold, and not letting go for a moment, loops its sample (a purr) until release. */
+  private startHold(x: number, y: number): void {
+    const hold = this.animator.peek(this.rayAt(x, y))?.hold;
+    if (hold) this.holdTimer = window.setTimeout(() => sound.hold(hold), HOLD_MS);
+  }
+
+  private stopHold(): void {
+    clearTimeout(this.holdTimer);
+    sound.release();
   }
 
   /** How many things in the current world answer to a tap. */

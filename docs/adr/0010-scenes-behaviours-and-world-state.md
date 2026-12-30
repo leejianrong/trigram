@@ -17,3 +17,6 @@ Worlds are static glb files. We want them alive (movement, tap actions), makeabl
 
 ## Consequences
 Every new world feature has to fit the vocabulary or extend it deliberately. Stateful and generative features wait on accounts, moderation and payments. The behaviour runtime costs a few matrix updates per frame, and nothing when a scene has none.
+
+## Addendum 2026-12-31: sound vocabulary (TRI-55)
+Three more declared extras, same rules (fixed names, parsed, clamped, nothing else read): `extras.ambient` = `<sample> <gain 0..1> <radius 0.5..200>` (a looping source, louder as you fly closer, silent beyond the radius, at most 8 voices, loudest win); `extras.near` = `<sound> <radius 0.5..100>` (a one-shot when you fly within the radius); and `hold <sample>` inside `extras.tap` (a loop while the node is pressed). Samples are a fixed list the engine makes itself (`wind`, `hum`, `purr`); a world never supplies audio or a URL. Music and effects are separate volume layers, sound is still off until the speaker button, and the audio context is suspended while the tab is hidden. Code in `src/audio/`; it costs nothing when sound is off or a scene has no sources.
