@@ -27,6 +27,190 @@ Every file here is CC0 or CC-BY. The street splat is cfahlgren1's CC-BY-4.0 reco
 | Pizza | world | CC-BY-4.0 | Rigsters | https://github.com/marcelpadilla/splats/tree/main/data/pizza |
 | Houseplant | world | CC-BY-4.0 | Marcel Padilla | https://github.com/marcelpadilla/splats/tree/main/data/plant |
 | Street intersection | world | CC-BY-4.0 | cfahlgren1 | https://huggingface.co/datasets/cfahlgren1/tesla-fsd-street-splat |
+| Camera 01 | asset | CC0-1.0 | Rajil Jose Macatangay | https://polyhaven.com/a/Camera_01 |
+| Potted Plant 02 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/potted_plant_02 |
+| Marble Bust 01 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/marble_bust_01 |
+| Rock Moss Set 02 | asset | CC0-1.0 | Kless Gyzen | https://polyhaven.com/a/rock_moss_set_02 |
+| Television 01 | asset | CC0-1.0 | Gabriel Radić | https://polyhaven.com/a/Television_01 |
+| Rock Moss Set 01 | asset | CC0-1.0 | Kless Gyzen | https://polyhaven.com/a/rock_moss_set_01 |
+| Fern 02 | asset | CC0-1.0 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/fern_02 |
+| Potted Plant 04 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/potted_plant_04 |
+| Sofa 02 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/sofa_02 |
+| Lantern 01 | asset | CC0-1.0 | Rajil Jose Macatangay | https://polyhaven.com/a/Lantern_01 |
+| Dandelion 01 | asset | CC0-1.0 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/dandelion_01 |
+| Potted Plant 01 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/potted_plant_01 |
+| Wooden Table 02 | asset | CC0-1.0 | Serhii Khromov | https://polyhaven.com/a/wooden_table_02 |
+| Wine Bottles 01 | asset | CC0-1.0 | Rico Cilliers, Jurita Burger | https://polyhaven.com/a/wine_bottles_01 |
+| Barrel_01 | asset | CC0-1.0 | Jorge Camacho | https://polyhaven.com/a/Barrel_01 |
+| Food Apple 01 | asset | CC0-1.0 | Oliver Harries | https://polyhaven.com/a/food_apple_01 |
+| Sofa 03 | asset | CC0-1.0 | Fran Calvente | https://polyhaven.com/a/sofa_03 |
+| Ship Pinnace | asset | CC0-1.0 | James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran | https://polyhaven.com/a/ship_pinnace |
+| Chess Set | asset | CC0-1.0 | Riley Queen | https://polyhaven.com/a/chess_set |
+| Concrete Cat Statue | asset | CC0-1.0 | Rico Cilliers, Riley Queen | https://polyhaven.com/a/concrete_cat_statue |
+| Tea Set 01 | asset | CC0-1.0 | James Ray Cock, Rico Cilliers, Jurita Burger | https://polyhaven.com/a/tea_set_01 |
+| Modern Arm Chair 01 | asset | CC0-1.0 | Vibrant Nordic | https://polyhaven.com/a/modern_arm_chair_01 |
+| Dry Branches Medium 01 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/dry_branches_medium_01 |
+| Boulder 01 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/boulder_01 |
+| Rubber Duck Toy | asset | CC0-1.0 | Plat251 | https://polyhaven.com/a/rubber_duck_toy |
+| Sofa 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/Sofa_01 |
+| Street Rat | asset | CC0-1.0 | Sean Buckley | https://polyhaven.com/a/street_rat |
+| Fancy Picture Frame 01 | asset | CC0-1.0 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/fancy_picture_frame_01 |
+| Namaqualand Boulder 02 | asset | CC0-1.0 | Greg Zaal, Rico Cilliers | https://polyhaven.com/a/namaqualand_boulder_02 |
+| Book Encyclopedia Set 01 | asset | CC0-1.0 | John Malcolm | https://polyhaven.com/a/book_encyclopedia_set_01 |
+| Alarm Clock 01 | asset | CC0-1.0 | Yann Kervran, James Ray Cock | https://polyhaven.com/a/alarm_clock_01 |
+| Shrub Sorrel 01 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/shrub_sorrel_01 |
+| Round Wooden Table 01 | asset | CC0-1.0 | Ulan Cabanilla | https://polyhaven.com/a/round_wooden_table_01 |
+| Gothic Cabinet 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/GothicCabinet_01 |
+| Dead Tree Trunk 02 | asset | CC0-1.0 | Jenelle van Heerden, Rico Cilliers | https://polyhaven.com/a/dead_tree_trunk_02 |
+| Anthurium Botany 01 | asset | CC0-1.0 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/anthurium_botany_01 |
+| Outdoor Table Chair Set 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/outdoor_table_chair_set_01 |
+| Treasure Chest | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/treasure_chest |
+| Green Chair 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/GreenChair_01 |
+| Power Box 01 | asset | CC0-1.0 | Rico Cilliers, Yann Kervran | https://polyhaven.com/a/power_box_01 |
+| Modular Fort 01 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/modular_fort_01 |
+| Classic Console 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/ClassicConsole_01 |
+| Gothic Commode 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/GothicCommode_01 |
+| Chandelier 03 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/Chandelier_03 |
+| Covered Car | asset | CC0-1.0 | MP | https://polyhaven.com/a/covered_car |
+| Gothic Bed 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/GothicBed_01 |
+| Cardboard Box 01 | asset | CC0-1.0 | Rahul Chaudhary | https://polyhaven.com/a/cardboard_box_01 |
+| Ukulele 01 | asset | CC0-1.0 | Joseph Burgan | https://polyhaven.com/a/Ukulele_01 |
+| Chandelier 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/Chandelier_01 |
+| Street Lamp 01 | asset | CC0-1.0 | Josh Dean | https://polyhaven.com/a/street_lamp_01 |
+| Wooden Table 01 | asset | CC0-1.0 | Ethan Place | https://polyhaven.com/a/WoodenTable_01 |
+| Ottoman 01 | asset | CC0-1.0 | Caspian Fortune | https://polyhaven.com/a/Ottoman_01 |
+| Nettle Plant | asset | CC0-1.0 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/nettle_plant |
+| Cannon 01 | asset | CC0-1.0 | Yann Kervran, James Ray Cock | https://polyhaven.com/a/cannon_01 |
+| Plastic Monobloc Chair 01 | asset | CC0-1.0 | Kuutti Siitonen | https://polyhaven.com/a/plastic_monobloc_chair_01 |
+| Ornate Mirror 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/ornate_mirror_01 |
+| Arm Chair 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/ArmChair_01 |
+| Steel Frame Shelves 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/steel_frame_shelves_01 |
+| Wooden Picnic Table | asset | CC0-1.0 | Ulan Cabanilla | https://polyhaven.com/a/wooden_picnic_table |
+| Wet Floor Sign 01 | asset | CC0-1.0 | Fran Calvente | https://polyhaven.com/a/WetFloorSign_01 |
+| Rockingchair 01 | asset | CC0-1.0 | Jorge Camacho | https://polyhaven.com/a/Rockingchair_01 |
+| Boombox | asset | CC0-1.0 | Thomas Paul Mouilleron | https://polyhaven.com/a/boombox |
+| Modern Ceiling Lamp 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/modern_ceiling_lamp_01 |
+| Utility Box 02 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/utility_box_02 |
+| Cassette Player | asset | CC0-1.0 | Oday Abuzaeed | https://polyhaven.com/a/cassette_player |
+| Security Camera 01 | asset | CC0-1.0 | Alexander Otterbeck, Yann Kervran | https://polyhaven.com/a/security_camera_01 |
+| Vintage Grandfather Clock 01 | asset | CC0-1.0 | Yann Kervran, James Ray Cock | https://polyhaven.com/a/vintage_grandfather_clock_01 |
+| Modular Chainlink Fence | asset | CC0-1.0 | James Ray Cock, Amal Kumar | https://polyhaven.com/a/modular_chainlink_fence |
+| Fancy Picture Frame 02 | asset | CC0-1.0 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/fancy_picture_frame_02 |
+| School Chair 01 | asset | CC0-1.0 | Ethan Place | https://polyhaven.com/a/SchoolChair_01 |
+| Baseball 01 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/baseball_01 |
+| Metal Trash Can | asset | CC0-1.0 | GurJas Studios | https://polyhaven.com/a/metal_trash_can |
+| Vintage Wooden Drawer 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/vintage_wooden_drawer_01 |
+| Coffee Table Round 01 | asset | CC0-1.0 | Ulan Cabanilla | https://polyhaven.com/a/coffee_table_round_01 |
+| Drill 01 | asset | CC0-1.0 | Fernando Quinn | https://polyhaven.com/a/Drill_01 |
+| Wooden Crate 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/wooden_crate_01 |
+| Brass Vase 03 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/brass_vase_03 |
+| Brass Goblets | asset | CC0-1.0 | Tina | https://polyhaven.com/a/brass_goblets |
+| Barrel 02 | asset | CC0-1.0 | Jorge Camacho | https://polyhaven.com/a/Barrel_02 |
+| Wine Barrel 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/wine_barrel_01 |
+| Weed Plant 02 | asset | CC0-1.0 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/weed_plant_02 |
+| Exterior Aircon Unit | asset | CC0-1.0 | Monsta3D | https://polyhaven.com/a/exterior_aircon_unit |
+| Stone Fire Pit | asset | CC0-1.0 | Sebastian Platen | https://polyhaven.com/a/stone_fire_pit |
+| Antique Ceramic Vase 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/antique_ceramic_vase_01 |
+| Antique Katana 01 | asset | CC0-1.0 | Tal Swicegood | https://polyhaven.com/a/antique_katana_01 |
+| Old Tyre | asset | CC0-1.0 | MP | https://polyhaven.com/a/old_tyre |
+| Mid Century Lounge Chair | asset | CC0-1.0 | Kuutti Siitonen | https://polyhaven.com/a/mid_century_lounge_chair |
+| Calathea Orbifolia 01 | asset | CC0-1.0 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/calathea_orbifolia_01 |
+| Tree Stump 01 | asset | CC0-1.0 | Rob Tuytel | https://polyhaven.com/a/tree_stump_01 |
+| Namaqualand Boulder 03 | asset | CC0-1.0 | Jenelle van Heerden, Dario Barresi | https://polyhaven.com/a/namaqualand_boulder_03 |
+| Wooden Table 02 | asset | CC0-1.0 | Fran Calvente | https://polyhaven.com/a/WoodenTable_02 |
+| Lightbulb 01 | asset | CC0-1.0 | Josh Dean | https://polyhaven.com/a/lightbulb_01 |
+| Hanging Picture Frame 02 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/hanging_picture_frame_02 |
+| Wooden Display Shelves 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/wooden_display_shelves_01 |
+| Throw Pillows 01 | asset | CC0-1.0 | Serhii Khromov | https://polyhaven.com/a/throw_pillows_01 |
+| Croissant | asset | CC0-1.0 | Greg Zaal, Dario Barresi | https://polyhaven.com/a/croissant |
+| Barrel 03 | asset | CC0-1.0 | Serhii Khromov | https://polyhaven.com/a/barrel_03 |
+| Rollershutter Window 01 | asset | CC0-1.0 | MP | https://polyhaven.com/a/rollershutter_window_01 |
+| Desk Lamp Arm 01 | asset | CC0-1.0 | Yann Kervran, Kuutti Siitonen | https://polyhaven.com/a/desk_lamp_arm_01 |
+| Coffee Table 01 | asset | CC0-1.0 | Fernando Quinn | https://polyhaven.com/a/CoffeeTable_01 |
+| Side Table 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/side_table_01 |
+| Chandelier 02 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/Chandelier_02 |
+| Modular Airduct Rectangular 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/modular_airduct_rectangular_01 |
+| Wooden Table 03 | asset | CC0-1.0 | Gabriel Radić | https://polyhaven.com/a/WoodenTable_03 |
+| Ceramic Vase 02 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/ceramic_vase_02 |
+| Vintage Cabinet 01 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/vintage_cabinet_01 |
+| Food Lime 01 | asset | CC0-1.0 | Oliver Harries | https://polyhaven.com/a/food_lime_01 |
+| Classic Nightstand 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/ClassicNightstand_01 |
+| Mantel Clock 01 | asset | CC0-1.0 | Yann Kervran, Rico Cilliers | https://polyhaven.com/a/mantel_clock_01 |
+| Cash Register 01 | asset | CC0-1.0 | Joe Seabuhr | https://polyhaven.com/a/CashRegister_01 |
+| Megaphone 01 | asset | CC0-1.0 | Ethan Simon-Law | https://polyhaven.com/a/Megaphone_01 |
+| Ceramic Vase 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/ceramic_vase_01 |
+| Shrub 04 | asset | CC0-1.0 | Rico Cilliers | https://polyhaven.com/a/shrub_04 |
+| Barber Shop Chair 01 | asset | CC0-1.0 | Fernando Quinn | https://polyhaven.com/a/BarberShopChair_01 |
+| Shelf 01 | asset | CC0-1.0 | Gabriel Radić | https://polyhaven.com/a/Shelf_01 |
+| Dead Tree Trunk | asset | CC0-1.0 | Rob Tuytel | https://polyhaven.com/a/dead_tree_trunk |
+| Standing Picture Frame 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/standing_picture_frame_01 |
+| Lion Head | asset | CC0-1.0 | Tina | https://polyhaven.com/a/lion_head |
+| Concrete Road Barrier | asset | CC0-1.0 | Amal Kumar | https://polyhaven.com/a/concrete_road_barrier |
+| Wooden Chair 01 | asset | CC0-1.0 | Jake Mobley | https://polyhaven.com/a/WoodenChair_01 |
+| Street Lamp 02 | asset | CC0-1.0 | Josh Dean | https://polyhaven.com/a/street_lamp_02 |
+| Painted Wooden Chair 01 | asset | CC0-1.0 | Kuutti Siitonen | https://polyhaven.com/a/painted_wooden_chair_01 |
+| Pachira Aquatica 01 | asset | CC0-1.0 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/pachira_aquatica_01 |
+| Lemon | asset | CC0-1.0 | Kuutti Siitonen | https://polyhaven.com/a/lemon |
+| Wooden Stool 02 | asset | CC0-1.0 | Kuutti Siitonen | https://polyhaven.com/a/wooden_stool_02 |
+| Painted Wooden Cabinet | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_cabinet |
+| Food Pomegranate 01 | asset | CC0-1.0 | Oliver Harries | https://polyhaven.com/a/food_pomegranate_01 |
+| Gallinera Table | asset | CC0-1.0 | Ulan Cabanilla | https://polyhaven.com/a/gallinera_table |
+| Pears Asian 01 | asset | CC0-1.0 | Amal Kumar | https://polyhaven.com/a/food_pears_asian_01 |
+| Modern Coffee Table 01 | asset | CC0-1.0 | Amin | https://polyhaven.com/a/modern_coffee_table_01 |
+| Pine Roots | asset | CC0-1.0 | Rob Tuytel | https://polyhaven.com/a/pine_roots |
+| Modern Wooden Cabinet | asset | CC0-1.0 | Patrik Pangerl | https://polyhaven.com/a/modern_wooden_cabinet |
+| Steel Frame Shelves 02 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/steel_frame_shelves_02 |
+| Wooden Lantern 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/wooden_lantern_01 |
+| Utility Box 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/utility_box_01 |
+| Wooden Bucket 02 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/wooden_bucket_02 |
+| Barrel Stove | asset | CC0-1.0 | MP | https://polyhaven.com/a/barrel_stove |
+| Rock 09 | asset | CC0-1.0 | Jenelle van Heerden | https://polyhaven.com/a/rock_09 |
+| Metal Tool Chest | asset | CC0-1.0 | Yann Kervran, John Hutcheson | https://polyhaven.com/a/metal_tool_chest |
+| Dining Chair 02 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/dining_chair_02 |
+| Standing Picture Frame 02 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/standing_picture_frame_02 |
+| Garden Gnome | asset | CC0-1.0 | Bhargav Kubal | https://polyhaven.com/a/garden_gnome |
+| Wicker Basket 01 | asset | CC0-1.0 | Kuutti Siitonen | https://polyhaven.com/a/wicker_basket_01 |
+| School Desk 01 | asset | CC0-1.0 | Ethan Place | https://polyhaven.com/a/SchoolDesk_01 |
+| Drawer Cabinet | asset | CC0-1.0 | Ulan Cabanilla | https://polyhaven.com/a/drawer_cabinet |
+| Periwinkle Plant | asset | CC0-1.0 | Amal Kumar | https://polyhaven.com/a/periwinkle_plant |
+| Hanging Picture Frame 03 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/hanging_picture_frame_03 |
+| Metal Office Desk | asset | CC0-1.0 | Ulan Cabanilla | https://polyhaven.com/a/metal_office_desk |
+| Flower Empodium | asset | CC0-1.0 | Jenelle van Heerden, Rico Cilliers | https://polyhaven.com/a/flower_empodium |
+| Chinese Tea Table | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/chinese_tea_table |
+| Wooden Hammer 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/wooden_hammer_01 |
+| Dartboard | asset | CC0-1.0 | Satyaki Mandal | https://polyhaven.com/a/dartboard |
+| Carrot Cake | asset | CC0-1.0 | Greg Zaal, James Ray Cock | https://polyhaven.com/a/carrot_cake |
+| Side Table Tall 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/side_table_tall_01 |
+| Wooden Bowl 01 | asset | CC0-1.0 | Oliver Harries | https://polyhaven.com/a/wooden_bowl_01 |
+| Football | asset | CC0-1.0 | Amal Kumar | https://polyhaven.com/a/football |
+| Jug 01 | asset | CC0-1.0 | Kuutti Siitonen | https://polyhaven.com/a/jug_01 |
+| Large Castle Door | asset | CC0-1.0 | Tina | https://polyhaven.com/a/large_castle_door |
+| Small Wooden Table 01 | asset | CC0-1.0 | Ulan Cabanilla | https://polyhaven.com/a/small_wooden_table_01 |
+| Wooden Bucket 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/wooden_bucket_01 |
+| Wooden Barrels 01 | asset | CC0-1.0 | James Ray Cock | https://polyhaven.com/a/wooden_barrels_01 |
+| Painted Wooden Chair 02 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_chair_02 |
+| Dutch Ship Medium | asset | CC0-1.0 | James Ray Cock, Rico Cilliers, Nicolò Zubbini | https://polyhaven.com/a/dutch_ship_medium |
+| Security Camera 02 | asset | CC0-1.0 | Garrison Gager, Yann Kervran | https://polyhaven.com/a/security_camera_02 |
+| Wheelchair 01 | asset | CC0-1.0 | Garreth Dean | https://polyhaven.com/a/wheelchair_01 |
+| Brass Diya Lantern | asset | CC0-1.0 | Bhargav Kubal | https://polyhaven.com/a/brass_diya_lantern |
+| Wooden Crate 02 | asset | CC0-1.0 | James Ray Cock, Jurita Burger | https://polyhaven.com/a/wooden_crate_02 |
+| Korean Fire Extinguisher 01 | asset | CC0-1.0 | UM JOORIN | https://polyhaven.com/a/korean_fire_extinguisher_01 |
+| CheeseBox_01 | asset | CC0-1.0 | Gabriel Radić | https://polyhaven.com/a/CheeseBox_01 |
+| Concrete Road Barrier 02 | asset | CC0-1.0 | Amal Kumar | https://polyhaven.com/a/concrete_road_barrier_02 |
+| Namaqualand Boulder 05 | asset | CC0-1.0 | Jenelle van Heerden, Dario Barresi | https://polyhaven.com/a/namaqualand_boulder_05 |
+| Lantern Chandelier 01 | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/lantern_chandelier_01 |
+| Painted Wooden Stool | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_stool |
+| Dutch Ship Large 02 | asset | CC0-1.0 | James Ray Cock, Rico Cilliers, Nicolò Zubbini | https://polyhaven.com/a/dutch_ship_large_02 |
+| Vintage Pocket Watch | asset | CC0-1.0 | Tal Swicegood | https://polyhaven.com/a/vintage_pocket_watch |
+| Wooden Stool 01 | asset | CC0-1.0 | Kuutti Siitonen | https://polyhaven.com/a/wooden_stool_01 |
+| Flower Gazania | asset | CC0-1.0 | James Ray Cock, Jenelle van Heerden | https://polyhaven.com/a/flower_gazania |
+| Korean Public Payphone 01 | asset | CC0-1.0 | UM JOORIN | https://polyhaven.com/a/korean_public_payphone_01 |
+| Folding Wooden Stool | asset | CC0-1.0 | Ulan Cabanilla | https://polyhaven.com/a/folding_wooden_stool |
+| Steel Frame Shelves 03 | asset | CC0-1.0 | Ulan Cabanilla | https://polyhaven.com/a/steel_frame_shelves_03 |
+| Russian Food Cans 01 | asset | CC0-1.0 | Kosan Aziz | https://polyhaven.com/a/russian_food_cans_01 |
+| Watering Can Metal 01 | asset | CC0-1.0 | Charles Nderitu | https://polyhaven.com/a/watering_can_metal_01 |
+| Quiver Tree 02 | asset | CC0-1.0 | Dario Barresi, Rico Cilliers | https://polyhaven.com/a/quiver_tree_02 |
+| Garden Hose Wall Mounted 01 | asset | CC0-1.0 | Kuutti Siitonen | https://polyhaven.com/a/garden_hose_wall_mounted_01 |
 
 ## Scene components
 

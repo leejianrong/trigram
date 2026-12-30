@@ -66,11 +66,21 @@ function tris(doc) {
   return Math.round(n);
 }
 
+const budget = JSON.parse(await fs.readFile(path.join(ROOT, "perf-budgets.json"), "utf8")).content;
 for (const a of src.assets.filter((a) => want(a.id))) {
-  const { gltf, info } = await fetchPolyHaven(a.ph, a.res);
-  const doc = await io.read(gltf);
-  await optimize(doc, a.tex ?? 2048);
-  const w = await writeGlb(doc, a.id);
+  let built;
+  try {
+    const { gltf, info } = await fetchPolyHaven(a.ph, a.res);
+    const doc = await io.read(gltf);
+    await optimize(doc, a.tex ?? 2048);
+    const w = await writeGlb(doc, a.id);
+    if (w.bytes > budget.maxGlbBytes || tris(doc) > budget.maxTriangles) throw new Error(`over budget (${w.bytes} B, ${tris(doc)} triangles)`);
+    built = { doc, info, w };
+  } catch (e) {
+    console.warn("skip", a.id, String(e.message ?? e).slice(0, 100)); // a model without this resolution, or over the content budget, is left out
+    continue;
+  }
+  const { doc, info, w } = built;
   put({ id: a.id, kind: "asset", title: info.name, format: "glb", ...w, triangles: tris(doc), license: "CC0-1.0", author: authorOf(info), source: `https://polyhaven.com/a/${a.ph}` });
   console.log("asset", a.id, (w.bytes / 1e6).toFixed(1), "MB");
 }
