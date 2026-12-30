@@ -403,6 +403,11 @@ test("a /profile link opens the profile page", async ({ page }) => {
   await openFeedWith(page, "", "/profile");
   await expect(page.locator(".page[data-page=profile]")).toBeVisible();
   await expect(page.locator(".bar [data-route=profile]")).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".profile-id h1")).toHaveText("Trigram");
+  await expect(page.locator(".profile .tile").first()).toBeVisible();
+  await page.locator(".profile .chip[data-kind=world]").click();
+  await page.locator(".profile .tile").first().click(); // opens the post in the feed
+  await expect(page.locator(".page[data-page=profile]")).toBeHidden();
 });
 
 test("post actions without accounts explain themselves instead of doing nothing", async ({ page }) => {
@@ -639,7 +644,7 @@ test.describe("explore", () => {
     expect(worlds).toBeLessThan(20);
     await page.click(".chip[data-filter=asset]");
     expect(await tiles(page).count() + worlds).toBe(20);
-    await expect(page.locator(".chip[aria-pressed=true]")).toHaveText("Assets");
+    await expect(page.locator(".explore .chip[aria-pressed=true]")).toHaveText("Assets");
   });
 
   test("a query returns matching posts, best match first", async ({ page }) => {
@@ -653,11 +658,11 @@ test.describe("explore", () => {
   test("no match shows a friendly message and Clear search brings the grid back", async ({ page }) => {
     await open(page);
     await page.fill(".search input", "zzzz");
-    await expect(page.locator(".none p")).toHaveText("No matches for “zzzz”");
-    await expect(page.locator(".grid")).toBeHidden();
+    await expect(page.locator(".explore .none p")).toHaveText("No matches for “zzzz”");
+    await expect(page.locator(".explore .grid")).toBeHidden();
     await page.click(".none button");
     await expect(tiles(page)).toHaveCount(20);
-    await expect(page.locator(".search input")).toHaveValue("");
+    await expect(page.locator(".explore .search input")).toHaveValue("");
   });
 
   test("tapping a tile opens that post in the feed, on its tab", async ({ page }) => {

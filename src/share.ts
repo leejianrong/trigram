@@ -13,7 +13,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").repl
 /** Adds the post's title and poster to the page head so chat apps and crawlers (which do not run scripts) show a preview. */
 export function renderPost(html: string, item: FeedItem, origin: string): string {
   const title = `${item.title} · Trigram`;
-  const description = `${item.kind === "world" ? "World" : "3D asset"} by ${item.author} · ${item.license}`;
+  const description = `${item.kind === "world" ? "World" : "3D asset"} by ${item.credit?.by ?? item.author} · ${item.license}`;
   const tags = [
     ["og:type", "article"], ["og:site_name", "Trigram"], ["og:title", item.title], ["og:description", description],
     ["og:image", item.posterUrl], ["og:url", postUrl(origin, item.id)],

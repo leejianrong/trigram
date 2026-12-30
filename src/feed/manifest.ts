@@ -17,9 +17,15 @@ export interface FeedItem {
   posterUrl: string;
   bytes: number;
   license: string;
+  /** Who posted it. Until accounts exist, everything is posted by Trigram. */
   author: string;
+  /** The original creator, when someone else made it. */
+  credit?: { by: string; source?: string };
   upAxis: UpAxis;
 }
+
+/** The only account for now. */
+export const HOUSE_ACCOUNT = "Trigram";
 
 interface RawEntry {
   id: string;
@@ -30,7 +36,9 @@ interface RawEntry {
   poster: string;
   bytes: number;
   license: string;
+  /** In the manifest, the original creator. */
   author: string;
+  source?: string;
   upAxis?: UpAxis;
 }
 
@@ -47,10 +55,16 @@ export function parseManifest(raw: unknown, base: string): FeedItem[] {
       posterUrl: `${base}/${e.poster}`,
       bytes: e.bytes,
       license: e.license,
-      author: e.author,
+      author: HOUSE_ACCOUNT,
+      ...(e.author && e.author !== HOUSE_ACCOUNT ? { credit: { by: e.author, ...(e.source ? { source: e.source } : {}) } } : {}),
       upAxis: e.upAxis ?? "+y",
     };
   });
+}
+
+/** "polyhaven.com" for a source link, or null if it is not a web URL. */
+export function sourceHost(url: string): string | null {
+  try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u.hostname.replace(/^www\./, "") : null; } catch { return null; }
 }
 
 export async function loadManifest(base: string, fetcher: typeof fetch = fetch): Promise<FeedItem[]> {

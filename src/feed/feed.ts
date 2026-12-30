@@ -1,5 +1,5 @@
 import { activate, deactivate, failed, initial, loaded, type Item } from "./itemState";
-import type { FeedItem } from "./manifest";
+import { sourceHost, type FeedItem } from "./manifest";
 import type { SharedViewer } from "./viewer";
 import { icon } from "../ui/icons";
 import { postIdFromPath, postUrl } from "../share";
@@ -75,8 +75,14 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     img.src = data.posterUrl;
     (el.querySelector(".title") as HTMLElement).textContent = data.title;
     (el.querySelector(".author") as HTMLElement).textContent = data.author;
-    (el.querySelector(".avatar") as HTMLElement).textContent = data.author.slice(0, 1).toUpperCase();
-    (el.querySelector(".license") as HTMLElement).textContent = `${data.kind} · ${data.license}`;
+    (el.querySelector(".avatar") as HTMLElement).innerHTML = `<img src="/avatar.svg" alt="" />`;
+    const lic = el.querySelector(".license") as HTMLElement;
+    if (data.credit) {
+      lic.append(`${data.kind} by ${data.credit.by}`);
+      const host = data.credit.source && sourceHost(data.credit.source);
+      if (host) { const a = document.createElement("a"); a.href = data.credit.source!; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = host; lic.append(" · ", a); }
+      lic.append(` · ${data.license}`);
+    } else lic.textContent = `${data.kind} · ${data.license}`;
     el.querySelector("[aria-label=Share]")?.addEventListener("click", () => void sharePost(data));
     root.append(el);
     return { data, el, item: initial(), abort: null };

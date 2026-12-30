@@ -24,6 +24,7 @@ body.has-page .tabs { display: none; }
 .meta .follow { min-height: 28px; padding: 0 var(--space-3); background: none; color: var(--stage-ink); box-shadow: inset 0 0 0 1px var(--stage-muted); }
 .meta .title { margin: var(--space-1) 0 0; font-weight: 600; }
 .meta .license { margin: 0; font-size: var(--text-xs); color: var(--stage-muted); }
+.meta .license a { color: inherit; text-decoration: underline; text-underline-offset: 2px; pointer-events: auto; }
 .actions { position: absolute; z-index: var(--z-controls); right: var(--space-2); bottom: calc(var(--bar-h) + var(--space-4)); display: flex; flex-direction: column; gap: var(--space-2); }
 .action { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--stage-ink); filter: drop-shadow(0 1px 3px var(--scrim)); }
 .action .icon { width: 28px; height: 28px; }
