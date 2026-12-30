@@ -6,6 +6,7 @@ Every file here is CC0 or CC-BY. The street splat is cfahlgren1's CC-BY-4.0 reco
 
 | Title | Kind | Licence | Author | Source |
 |---|---|---|---|---|
+| Floating island village | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/island.glb |
 | Mountain | world | CC-BY-4.0 | lastloginname | https://github.com/marcelpadilla/splats/tree/main/data/mountain |
 | Chinese Sofa | asset | CC0-1.0 | Kirill Sannikov | https://polyhaven.com/a/chinese_sofa |
 | Standing Chalkboard 01 | asset | CC0-1.0 | ParzivalCG | https://polyhaven.com/a/standing_chalkboard_01 |
