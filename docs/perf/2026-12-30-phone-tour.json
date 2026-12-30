@@ -1,0 +1,208 @@
+{
+  "note": "Condensed from the pasted report: per-item geometries/textures/triangles columns omitted; all 21 items state=live",
+  "device": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+  "dpr": 2.625,
+  "screen": "411x721",
+  "firstPosterMs": 72,
+  "items": [
+    {
+      "id": "mountain",
+      "format": "spz",
+      "mb": 10.2,
+      "loadMs": 535,
+      "fps": 35.1,
+      "p95Ms": 191,
+      "worstMs": 237
+    },
+    {
+      "id": "chinese-sofa",
+      "format": "glb",
+      "mb": 0.6,
+      "loadMs": 101,
+      "fps": 60.2,
+      "p95Ms": 19,
+      "worstMs": 50
+    },
+    {
+      "id": "standing-chalkboard",
+      "format": "glb",
+      "mb": 0.9,
+      "loadMs": 149,
+      "fps": 60.2,
+      "p95Ms": 18,
+      "worstMs": 71
+    },
+    {
+      "id": "carved-elephant",
+      "format": "glb",
+      "mb": 0.9,
+      "loadMs": 134,
+      "fps": 59.9,
+      "p95Ms": 19,
+      "worstMs": 20
+    },
+    {
+      "id": "brass-pot",
+      "format": "glb",
+      "mb": 0.4,
+      "loadMs": 111,
+      "fps": 59.9,
+      "p95Ms": 18,
+      "worstMs": 62
+    },
+    {
+      "id": "worn-bookshelf",
+      "format": "glb",
+      "mb": 9.8,
+      "loadMs": 654,
+      "fps": 59.9,
+      "p95Ms": 18,
+      "worstMs": 19
+    },
+    {
+      "id": "hanging-lamp",
+      "format": "glb",
+      "mb": 1.8,
+      "loadMs": 154,
+      "fps": 60.2,
+      "p95Ms": 19,
+      "worstMs": 341
+    },
+    {
+      "id": "fire-escape",
+      "format": "glb",
+      "mb": 8,
+      "loadMs": 564,
+      "fps": 60.2,
+      "p95Ms": 19,
+      "worstMs": 236
+    },
+    {
+      "id": "industrial-pipes",
+      "format": "glb",
+      "mb": 2.2,
+      "loadMs": 215,
+      "fps": 59.9,
+      "p95Ms": 19,
+      "worstMs": 183
+    },
+    {
+      "id": "brass-candleholders",
+      "format": "glb",
+      "mb": 20.2,
+      "loadMs": 1000,
+      "fps": 59.9,
+      "p95Ms": 18,
+      "worstMs": 1340
+    },
+    {
+      "id": "wooden-pier",
+      "format": "glb",
+      "mb": 15.1,
+      "loadMs": 1091,
+      "fps": 59.9,
+      "p95Ms": 17,
+      "worstMs": 423
+    },
+    {
+      "id": "coffee-cart",
+      "format": "glb",
+      "mb": 1.4,
+      "loadMs": 166,
+      "fps": 59.9,
+      "p95Ms": 17,
+      "worstMs": 214
+    },
+    {
+      "id": "horse-statue",
+      "format": "glb",
+      "mb": 0.9,
+      "loadMs": 146,
+      "fps": 59.9,
+      "p95Ms": 18,
+      "worstMs": 135
+    },
+    {
+      "id": "workshop",
+      "format": "glb-scene",
+      "mb": 3.5,
+      "loadMs": 343,
+      "fps": 59.9,
+      "p95Ms": 18,
+      "worstMs": 69
+    },
+    {
+      "id": "lantern-lounge",
+      "format": "glb-scene",
+      "mb": 4,
+      "loadMs": 245,
+      "fps": 60.2,
+      "p95Ms": 19,
+      "worstMs": 237
+    },
+    {
+      "id": "harbour",
+      "format": "glb-scene",
+      "mb": 5.4,
+      "loadMs": 290,
+      "fps": 59.5,
+      "p95Ms": 19,
+      "worstMs": 168
+    },
+    {
+      "id": "back-alley",
+      "format": "glb-scene",
+      "mb": 3.7,
+      "loadMs": 242,
+      "fps": 59.9,
+      "p95Ms": 18,
+      "worstMs": 154
+    },
+    {
+      "id": "tree",
+      "format": "spz",
+      "mb": 10.4,
+      "loadMs": 604,
+      "fps": 45.9,
+      "p95Ms": 177,
+      "worstMs": 369
+    },
+    {
+      "id": "pizza",
+      "format": "spz",
+      "mb": 5.1,
+      "loadMs": 309,
+      "fps": 59.9,
+      "p95Ms": 106,
+      "worstMs": 139
+    },
+    {
+      "id": "plant-scan",
+      "format": "spz",
+      "mb": 1.6,
+      "loadMs": 127,
+      "fps": 60.2,
+      "p95Ms": 19,
+      "worstMs": 66
+    },
+    {
+      "id": "street",
+      "format": "spz",
+      "mb": 4,
+      "loadMs": 922,
+      "fps": 36.1,
+      "p95Ms": 171,
+      "worstMs": 215
+    }
+  ],
+  "swipes": {
+    "count": 10,
+    "heapMbStart": 26,
+    "heapMbEnd": 26,
+    "texturesStart": 16,
+    "texturesEnd": 16,
+    "geometriesStart": 4,
+    "geometriesEnd": 4,
+    "errors": 0
+  }
+}
