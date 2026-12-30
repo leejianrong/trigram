@@ -4,7 +4,8 @@ import { ApiError, type ErrorCode } from "./errors";
 
 /** The part of an R2 bucket we use, so tests can swap in memory. The uploads bucket is private: only this Worker can read or write it. */
 export interface Bucket {
-  put(key: string, body: ReadableStream | ArrayBuffer | ArrayBufferView | string, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  /** `size` is the byte length when `body` is a stream; S3 needs it up front (R2 reads it from the request). */
+  put(key: string, body: ReadableStream | ArrayBuffer | ArrayBufferView | string, opts?: { httpMetadata?: { contentType?: string }; size?: number }): Promise<unknown>;
   head(key: string): Promise<{ size: number } | null>;
   get(key: string, opts?: { range?: { offset: number; length: number } }): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
   delete(key: string): Promise<unknown>;
@@ -58,7 +59,7 @@ export async function storeOriginal(db: Db, bucket: Bucket, media: Media, req: R
   if (len === null) throw new ApiError("length_required", "Send a Content-Length header");
   if (Number(len) !== media.bytes_original) throw new ApiError("size_mismatch", `Expected ${media.bytes_original} bytes, got ${len}`);
   if (!req.body) throw new ApiError("invalid_body", "Empty upload");
-  await bucket.put(media.original_key, req.body, { httpMetadata: { contentType: media.content_type ?? "application/octet-stream" } });
+  await bucket.put(media.original_key, req.body, { httpMetadata: { contentType: media.content_type ?? "application/octet-stream" }, size: media.bytes_original });
   const stored = await bucket.head(media.original_key);
   if (stored?.size !== media.bytes_original) throw new ApiError("size_mismatch", "The upload was cut short; try again");
 
@@ -73,8 +74,8 @@ export async function storeOriginal(db: Db, bucket: Bucket, media: Media, req: R
     throw new ApiError(verdict.code as ErrorCode, verdict.message);
   }
   await db
-    .prepare("UPDATE media SET uploaded_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), triangles = ?, splats = ? WHERE id = ?")
-    .bind(verdict.info.triangles ?? null, verdict.info.splats ?? null, media.id)
+    .prepare("UPDATE media SET uploaded_at = ?, triangles = ?, splats = ? WHERE id = ?")
+    .bind(new Date().toISOString(), verdict.info.triangles ?? null, verdict.info.splats ?? null, media.id)
     .run();
   return (await getMedia(db, media.id))!;
 }

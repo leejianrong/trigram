@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-server
+test-results
+.git
+.stack.env
+worlds
+props
+seed
+.claude

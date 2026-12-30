@@ -47,6 +47,31 @@ jobs:
       - run: npm ci
       - run: npx vite build
       - run: node --experimental-strip-types scripts/check-budgets.ts
+  # The Node server on a real Postgres (ADR-0011). The Garage half of the suite skips itself here and runs from scripts/dev/stack.sh.
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: dev, POSTGRES_DB: trigram }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:dev@127.0.0.1:5432/trigram
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx vite build
+      - run: npm run test:integration
+  # The container image must keep building (ADR-0011). Not pushed anywhere.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t trigram:ci .
   # Smoke e2e gates every PR: the fast browser journeys, split over 2 runners. The job named `e2e` below is the required check.
   e2e-smoke:
     runs-on: ubuntu-latest
