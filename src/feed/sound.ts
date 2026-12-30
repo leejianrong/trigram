@@ -1,7 +1,7 @@
 import type { SoundName } from "./tap";
 import type { Music, SampleName } from "../audio/declare";
-import { musicLoop } from "../audio/music";
-import { sampleBuffer } from "../audio/samples";
+import type { musicLoop } from "../audio/music";
+import type { sampleBuffer } from "../audio/samples";
 import { clampVolume } from "../audio/mix";
 import type { Loop } from "../audio/soundscape";
 
@@ -16,6 +16,9 @@ export const VOICES: Record<SoundName, Voice> = {
   bloop: { type: "sine", from: 300, to: 700, seconds: 0.25, gain: 0.4 },
 };
 
+/** The generators, supplied by the viewer chunk so the app shell does not carry them (they matter only once a world is open). */
+export interface Synth { musicLoop: typeof musicLoop; sampleBuffer: typeof sampleBuffer }
+
 const KEY = "trigram.sound";
 export type Layer = "music" | "effects";
 
@@ -29,6 +32,7 @@ export class SoundPlayer {
   private wanted: Music | null = null;
   private playing: AudioBufferSourceNode | null = null;
   private musicToken = 0;
+  synth: Synth | null = null;
 
   constructor(private readonly store: Pick<Storage, "getItem" | "setItem"> | null = safeStorage()) {
     this.on = store?.getItem(KEY) === "1";
@@ -65,8 +69,8 @@ export class SoundPlayer {
     this.playing?.stop();
     this.playing = null;
     const want = this.on ? this.wanted : null, ctx = want ? this.context() : null;
-    if (!want || !ctx || !this.buses) return;
-    const data = await musicLoop(want.mood, want.seed);
+    if (!want || !ctx || !this.buses || !this.synth) return;
+    const data = await this.synth.musicLoop(want.mood, want.seed);
     if (token !== this.musicToken) return;
     const buffer = ctx.createBuffer(1, data.length, 22050), amp = ctx.createGain();
     buffer.copyToChannel(data, 0);
@@ -87,9 +91,9 @@ export class SoundPlayer {
   /** A looping sample on the effects layer; null while sound is off. */
   loop(name: SampleName): Loop | null {
     const ctx = this.on ? this.context() : null;
-    if (!ctx || !this.buses) return null;
+    if (!ctx || !this.buses || !this.synth) return null;
     const src = ctx.createBufferSource(), amp = ctx.createGain();
-    src.buffer = sampleBuffer(ctx, name);
+    src.buffer = this.synth.sampleBuffer(ctx, name);
     src.loop = true;
     amp.gain.value = 0;
     src.connect(amp).connect(this.buses.effects);
