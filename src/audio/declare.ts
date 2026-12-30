@@ -2,7 +2,7 @@
 import { SOUNDS, type SoundName } from "../feed/tap";
 
 /** Looping sounds the engine can make (src/audio/samples.ts). A world names one; it never supplies audio. */
-export const SAMPLES = ["wind", "hum", "purr"] as const;
+export const SAMPLES = ["waterfall", "river", "wind", "fire", "rain", "waves", "bubbles", "creak", "hum", "purr"] as const;
 export type SampleName = (typeof SAMPLES)[number];
 export interface Ambient { sample: SampleName; gain: number; radius: number }
 export interface Near { sound: SoundName; radius: number }
