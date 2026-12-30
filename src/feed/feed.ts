@@ -90,8 +90,12 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     hint.innerHTML = matchMedia("(pointer: coarse)").matches
       ? "Joystick to move · drag to look · ▲ ▼ to rise and sink"
       : "<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · <kbd>E</kbd> up · <kbd>Q</kbd> down · drag to look";
-    hint.addEventListener("animationend", () => hint.remove());
     el.append(hint);
+    // Goes away on the first key or touch, or after 12 s.
+    const done = () => { clearTimeout(timer); el.removeEventListener("pointerdown", done); window.removeEventListener("keydown", done); hint.classList.add("fade"); setTimeout(() => hint.remove(), 700); };
+    const timer = setTimeout(done, 12_000);
+    el.addEventListener("pointerdown", done, { once: true });
+    window.addEventListener("keydown", done, { once: true });
   };
   const clearFlyHint = (el: HTMLElement) => el.querySelector(".fly-hint")?.remove();
 
