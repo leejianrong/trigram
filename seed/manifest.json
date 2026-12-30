@@ -1,5 +1,31 @@
 [
   {
+    "id": "winter-cabin",
+    "kind": "world",
+    "title": "Winter cabin clearing",
+    "format": "glb-scene",
+    "file": "winter-cabin-2.glb",
+    "bytes": 166500,
+    "triangles": 8692,
+    "poster": "winter-cabin-2.poster.webp",
+    "license": "CC0-1.0",
+    "author": "Trigram",
+    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/winter-cabin.glb"
+  },
+  {
+    "id": "lofi-room",
+    "kind": "world",
+    "title": "Lofi room at night",
+    "format": "glb-scene",
+    "file": "lofi-room-2.glb",
+    "bytes": 97808,
+    "triangles": 3424,
+    "poster": "lofi-room-2.poster.webp",
+    "license": "CC0-1.0",
+    "author": "Trigram",
+    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/lofi-room.glb"
+  },
+  {
     "id": "desert-ruins",
     "kind": "world",
     "title": "Desert ruins at golden hour",
@@ -50,32 +76,6 @@
     "license": "CC0-1.0",
     "author": "Trigram",
     "source": "https://github.com/leejianrong/trigram/blob/main/worlds/island.glb"
-  },
-  {
-    "id": "lofi-room",
-    "kind": "world",
-    "title": "Lofi room at night",
-    "format": "glb-scene",
-    "file": "lofi-room.glb",
-    "bytes": 92956,
-    "triangles": 3224,
-    "poster": "lofi-room.poster.webp",
-    "license": "CC0-1.0",
-    "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/lofi-room.glb"
-  },
-  {
-    "id": "winter-cabin",
-    "kind": "world",
-    "title": "Winter cabin clearing",
-    "format": "glb-scene",
-    "file": "winter-cabin.glb",
-    "bytes": 166500,
-    "triangles": 8692,
-    "poster": "winter-cabin.poster.webp",
-    "license": "CC0-1.0",
-    "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/winter-cabin.glb"
   },
   {
     "id": "potion-green-brew",

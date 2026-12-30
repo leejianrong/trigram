@@ -92,8 +92,9 @@ ball(SNOW, (SX, SY, 0.55), 0.62, 2); ball(SNOW, (SX, SY, 1.4), 0.45, 2); ball(SN
 cyl(COAL, (SX, SY, 2.4), 0.3, 0.05, 8); cyl(COAL, (SX, SY, 2.55), 0.2, 0.28, 8)
 cyl(SCARF, (SX, SY, 1.75), 0.33, 0.1, 8); box(SCARF, (SX + 0.2, SY - 0.28, 1.5), (0.12, 0.06, 0.4))
 cyl(CARROT, (SX + 0.2, SY + 0.25, 2.05), 0.05, 0.28, 5, r2=0.005, rot=(-math.pi / 2, 0, -0.5))
-for ex in (-0.1, 0.1):
-    ball(COAL, (SX + 0.1 + ex * 0.6, SY + 0.27 + ex * 0.2, 2.15), 0.035, 0)
+for da in (-0.4, 0.4):  # eyes either side of the nose (the nose points at angle 0.9 rad), sitting proud of the head
+    ea = 0.9 + da
+    ball(COAL, (SX + math.cos(ea) * 0.315, SY + math.sin(ea) * 0.315, 2.14), 0.04, 0)
 for k in range(3):
     ball(COAL, (SX + 0.1, SY + 0.43, 1.55 - k * 0.2), 0.04, 0)
 for s in (-1, 1):
