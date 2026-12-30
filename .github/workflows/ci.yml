@@ -66,6 +66,15 @@ jobs:
       - run: npm ci
       - run: npx vite build
       - run: npm run test:integration
+  # The Helm chart (TRI-49): lint, then validate what it renders against the Kubernetes schemas.
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          curl -sL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          echo "$PWD" >> "$GITHUB_PATH"
+      - run: scripts/check-chart.sh
   # The container image must keep building (ADR-0011). Not pushed anywhere.
   image:
     runs-on: ubuntu-latest

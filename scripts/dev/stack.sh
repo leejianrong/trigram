@@ -21,16 +21,17 @@ rpc_secret = "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 [s3_api]
 s3_region = "garage"
 api_bind_addr = "[::]:3900"
+[s3_web]
+bind_addr = "[::]:3902"
+root_domain = ".web.garage"
+[admin]
+api_bind_addr = "[::]:3903"
+admin_token = "dev-admin-token"
 CFG
-  $RT run -d --name trigram-garage -v "$TOML:/etc/garage.toml:ro,Z" -p 127.0.0.1:$S3_PORT:3900 docker.io/dxflrs/garage:v1.0.1 >/dev/null
-  for i in $(seq 1 40); do $RT exec trigram-garage /garage status >/dev/null 2>&1 && break; sleep 0.5; done
-  NODE=$($RT exec trigram-garage /garage node id -q 2>/dev/null | cut -d@ -f1)
-  $RT exec trigram-garage /garage layout assign -z dc1 -c 1G "$NODE" >/dev/null
-  $RT exec trigram-garage /garage layout apply --version 1 >/dev/null
-  KEYOUT=$($RT exec trigram-garage /garage key create trigram-dev)
-  AK=$(grep -o 'GK[0-9a-f]*' <<<"$KEYOUT" | head -1); SK=$(sed -n 's/^Secret key: *//p' <<<"$KEYOUT" | head -1)
-  $RT exec trigram-garage /garage bucket create uploads >/dev/null
-  $RT exec trigram-garage /garage bucket allow --read --write uploads --key trigram-dev >/dev/null
+  $RT run -d --name trigram-garage -v "$TOML:/etc/garage.toml:ro,Z" -p 127.0.0.1:$S3_PORT:3900 -p 127.0.0.1:${ADMIN_PORT:-53903}:3903 -p 127.0.0.1:${WEB_PORT:-53902}:3902 docker.io/dxflrs/garage:v1.0.1 >/dev/null
+  AK="GK$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"; SK=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  npm run -s build:server
+  GARAGE_ADMIN_URL=http://127.0.0.1:${ADMIN_PORT:-53903} GARAGE_ADMIN_TOKEN=dev-admin-token S3_ACCESS_KEY_ID=$AK S3_SECRET_ACCESS_KEY=$SK node dist-server/garage-bootstrap.js
   for i in $(seq 1 40); do $RT exec trigram-pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 0.5; done
   cat >.stack.env <<ENV
 DATABASE_URL=postgres://postgres:dev@127.0.0.1:$PG_PORT/trigram
@@ -38,6 +39,8 @@ S3_ENDPOINT=http://127.0.0.1:$S3_PORT
 S3_BUCKET=uploads
 S3_ACCESS_KEY_ID=$AK
 S3_SECRET_ACCESS_KEY=$SK
+GARAGE_ADMIN_URL=http://127.0.0.1:${ADMIN_PORT:-53903}
+GARAGE_ADMIN_TOKEN=dev-admin-token
 ENV
   echo "stack is up; settings in .stack.env (load with: set -a; . ./.stack.env; set +a)"
   ;;

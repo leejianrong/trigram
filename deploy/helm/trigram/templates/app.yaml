@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "trigram.name" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.app.replicas }}
+  selector:
+    matchLabels: {{- include "trigram.selector" (dict "root" . "component" "app") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "trigram.labels" . | nindent 8 }}
+        app.kubernetes.io/component: app
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- include "trigram.podSecurity" . | nindent 8 }}
+      containers:
+        - name: app
+          image: {{ include "trigram.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: NODE_ENV, value: production }
+            {{- if .Values.postgres.enabled }}
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: postgres-password } }
+            - { name: DATABASE_URL, value: "postgres://trigram:$(POSTGRES_PASSWORD)@{{ include "trigram.pgHost" . }}:5432/trigram" }
+            {{- else }}
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: {{ required "postgres.external.existingSecret is required when postgres.enabled is false" .Values.postgres.external.existingSecret }}, key: {{ .Values.postgres.external.key }} } }
+            {{- end }}
+            {{- include "trigram.s3Env" . | nindent 12 }}
+            {{- with .Values.publicOrigin }}
+            - { name: PUBLIC_ORIGIN, value: {{ . | quote }} }
+            {{- end }}
+            {{- with .Values.mediaBase }}
+            - { name: MEDIA_BASE, value: {{ . | quote }} }
+            {{- end }}
+            {{- with .Values.app.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, failureThreshold: 3 }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 10, failureThreshold: 3 }
+          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 3, failureThreshold: 40 }
+          resources: {{- toYaml .Values.app.resources | nindent 12 }}
+          securityContext: {{- include "trigram.containerSecurity" . | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "trigram.name" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "trigram.selector" (dict "root" . "component" "app") | nindent 4 }}
+  ports: [{ name: http, port: 8080, targetPort: http }]

@@ -1,0 +1,14 @@
+Trigram {{ .Chart.AppVersion }} is installing as "{{ .Release.Name }}".
+
+Check it:      kubectl -n {{ .Release.Namespace }} get pods
+               kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "trigram.name" . }} 8080:8080   then open http://localhost:8080
+{{- if .Values.garage.enabled }}
+Garage setup:  the "{{ include "trigram.name" . }}-garage-bootstrap" job runs after install; kubectl -n {{ .Release.Namespace }} logs job/{{ include "trigram.name" . }}-garage-bootstrap
+{{- end }}
+{{- if .Values.cloudflared.enabled }}
+Tunnel routes (set in the Cloudflare dashboard, Zero Trust > Networks > Tunnels > Public hostname):
+  <your hostname>        -> http://{{ include "trigram.name" . }}:8080
+  <your media hostname>  -> http://{{ include "trigram.garageHost" . }}:3902   (the media site is served by bucket name, so name the hostname after the bucket, e.g. media.<domain>)
+{{- else }}
+No tunnel is configured (cloudflared.enabled=false). Reach the app with port-forward, or set ingress.enabled.
+{{- end }}

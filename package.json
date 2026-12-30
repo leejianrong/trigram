@@ -21,7 +21,7 @@
     "check": "npm run lint && npm run typecheck && npm run test:unit",
     "deploy": "npm run build && wrangler deploy",
     "deploy:dry": "npm run build && wrangler deploy --dry-run",
-    "build:server": "esbuild server/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist-server/main.js",
+    "build:server": "esbuild server/main.ts server/garage-bootstrap.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outdir=dist-server",
     "start:server": "npm run build:server && node dist-server/main.js",
     "test:integration": "vitest run -c vitest.integration.config.ts"
   },

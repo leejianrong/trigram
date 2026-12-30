@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, describe, expect, it } from "vitest";
 import { handleRequest } from "../../worker/app";
 import { readConfig } from "../../server/config";
+import { bootstrapGarage } from "../../server/garageBootstrap";
 import { createHttpServer } from "../../server/http";
 import { migrate } from "../../server/migrate";
 import { pgDb, toPgSql } from "../../server/pg";
@@ -171,5 +172,64 @@ describe("safeFetch", () => {
   it("refuses a name that resolves to a private address, before any connection", async () => {
     const { safeFetch } = await import("../../server/safeFetch");
     await expect(safeFetch("https://localhost/a.glb")).rejects.toThrow("blocked address");
+  });
+});
+
+describe("garage bootstrap", () => {
+  const cfg = { adminUrl: "http://g:3903", adminToken: "t", accessKeyId: "GK" + "a".repeat(24), secretAccessKey: "b".repeat(64), zone: "home", capacityBytes: 1e9, buckets: ["uploads"], publicBuckets: ["media"] };
+  /** A small stateful stand-in for Garage's admin API v1, answering the way the real one does (checked against v1.0.1). */
+  const fakeGarage = () => {
+    const st = { layoutVersion: 0, roles: [] as { id: string }[], staged: false, keys: new Set<string>(), buckets: new Map<string, { id: string; websiteAccess: boolean; allowed: Set<string> }>(), calls: [] as string[], up: 0 };
+    const doFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const u = new URL(String(input));
+      const m = `${init?.method ?? "GET"} ${u.pathname}`;
+      st.calls.push(m);
+      const body = init?.body ? JSON.parse(String(init.body)) : null;
+      const res = (s: number, j: unknown) => new Response(JSON.stringify(j), { status: s });
+      if (new Headers(init?.headers).get("authorization") !== "Bearer t") return res(403, {});
+      if (m === "GET /v1/status") return st.up++ < 2 ? res(503, {}) : res(200, { node: "n1" });
+      if (m === "GET /v1/layout") return res(200, { version: st.layoutVersion, roles: st.roles });
+      if (m === "POST /v1/layout") return (st.staged = true, res(200, {}));
+      if (m === "POST /v1/layout/apply") return body.version === st.layoutVersion + 1 && st.staged ? (st.layoutVersion++, st.roles.push({ id: "n1" }), res(200, {})) : res(400, {});
+      if (m === "GET /v1/key") return st.keys.has(u.searchParams.get("id")!) ? res(200, {}) : res(400, { message: "Access key not found" });
+      if (m === "POST /v1/key/import") return (st.keys.add(body.accessKeyId), res(200, {}));
+      if (m === "GET /v1/bucket") { const b = st.buckets.get(u.searchParams.get("globalAlias")!); return b ? res(200, b) : res(404, { code: "NoSuchBucket" }); }
+      if (m === "POST /v1/bucket") { const b = { id: "id-" + body.globalAlias, websiteAccess: false, allowed: new Set<string>() }; st.buckets.set(body.globalAlias, b); return res(200, b); }
+      if (m === "POST /v1/bucket/allow") { [...st.buckets.values()].find((b) => b.id === body.bucketId)!.allowed.add(body.accessKeyId); return res(200, {}); }
+      if (m === "PUT /v1/bucket") { [...st.buckets.values()].find((b) => b.id === u.searchParams.get("id"))!.websiteAccess = body.websiteAccess.enabled; return res(200, {}); }
+      return res(404, {});
+    }) as typeof fetch;
+    return { st, doFetch };
+  };
+  const nap = async () => {};
+
+  it("waits for Garage, then sets up layout, key and buckets", async () => {
+    const { st, doFetch } = fakeGarage();
+    await bootstrapGarage(cfg, doFetch, nap, () => {});
+    expect(st.layoutVersion).toBe(1);
+    expect(st.keys.has(cfg.accessKeyId)).toBe(true);
+    expect([...st.buckets.keys()]).toEqual(["uploads", "media"]);
+    expect(st.buckets.get("uploads")).toMatchObject({ websiteAccess: false });
+    expect(st.buckets.get("media")).toMatchObject({ websiteAccess: true });
+    expect([...st.buckets.values()].every((b) => b.allowed.has(cfg.accessKeyId))).toBe(true);
+  });
+  it("is safe to run again: nothing is staged, imported or created twice", async () => {
+    const { st, doFetch } = fakeGarage();
+    await bootstrapGarage(cfg, doFetch, nap, () => {});
+    st.calls.length = 0;
+    await bootstrapGarage(cfg, doFetch, nap, () => {});
+    expect(st.calls.filter((c) => /^(POST \/v1\/(layout|key|bucket)$|POST \/v1\/layout\/apply|PUT)/.test(c))).toEqual([]);
+    expect(st.layoutVersion).toBe(1);
+  });
+  it("fails clearly on a wrong admin token and when Garage never comes up", async () => {
+    const { doFetch } = fakeGarage();
+    await expect(bootstrapGarage({ ...cfg, adminToken: "wrong" }, doFetch, nap, () => {})).rejects.toThrow("did not become ready");
+  });
+  it("checks the key formats before talking to Garage", async () => {
+    const { readBootstrapConfig } = await import("../../server/garageBootstrap");
+    const env = { GARAGE_ADMIN_URL: "http://g", GARAGE_ADMIN_TOKEN: "t", S3_ACCESS_KEY_ID: cfg.accessKeyId, S3_SECRET_ACCESS_KEY: cfg.secretAccessKey };
+    expect(readBootstrapConfig(env)).toMatchObject({ zone: "home", buckets: ["uploads"], publicBuckets: ["media"] });
+    expect(() => readBootstrapConfig({ ...env, S3_ACCESS_KEY_ID: "nope" })).toThrow("GK");
+    expect(() => readBootstrapConfig({})).toThrow("GARAGE_ADMIN_URL");
   });
 });
