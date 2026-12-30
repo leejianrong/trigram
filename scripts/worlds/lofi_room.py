@@ -4,6 +4,18 @@ import math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from kit import *
+import kit, colorsys
+
+def _dim(h, v):
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    hh, ss, vv = colorsys.rgb_to_hsv(r, g, b)
+    r, g, b = colorsys.hsv_to_rgb(hh, ss, vv * v)
+    return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
+
+_mat = kit.mat
+def mat(name, color, glow=None):
+    """Cosy night lighting: surfaces dimmed hard so only the lamp, screen and windows glow."""
+    return _mat(name, _dim(color, 0.3) if not glow else color, _dim(glow, 0.8) if glow else None)
 
 reset()
 rng = random.Random(11)
@@ -65,14 +77,16 @@ box(PILLOW, (2.75, 1.9, 0.72), (0.5, 0.7, 0.14)); box(PILLOW, (2.75, 1.2, 0.72),
 box(WOOD, (3.08, 1.55, 0.7), (0.12, 1.7, 1.0))
 for (lx, ly) in [(0.55, 0.78), (0.55, 2.32), (2.95, 0.78), (2.95, 2.32)]:
     box(WOOD, (lx, ly, 0.03), (0.1, 0.1, 0.06))
-# cat curled on the blanket
-ball(CAT, (1.1, 1.55, 0.92), 0.26, 1, squash=0.7)
-ball(CAT, (1.4, 1.75, 0.96), 0.15, 1)
+# cat curled on the blanket: every part overlaps its neighbour so it reads as one animal
+ball(CAT, (1.1, 1.55, 0.9), 0.27, 2, squash=0.7)
+ball(CAT, (1.38, 1.7, 0.93), 0.17, 2)
 for sx in (-1, 1):
-    cyl(CAT, (1.4 + sx * 0.08, 1.75, 1.14), 0.05, 0.1, 4, r2=0.01)
-ball(CAT2, (1.55, 1.78, 0.93), 0.06, 0)
-for k in range(4):
-    ball(CAT, (0.9 - 0.12 * k, 1.35 - 0.1 * k, 0.8 + 0.02 * k), 0.07, 0)
+    cyl(CAT, (1.38 + sx * 0.09 - 0.03 * 0, 1.7 - sx * 0.03, 1.1), 0.06, 0.12, 4, r2=0.01)
+ball(CAT2, (1.38 + 0.152, 1.7 + 0.076, 0.92), 0.045, 0)
+tail = [(0.88, 1.45, 0.82), (0.8, 1.62, 0.8), (0.9, 1.84, 0.79), (1.12, 1.94, 0.79), (1.3, 1.9, 0.79)]
+for p0, p1, r0, r1 in zip(tail, tail[1:], (0.08, 0.075, 0.065, 0.055), (0.075, 0.065, 0.055, 0.04)):
+    between(CAT, p0, p1, r0, r1, 6)
+    ball(CAT, p1, r1, 1)
 # --- desk, monitor, lamp, chair
 box(WOOD2, (-2.45, -0.25, 0.75), (1.1, 2.6, 0.08))
 for (dx, dy) in [(-2.9, -1.4), (-2.9, 0.9), (-2.0, -1.4), (-2.0, 0.9)]:
