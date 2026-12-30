@@ -13,6 +13,7 @@ node scripts/worlds/poster.mjs worlds/island.glb worlds/island.poster.webp --wor
 - Budget: worlds ≤150k triangles, assets ≤15k (`tests/unit/worlds.test.ts` checks every `worlds/*.glb` against the validator and `perf-budgets.json`).
 - Fly mode has no collision: build real interiors for rooms, prefer open sky for the rest.
 - Licence for our own creations: CC0-1.0, author "Trigram".
+- To publish a world: `node --experimental-strip-types scripts/worlds/add-to-seed.ts <id> "<Title>"`, then upload `seed/out/<id>.glb`, `<id>.poster.webp` and `seed/manifest.json` to `trigram-seed` (needs Jian's OK for R2 writes).
 
 | World | Triangles | glb |
 |---|---|---|

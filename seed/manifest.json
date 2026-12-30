@@ -1,5 +1,18 @@
 [
   {
+    "id": "island",
+    "kind": "world",
+    "title": "Floating island village",
+    "format": "glb-scene",
+    "file": "island.glb",
+    "bytes": 172264,
+    "triangles": 6840,
+    "poster": "island.poster.webp",
+    "license": "CC0-1.0",
+    "author": "Trigram",
+    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/island.glb"
+  },
+  {
     "id": "mountain",
     "kind": "world",
     "title": "Mountain",
