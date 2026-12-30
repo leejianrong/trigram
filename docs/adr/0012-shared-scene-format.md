@@ -48,7 +48,7 @@ Both are JSON, UTF-8, at most 256 KB, and `v` is the format version (`1`). Anyth
 | Field | Rule |
 |---|---|
 | `sky` | `{ top, bottom }` colours, plus optional `fog` 0..1 (maps onto the viewer's existing background and fog) |
-| `music` | `{ mood }`, a name from the fixed list the generative music module offers (TRI-58), plus `volume` 0..1. Never audio, never a URL |
+| `music` | `{ mood }`, one of `lofi`, `piano`, `marimba` (`src/audio/declare.ts`), plus `volume` 0..1 and an optional integer `seed` 0..65535 (default 0). Never audio, never a URL |
 | `bounds` | the playable box, each 1..500 m. Instances must sit inside it by `pos` |
 | `instances` | at most 500. `id` is `[a-z0-9]{1,12}`, unique in the scene; `name` (optional, `[a-z0-9-]` 1..32) becomes the node name. `asset` + `version` are mandatory and exact: no "latest" |
 | `pos` | each -500..500; `rotY` -360..360; `scale` 0.1..10 uniform (a studio wanting non-uniform scale needs a new ADR) |
@@ -104,4 +104,6 @@ Remix (TRI-63) copies a scene into a new draft owned by the remixer. Scene-level
 - Non-uniform scale: left out to keep the numbers small; the studio may want it for floors and walls (assets can be scaled by a flat box asset meanwhile).
 - Whether `sky` and `music` should be assets too (shareable skies). Not now.
 - The 64 kept-node figure and the 500 instance cap are first guesses (A19 in QUESTIONS.md).
-- Whether `music.mood` needs seeds so two worlds with the same mood differ (TRI-58 decides).
+
+## Addendum 2026-12-31: music seed (TRI-58)
+`music.mood` takes an optional integer `seed` (0..65535, clamped, default 0), so two worlds with the same mood get different tunes; the same seed always gives the same loop. In a glb it is `extras.music` = `<mood> [volume] [seed]` on any node (kit.py `music()` puts it on a marker), parsed by `parseMusic` in `src/audio/declare.ts`. The scene compile step writes that string from `music: { mood, volume, seed }`.

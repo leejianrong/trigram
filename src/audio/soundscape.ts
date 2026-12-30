@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { parseAmbient, parseNear, type Ambient, type Near, type SampleName } from "./declare";
+import { parseAmbient, parseMusic, parseNear, type Ambient, type Music, type Near, type SampleName } from "./declare";
 import { distanceGain, nearInside, pickVoices } from "./mix";
 import type { SoundName } from "../feed/tap";
 
 export interface Loop { setGain(g: number): void; stop(): void }
 /** What the soundscape needs from the player (src/feed/sound.ts). */
-export interface Player { readonly enabled: boolean; loop(name: SampleName): Loop | null; play(name: SoundName): void }
+export interface Player { readonly enabled: boolean; loop(name: SampleName): Loop | null; play(name: SoundName): void; setMusic(music: Music | null): void }
 
 interface Source { at: THREE.Vector3; ambient: Ambient | null; near: Near | null; inside: boolean; voice: Loop | null }
 const box = new THREE.Box3();
@@ -19,17 +19,21 @@ export class Soundscape {
   attach(root: THREE.Object3D): void {
     this.clear();
     root.updateWorldMatrix(true, true);
+    let music: Music | null = null;
     root.traverse((node) => {
+      music ??= parseMusic(node.userData?.music);
       const ambient = parseAmbient(node.userData?.ambient), near = parseNear(node.userData?.near);
       if (!ambient && !near) return;
       // the box centre, not the node origin: the optimizer moves origins
       this.sources.push({ at: box.setFromObject(node).getCenter(new THREE.Vector3()), ambient, near, inside: false, voice: null });
     });
+    this.player.setMusic(music);
   }
 
   clear(): void {
     this.silence();
     this.sources = [];
+    this.player.setMusic(null);
   }
 
   get count(): number {

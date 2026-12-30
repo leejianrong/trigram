@@ -1,5 +1,6 @@
 import type { SoundName } from "./tap";
-import type { SampleName } from "../audio/declare";
+import type { Music, SampleName } from "../audio/declare";
+import { musicLoop } from "../audio/music";
 import { sampleBuffer } from "../audio/samples";
 import { clampVolume } from "../audio/mix";
 import type { Loop } from "../audio/soundscape";
@@ -25,6 +26,9 @@ export class SoundPlayer {
   private buses: Record<Layer, GainNode> | null = null;
   private volumes: Record<Layer, number> = { music: 1, effects: 1 };
   private held: Loop | null = null;
+  private wanted: Music | null = null;
+  private playing: AudioBufferSourceNode | null = null;
+  private musicToken = 0;
 
   constructor(private readonly store: Pick<Storage, "getItem" | "setItem"> | null = safeStorage()) {
     this.on = store?.getItem(KEY) === "1";
@@ -47,9 +51,34 @@ export class SoundPlayer {
     this.store?.setItem(KEY, on ? "1" : "0");
     if (on) void this.context()?.resume();
     else this.release();
+    void this.syncMusic();
   }
 
-  /** Volume of a layer, 0..1. Music is for the soundtrack (TRI-58); effects cover taps, holds and ambience. */
+  /** The music the current world declares (null for none). It plays only while sound is on, and is not even rendered before that. */
+  setMusic(music: Music | null): void {
+    this.wanted = music;
+    void this.syncMusic();
+  }
+
+  private async syncMusic(): Promise<void> {
+    const token = ++this.musicToken;
+    this.playing?.stop();
+    this.playing = null;
+    const want = this.on ? this.wanted : null, ctx = want ? this.context() : null;
+    if (!want || !ctx || !this.buses) return;
+    const data = await musicLoop(want.mood, want.seed);
+    if (token !== this.musicToken) return;
+    const buffer = ctx.createBuffer(1, data.length, 22050), amp = ctx.createGain();
+    buffer.copyToChannel(data, 0);
+    amp.gain.value = want.volume;
+    this.playing = ctx.createBufferSource();
+    this.playing.buffer = buffer;
+    this.playing.loop = true;
+    this.playing.connect(amp).connect(this.buses.music);
+    this.playing.start();
+  }
+
+  /** Volume of a layer, 0..1. Music is the generated soundtrack; effects cover taps, holds and ambience. */
   setVolume(layer: Layer, v: number): void {
     this.volumes[layer] = clampVolume(v);
     if (this.buses) this.buses[layer].gain.value = this.volumes[layer];
