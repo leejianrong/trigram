@@ -1,6 +1,6 @@
 # ADR-0003: Host on Cloudflare (R2, Workers, D1, Queues)
 
-- Status: Accepted
+- Status: Superseded by ADR-0011
 - Date: 2026-12-27
 - Deciders: Jian (F5)
 
