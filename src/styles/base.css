@@ -1,4 +1,5 @@
 /* Reset and shared components: button, avatar, skeleton, icon. Colours via tokens only. */
+@font-face { font-family: "Russo One"; src: url(/fonts/RussoOne-Regular.ttf) format("truetype"); font-weight: 400; font-display: swap; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: var(--text-md); overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }

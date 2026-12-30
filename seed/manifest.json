@@ -1,5 +1,18 @@
 [
   {
+    "id": "trigram-pyramid",
+    "kind": "asset",
+    "title": "Trigram pyramid",
+    "format": "glb",
+    "file": "trigram-pyramid.glb",
+    "bytes": 7212,
+    "triangles": 16,
+    "poster": "trigram-pyramid.poster.webp",
+    "license": "CC0-1.0",
+    "author": "Trigram",
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/trigram-pyramid.glb"
+  },
+  {
     "id": "winter-cabin",
     "kind": "world",
     "title": "Winter cabin clearing",

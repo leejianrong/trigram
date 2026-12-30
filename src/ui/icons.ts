@@ -1,3 +1,4 @@
+import { LOGO_FACES } from "./logoFaces";
 /** Inline SVG icons (24 px grid, stroke style). Our own drawings; nothing copied from another app. */
 const PATHS = {
   asset: '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
@@ -23,7 +24,13 @@ export function icon(name: IconName, opts: { filled?: boolean; label?: string } 
   return `<svg class="icon${opts.filled ? " filled" : ""}" viewBox="0 0 24 24" ${a11y}>${PATHS[name]}</svg>`;
 }
 
-/** The Trigram mark: three bars narrowing into a triangle (the three lines of a trigram). Filled with the prism gradient. */
+/** The Trigram mark: a pyramid of four small pyramids around a solid core. Colours come from the --logo-* tokens; shading is baked into the geometry. */
 export function logoMark(size = 28): string {
-  return `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 28 28" role="img" aria-label="Trigram"><defs><linearGradient id="prism" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--prism-1)"/><stop offset=".45" style="stop-color:var(--prism-2)"/><stop offset="1" style="stop-color:var(--prism-3)"/></linearGradient></defs><rect x="3" y="5" width="22" height="4.5" rx="2.25" fill="url(#prism)"/><rect x="7" y="12" width="14" height="4.5" rx="2.25" fill="url(#prism)"/><rect x="11" y="19" width="6" height="4.5" rx="2.25" fill="url(#prism)"/></svg>`;
+  const fill = (c: number | "core", k: number) => {
+    const base = c === "core" ? "var(--logo-core)" : `var(--logo-${c + 1})`;
+    if (c === "core" || k === 1) return base;
+    return k < 1 ? `color-mix(in srgb, ${base} ${Math.round(k * 100)}%, black)` : `color-mix(in srgb, ${base} ${Math.round(100 / k)}%, white)`;
+  };
+  const polys = LOGO_FACES.map((f) => `<polygon points="${f.p}" style="fill:${fill(f.c, f.k)}"/>`).join("");
+  return `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="Trigram">${polys}</svg>`;
 }
