@@ -22,7 +22,7 @@ export async function optimizeGlb(original: Uint8Array): Promise<Optimized> {
   const doc = await nio.readBinary(original);
   await doc.transform(
     dedup(),
-    prune(),
+    prune({ keepExtras: true }), // empty marker nodes (emitters) carry their meaning in extras
     textureCompress({ encoder: sharp, targetFormat: "webp", resize: [TEXTURE_MAX, TEXTURE_MAX], quality: 80 }),
     meshopt({ encoder: MeshoptEncoder, level: "medium" }),
   );
