@@ -11,6 +11,8 @@ const PATHS = {
   share: '<path d="M21 4 3 11l7 2.5L13 21l8-17ZM10 13.5 21 4"/>',
   save: '<path d="M6 3.5h12V21l-6-4.5L6 21V3.5Z"/>',
   more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 } as const;
 

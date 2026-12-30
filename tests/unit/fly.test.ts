@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FlyState, flySpeed, MAX_PITCH } from "../../src/feed/fly";
+import { FlyState, flySpeed, MAX_PITCH, enterZoom} from "../../src/feed/fly";
 import { cameraDirection } from "../../src/feed/orbit";
 
 const none = { forward: 0, right: 0, up: 0 };
@@ -61,5 +61,18 @@ describe("fly camera", () => {
       expect(v[1]).toBeCloseTo(-dir[1]);
       expect(v[2]).toBeCloseTo(-dir[2]);
     }
+  });
+});
+
+describe("enterZoom", () => {
+  it("pulls a far-out camera in so the flyer starts near the world", () => {
+    expect(enterZoom(3)).toBe(0.7);
+    expect(enterZoom(1)).toBe(0.7);
+  });
+  it("keeps a close-up from starting inside the scene", () => {
+    expect(enterZoom(0.2)).toBe(0.3);
+  });
+  it("leaves a sensible zoom alone", () => {
+    expect(enterZoom(0.5)).toBe(0.5);
   });
 });

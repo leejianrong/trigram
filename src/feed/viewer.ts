@@ -7,7 +7,7 @@ import { ViewGizmo } from "./gizmo";
 import { upAxisQuaternion, type FeedItem } from "./manifest";
 import { FrameStats, type FrameSummary } from "../debug/frameStats";
 import { percentileBox } from "./bounds";
-import { FlyState, flySpeed } from "./fly";
+import { FlyState, enterZoom, flySpeed } from "./fly";
 import { FlyControls } from "./flyControls";
 import { cameraDirection, OrbitState } from "./orbit";
 
@@ -125,7 +125,8 @@ export class SharedViewer {
       return;
     }
     const { azimuth, elevation } = this.orbit;
-    this.fly = FlyState.fromOrbit(this.camera.position.toArray(), azimuth, elevation);
+    this.orbit.zoom = enterZoom(this.orbit.zoom);
+    this.fly = FlyState.fromOrbit(this.placeOrbitCamera(), azimuth, elevation);
   }
 
   /**
@@ -243,13 +244,19 @@ export class SharedViewer {
     }
     this.orbit.update(dt);
     this.gizmo.update();
+    this.placeOrbitCamera();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Put the camera on its orbit (distance from the framed radius and zoom) looking at the target; returns its position. */
+  private placeOrbitCamera(): [number, number, number] {
     const vf = THREE.MathUtils.degToRad(this.camera.fov);
     const hf = 2 * Math.atan(Math.tan(vf / 2) * this.camera.aspect);
     const dist = (this.radius / Math.sin(Math.min(vf, hf) / 2)) * 1.1 * this.orbit.zoom;
     const [dx, dy, dz] = cameraDirection(this.orbit.azimuth, this.orbit.elevation);
     this.camera.position.set(this.target.x + dist * dx, this.target.y + dist * dy, this.target.z + dist * dz);
     this.camera.lookAt(this.target);
-    this.renderer.render(this.scene, this.camera);
+    return this.camera.position.toArray();
   }
 
   // One finger: horizontal drag orbits (vertical pans stay with the browser so the feed scrolls, touch-action: pan-y).
