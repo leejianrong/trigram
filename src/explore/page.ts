@@ -43,6 +43,12 @@ export function mountExplore(host: HTMLElement, items: FeedItem[], open: (id: st
   };
 
   input.addEventListener("input", render);
+  window.addEventListener("trigram:search", (e) => {
+    input.value = (e as CustomEvent<string>).detail;
+    filter = "all";
+    chips.forEach((o) => o.setAttribute("aria-pressed", String(o.dataset.filter === "all")));
+    render();
+  });
   chips.forEach((c) =>
     c.addEventListener("click", () => {
       filter = c.dataset.filter as Filter;

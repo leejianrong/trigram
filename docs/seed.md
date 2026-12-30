@@ -8,6 +8,10 @@
 
 **Sizes:** assets 0.4 to 20 MB, scenes 3.5 to 5.4 MB, object splats 1.6 to 10.4 MB (113k to 1M splats), `street` 4.0 MB (1M splats, decimated from 2.67M, see below).
 
+## Captions and tags (TRI-54)
+
+Every manifest entry has `description` (one or two sentences) and `tags` (lowercase, at most 10). `node scripts/seed/describe.mjs` writes both: worlds are hand-written in the script, assets get a line and tags from a keyword rule on the id plus `asset`/`world`, the licence family and `polyhaven`. Run it after `build.mjs`, which rewrites the entries it rebuilds. Not uploaded yet: `manifest.json` in R2 (`trigram-seed`) must be replaced by `seed/manifest.json` (`scripts/seed/upload.sh`) before the live feed shows captions; until then the feed shows none and Explore finds posts by title as before.
+
 ## Known gaps (matter for V1/V2 results)
 
 - Optimized with WebP textures and meshopt. The plan says KTX2; that needs the `toktx` binary and is left to TRI-11. WebP decodes to full RGBA on the GPU, so memory use here is higher than KTX2 would be. Treat V1 GPU numbers as pessimistic.

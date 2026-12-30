@@ -35,6 +35,7 @@ Round 1 of 3 max. Competitor research dated 2026-12-27 (see bottom).
 | A15 | Success metrics | Feed: first poster under 1.0 s, live 3D interactive under 3 s on a mid-range phone over 4G for a 10 MB asset; 30 fps median on a 2022 mid-range Android in world mode; upload-to-published under 2 min for a 25 MB file; 20 seed creators and 200 posts before any public launch | low |
 | A16 | Versioning | Media rows carry `format_version`; API versioned `/v1`. Post re-upload creates a new Media revision, old URLs keep working | low |
 | A17 | Cold start | Seed with CC0/CC-BY content (with attribution and license kept), plus invited creators. No scraping Sketchfab | med |
+| A18 | Tags and captions | A post has a free-text caption (the `description`, max 2000 chars) and up to 10 tags, kept as a separate list, not parsed out of the caption. Tags are lowercase letters, digits and hyphens. Tapping one opens Explore with `#tag` in the search box. Tags are stored as JSON text in a `posts.tags` column on both databases, so there is no tag index; a tag page or trending tags (TRI-later) would need a join table | low |
 
 ## Deferred
 

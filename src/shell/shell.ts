@@ -66,6 +66,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     toastTimer = window.setTimeout(() => (toast.hidden = true), 2200);
   };
   window.addEventListener("trigram:toast", (e) => showToast((e as CustomEvent<string>).detail));
+  window.addEventListener("trigram:search", () => go("explore")); // a tapped #tag: Explore listens for the same event and fills in the query
   document.addEventListener("click", (e) => {
     const what = (e.target as Element).closest<HTMLElement>("[data-soon]")?.dataset.soon;
     if (what) showToast(`${what} needs an account, coming soon`);
