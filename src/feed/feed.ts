@@ -68,13 +68,21 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     el.dataset.id = data.id;
     el.dataset.kind = data.kind;
     el.dataset.state = "poster";
-    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
+    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="caption"></p><p class="tags"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
     const img = el.querySelector("img") as HTMLImageElement;
     img.alt = data.title;
     img.loading = "lazy";
     img.addEventListener("load", () => { firstPoster ??= performance.now(); startEngine(); }, { once: true });
     img.src = data.posterUrl;
     (el.querySelector(".title") as HTMLElement).textContent = data.title;
+    (el.querySelector(".caption") as HTMLElement).textContent = data.description;
+    (el.querySelector(".tags") as HTMLElement).append(...data.tags.map((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = `#${t}`;
+      b.addEventListener("click", () => window.dispatchEvent(new CustomEvent("trigram:search", { detail: `#${t}` })));
+      return b;
+    }));
     (el.querySelector(".author") as HTMLElement).textContent = data.author;
     (el.querySelector(".avatar") as HTMLElement).innerHTML = `<img src="/avatar.svg" alt="" />`;
     const lic = el.querySelector(".license") as HTMLElement;

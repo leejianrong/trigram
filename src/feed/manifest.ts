@@ -1,3 +1,5 @@
+import { parseTags } from "./tags";
+
 export type UpAxis = "+y" | "-y" | "+z";
 
 /** Rotation (x, y, z, w) that turns a splat captured with this up axis into three.js's +Y-up world. */
@@ -12,6 +14,10 @@ export interface FeedItem {
   id: string;
   kind: "asset" | "world";
   title: string;
+  /** The caption shown under the title. Empty when the post has none. */
+  description: string;
+  /** Normalised hashtags, at most 10. */
+  tags: string[];
   format: "glb" | "glb-scene" | "spz";
   url: string;
   posterUrl: string;
@@ -31,6 +37,8 @@ interface RawEntry {
   id: string;
   kind: "asset" | "world";
   title: string;
+  description?: string;
+  tags?: string[];
   format: FeedItem["format"];
   file: string;
   poster: string;
@@ -50,6 +58,8 @@ export function parseManifest(raw: unknown, base: string): FeedItem[] {
       id: e.id,
       kind: e.kind,
       title: e.title,
+      description: e.description ?? "",
+      tags: parseTags(e.tags ?? []),
       format: e.format,
       url: `${base}/${e.file}`,
       posterUrl: `${base}/${e.poster}`,

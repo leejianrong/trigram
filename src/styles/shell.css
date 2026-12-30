@@ -23,6 +23,11 @@ body.has-page .tabs { display: none; }
 .meta .author { font-size: var(--text-sm); }
 .meta .follow { min-height: 28px; padding: 0 var(--space-3); background: none; color: var(--stage-ink); box-shadow: inset 0 0 0 1px var(--stage-muted); }
 .meta .title { margin: var(--space-1) 0 0; font-weight: 600; }
+.meta .caption { margin: var(--space-1) 0 0; font-size: var(--text-sm); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta .caption:empty, .meta .tags:empty { display: none; }
+.meta .tags { margin: var(--space-1) 0 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); pointer-events: auto; }
+.meta .tags button { min-height: 32px; padding: 0; border: 0; background: none; color: var(--stage-ink); font: inherit; font-size: var(--text-sm); font-weight: 600; opacity: 0.85; }
+.meta .tags button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .meta .license { margin: 0; font-size: var(--text-xs); color: var(--stage-muted); }
 .meta .license a { color: inherit; text-decoration: underline; text-underline-offset: 2px; pointer-events: auto; }
 .actions { position: absolute; z-index: var(--z-controls); right: var(--space-2); bottom: calc(var(--bar-h) + var(--space-4)); display: flex; flex-direction: column; gap: var(--space-2); }
