@@ -1,0 +1,130 @@
+"""Shared helpers for scripted Blender worlds. Run through Blender: blender -b --python <world>.py -- <out dir>
+Z is up in Blender; the glTF exporter converts to Y up. Everything is flat-shaded, flat-coloured (no textures)."""
+import math, os, random, sys
+import bpy, bmesh
+from mathutils import Vector, Euler
+
+_mats = {}
+
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    _mats.clear()
+
+
+def tuned(h):
+    """The viewer's bright environment light plus ACES tone mapping wash flat colours out; author them darker and richer."""
+    import colorsys
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    hh, ss, vv = colorsys.rgb_to_hsv(r, g, b)
+    r, g, b = colorsys.hsv_to_rgb(hh, min(1.0, ss * 1.2), vv * 0.7)
+    return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
+
+
+def hexrgb(h):
+    h = h.lstrip("#")
+    lin = lambda c: ((c / 255 + 0.055) / 1.055) ** 2.4 if c / 255 > 0.04045 else c / 255 / 12.92
+    return tuple(lin(int(h[i:i + 2], 16)) for i in (0, 2, 4)) + (1.0,)
+
+
+def mat(name, color, glow=None):
+    if name in _mats:
+        return _mats[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = hexrgb(tuned(color))
+    b.inputs["Roughness"].default_value = 1.0
+    b.inputs["Metallic"].default_value = 0.0
+    if glow:
+        b.inputs["Emission Color"].default_value = hexrgb(glow)
+        b.inputs["Emission Strength"].default_value = 1.0
+    m.diffuse_color = hexrgb(color)
+    _mats[name] = m
+    return m
+
+
+def _finish(o, m, rot=None, jitter=0.0, rng=None):
+    if rot is not None:
+        o.rotation_euler = Euler(rot)
+    bpy.context.view_layer.update()
+    if jitter and rng:
+        for v in o.data.vertices:
+            v.co += Vector((rng.uniform(-jitter, jitter), rng.uniform(-jitter, jitter), rng.uniform(-jitter, jitter)))
+    o.data.materials.clear()
+    o.data.materials.append(m)
+    return o
+
+
+def box(m, loc, size, rot=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.scale = size
+    return _finish(o, m, rot)
+
+
+def cyl(m, loc, r, h, n=8, r2=None, rot=None, jitter=0.0, rng=None):
+    """Cylinder, or a cone/frustum when r2 is given (r2 = top radius)."""
+    bpy.ops.mesh.primitive_cone_add(vertices=n, radius1=r, radius2=r if r2 is None else r2, depth=h, location=loc)
+    return _finish(bpy.context.object, m, rot, jitter, rng)
+
+
+def ball(m, loc, r, sub=1, squash=1.0, jitter=0.0, rng=None):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=r, location=loc)
+    o = bpy.context.object
+    o.scale = (1, 1, squash)
+    return _finish(o, m, None, jitter, rng)
+
+
+def prism(m, loc, w, d, h, rot_z=0.0):
+    """Gable roof: triangle cross-section along y. w = base width (x), d = depth (y), h = ridge height."""
+    bm = bmesh.new()
+    v = [bm.verts.new(p) for p in [(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (0, -d / 2, h), (-w / 2, d / 2, 0), (w / 2, d / 2, 0), (0, d / 2, h)]]
+    for f in [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (0, 3, 5, 2)]:
+        bm.faces.new([v[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("prism")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("prism", me)
+    bpy.context.collection.objects.link(o)
+    o.location = loc
+    o.rotation_euler = (0, 0, rot_z)
+    bpy.context.view_layer.objects.active = o
+    return _finish(o, m)
+
+
+def join_by_material():
+    """Bake transforms, then merge every mesh sharing a material into one object (one draw call each)."""
+    objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    groups = {}
+    for o in objs:
+        groups.setdefault(o.data.materials[0].name, []).append(o)
+    for name, lst in groups.items():
+        with bpy.context.temp_override(active_object=lst[0], selected_editable_objects=lst, selected_objects=lst):
+            bpy.ops.object.join()
+        j = lst[0]
+        j.name = name
+        j.data.shade_flat()
+        j.data.name = name
+
+
+def triangles():
+    dg = bpy.context.evaluated_depsgraph_get()
+    return sum(sum(len(p.vertices) - 2 for p in o.evaluated_get(dg).data.polygons) for o in bpy.context.scene.objects if o.type == "MESH")
+
+
+def export(path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
+                              export_image_format="NONE", export_cameras=False, export_lights=False)
+    print("TRIANGLES", triangles(), "BYTES", os.path.getsize(path))
+
+
+def out_dir():
+    return sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "worlds"
