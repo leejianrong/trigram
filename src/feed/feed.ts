@@ -46,7 +46,7 @@ async function sharePost(item: FeedItem): Promise<void> {
  * `loadViewer` brings in the 3D engine (three.js + Spark, about 1 MB gzipped). It starts after the first poster has loaded (or 800 ms),
  * so the poster path is just the small app shell, the manifest and one image.
  */
-export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () => Promise<SharedViewer>): { viewerReady: Promise<SharedViewer>; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void; showTab: (tab: Tab) => void; currentTab: () => Tab } {
+export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () => Promise<SharedViewer>): { viewerReady: Promise<SharedViewer>; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void; showTab: (tab: Tab) => void; currentTab: () => Tab; openPost: (id: string) => void } {
   const loads: LoadRecord[] = [];
   let firstPoster: number | null = null;
   let viewer!: SharedViewer;
@@ -216,5 +216,12 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     return entered === active;
   };
   const leaveActive = () => { if (entered) { leave(); history.back(); } };
-  return { viewerReady, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive, reveal, showTab: (t: Tab) => showTab(t), currentTab: () => tab };
+  return { viewerReady, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive, reveal, showTab: (t: Tab) => showTab(t), currentTab: () => tab,
+    /** Show a post in the feed: its tab first, then scroll to it. */
+    openPost: (id: string) => {
+      const s = slots.find((x) => x.data.id === id);
+      if (!s) return;
+      showTab(tabForKind(s.data.kind));
+      s.el.scrollIntoView({ block: "start" });
+    } };
 }

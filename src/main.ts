@@ -3,6 +3,7 @@ import "./styles/base.css";
 import "./styles/feed.css";
 import "./styles/shell.css";
 import "./styles/upload.css";
+import "./styles/explore.css";
 import { mediaBase } from "./config";
 import { mountFeed } from "./feed/feed";
 import { createTour, mountHud } from "./debug/hud";
@@ -30,9 +31,9 @@ function showBootError(err: unknown): void {
 let items: FeedItem[] = [];
 try {
   items = await loadManifest(mediaBase());
-  const { viewerReady, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab } = mountFeed(root, items, () => import("./feed/viewer").then((m) => new m.SharedViewer()));
+  const { viewerReady, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab, openPost } = mountFeed(root, items, () => import("./feed/viewer").then((m) => new m.SharedViewer()));
   const viewer = await viewerReady;
-  mountShell({ viewer, showTab, currentTab });
+  mountShell({ viewer, showTab, currentTab, openPost }, items);
   const tour = createTour(viewer, slots, loads, firstPosterMs, reveal);
   if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour, { enterActive, leaveActive, slots, reveal });
   // Debug/test handle: GPU memory counters, per-item state and camera view, no behaviour.

@@ -1,0 +1,28 @@
+import type { FeedItem } from "../feed/manifest";
+
+export type Filter = "all" | "asset" | "world";
+
+/** What a post can be found by: its title, author, kind and licence. (Tags arrive with the post editor.) */
+const haystack = (i: FeedItem) => `${i.title} ${i.author} ${i.kind} ${i.license}`.toLowerCase();
+
+/** Every word of the query must appear somewhere. Earlier matches rank higher: title start, title word, title, then author and the rest. Ties keep feed order. */
+export function searchItems(items: FeedItem[], query: string, filter: Filter): FeedItem[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const pool = filter === "all" ? items : items.filter((i) => i.kind === filter);
+  if (!words.length) return pool;
+  const scored: [number, number, FeedItem][] = [];
+  pool.forEach((item, index) => {
+    const text = haystack(item);
+    if (!words.every((w) => text.includes(w))) return;
+    const title = item.title.toLowerCase();
+    let score = 0;
+    for (const w of words) {
+      if (title.startsWith(w)) score += 4;
+      else if (title.split(/[^a-z0-9]+/).includes(w)) score += 3;
+      else if (title.includes(w)) score += 2;
+      else if (item.author.toLowerCase().includes(w)) score += 1;
+    }
+    scored.push([score, index, item]);
+  });
+  return scored.sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((s) => s[2]);
+}
