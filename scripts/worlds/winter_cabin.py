@@ -60,6 +60,7 @@ prism(ROOF, (CX, CY, H + 0.1), RW, W + 0.7, RH, math.pi / 2)
 prism(SNOW, (CX, CY, H + 0.3), SW, W + 0.5, RH * SW / RW, math.pi / 2)
 box(STONE, (CX + 1.4, CY + 0.3, H + 1.1), (0.55, 0.55, 1.3)); box(SNOW, (CX + 1.4, CY + 0.3, H + 1.8), (0.65, 0.65, 0.14))
 emitter("smoke", (CX + 1.4, CY + 0.3, H + 3.0), (0.4, 0.4, 2.2), "smoke 3 5 0.45 0.4 0.15", "puff 12")
+hitbox("cabin", (CX, CY, 1.4), (W, D, 2.6), tap="sound thud", ambient="fire 0.6 7")  # the hearth crackles inside; tap to knock
 # door, windows, porch (front = -y)
 fy = CY - D / 2
 box(DOOR, (CX - 0.6, fy - 0.03, 0.2 + 0.85), (0.95, 0.08, 1.7)); box(LOG2, (CX - 0.6, fy - 0.07, 0.2 + 0.85), (1.1, 0.04, 1.85))
@@ -79,6 +80,7 @@ for row in range(3):
         cyl(FIRE, (CX - W / 2 - 0.35, CY + 0.7 + 0.28 * k + 0.14 * row, 0.2 + 0.26 * row), 0.13, 1.1, 7, rot=(0, math.pi / 2, 0))
 box(SNOW, (CX - W / 2 - 0.35, CY + 1.0, 0.85), (1.15, 1.3, 0.08))
 
+hitbox("firewood", (CX - W / 2 - 0.35, CY + 1.0, 0.5), (0.9, 1.3, 0.8), tap="sound thud")
 # --- sled by the door
 box(SLED, (CX - 2.7, fy - 0.6, 0.3), (0.5, 1.2, 0.06), (0.0, 0.0, 0.2))
 box(LOG2, (CX - 2.9, fy - 0.6, 0.18), (0.05, 1.3, 0.05), (0, 0, 0.2)); box(LOG2, (CX - 2.5, fy - 0.6, 0.18), (0.05, 1.3, 0.05), (0, 0, 0.2))
@@ -97,6 +99,7 @@ for k in range(3):
 for s in (-1, 1):
     box(LOG2, (SX + s * 0.62, SY, 1.5), (0.7, 0.04, 0.04), (0, s * -0.5, 0))
 
+hitbox("snowman", (SX, SY, 1.3), (1.3, 0.9, 2.6), tap="sound pop")
 # --- path from the door, lantern post
 for i in range(8):
     t = i / 7
@@ -105,6 +108,7 @@ LX, LY = 1.2, -4.4
 cyl(LOG2, (LX, LY, 0.9), 0.06, 1.8, 5); box(GLOW, (LX, LY, 1.95), (0.26, 0.26, 0.34)); cyl(LOG2, (LX, LY, 2.2), 0.28, 0.12, 4, r2=0.02)
 ball(SNOW, (LX, LY, 2.3), 0.2, 1, squash=0.5)
 
+hitbox("pond", (PX, PY, 0.1), (4.6, 4.6, 0.2), tap="sound chime")  # ice
 # --- snowy pines
 avoid = [(CX, CY, 3.6), (PX, PY, 3.3), (SX, SY, 1.5), (LX, LY, 1.0), (CX - 2.5, fy - 2.4, 2.2), (-0.6, -2.0, 1.4)]
 def pine(x, y, s):
@@ -123,9 +127,11 @@ while n < 22:
         continue
     avoid.append((x, y, 1.3)); pine(x, y, rng.uniform(0.8, 1.35)); n += 1
 
-# --- falling snow
+# --- falling snow, wind over the clearing
+hitbox("clearing-wind", (0, 0, 3), (14, 14, 6), ambient="wind 0.4 22")
 emitter("snow", (0, 0, 3.5), (20, 20, 7), "flake 17 9 0.8 0.08 0.3")
 
+music("piano 0.5 23")
 join_by_material()
 export(os.path.join(out_dir(), "winter-cabin.glb"))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir(), "winter-cabin.blend"), compress=True)

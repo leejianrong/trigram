@@ -64,6 +64,7 @@ def house(x, y, rz, wi, w, d, h, ri, z0=0.0):
             box(GLOW, loc(sx, -d / 2 - 0.01, h * 0.62), (0.32, 0.06, 0.32), (0, 0, rz))
     box(GLOW, loc(w / 2 + 0.01, 0, h * 0.6), (0.06, 0.34, 0.34), (0, 0, rz))
     box(STONE, loc(w * 0.28, d * 0.2, h + h * 0.4), (0.28, 0.28, 0.7), (0, 0, rz))
+    hitbox("house", loc(0, 0, h * 0.8), (max(w, d), max(w, d), h * 1.6), tap="sound thud")  # a knock
 
 house(-3.4, -2.6, 0.5, 0, 1.9, 1.6, 1.4, 0)
 house(1.2, 2.2, -2.6, 1, 1.6, 1.5, 1.3, 1)
@@ -83,7 +84,7 @@ box(WOOD, (wx, wy - 0.7, 0.5), (0.5, 0.06, 1.0))
 box(GLOW, (wx, wy - 0.58, 2.3), (0.3, 0.06, 0.35))
 hub = (wx, wy - 0.95, 3.0)
 cyl(WOOD, hub, 0.2, 0.3, 6, rot=(math.pi / 2, 0, 0))
-with animated("windmill-blades", hub, "spin y 22", "sound whoosh; spin"):
+with animated("windmill-blades", hub, "spin y 22", "sound whoosh; spin", ambient="creak 0.3 7"):
     for k in range(4):
         a = k * math.pi / 2 + 0.3
         bx, bz = hub[0] + math.sin(a) * 1.25, hub[2] + math.cos(a) * 1.25
@@ -98,7 +99,11 @@ for k in range(5):
     box(WATER, (6.15 + 0.05 * k, -1.4, -0.45 - 0.9 * k), (0.62 - 0.05 * k, 0.72 - 0.06 * k, 0.95))
 for k, (dx, dy, dz) in enumerate([(0, 0, 0), (0.45, 0.2, -0.3), (-0.2, -0.35, -0.5), (0.7, -0.2, 0.1), (0.2, 0.4, 0.2)]):
     ball(CLOUD, (6.5 + dx, -1.4 + dy, -5.1 + dz), 0.55 - 0.05 * k, 1, squash=0.7)
+hitbox("waterfall", (6.4, -1.4, -2.7), (1.2, 1.2, 5.4), tap="hold waterfall", ambient="waterfall 0.8 16")
+hitbox("river", (4.0, -1.4, 0.1), (4.0, 2.0, 0.4), tap="sound bloop", ambient="river 0.5 8")
+hitbox("well", (-0.8, -0.6, 0.5), (1.0, 1.0, 1.0), tap="sound bloop")
 # bridge over the river
+hitbox("bridge", (4.6, -1.4, 0.45), (0.9, 1.5, 0.4), tap="hold creak")
 box(WOOD2, (4.6, -1.4, 0.32), (0.9, 1.5, 0.08))
 box(WOOD, (4.6, -0.7, 0.55), (0.9, 0.05, 0.08)); box(WOOD, (4.6, -2.1, 0.55), (0.9, 0.05, 0.08))
 
@@ -154,9 +159,12 @@ for side in (-1, 1):
             x2, y2, z2 = pts[k + 1]
             box(WOOD, ((x + x2) / 2 + ox, (y + y2) / 2 + oy, (z + z2) / 2 + 0.5), (math.hypot(x2 - x, y2 - y) + 0.04, 0.035, 0.035), (0, -math.atan2(z2 - z, math.hypot(x2 - x, y2 - y)), ang))
 
+hitbox("rope-bridge", (-3.7, -5.55, -0.2), (1.8, 1.5, 0.8), tap="hold creak")
+hitbox("island-wind", (0, 0, 3), (10, 10, 5), ambient="wind 0.3 18")
+
 # --- hot air balloon
 bx, by, bz = 6.0, 6.5, 5.5
-with animated("balloon", (bx, by, bz), "bob z 0.35 7; sway x 3 9", "sound whoosh; hop"):
+with animated("balloon", (bx, by, bz), "bob z 0.35 7; sway x 3 9", "sound whoosh; hop", ambient="fire 0.35 6"):
     ball(BALLOON, (bx, by, bz), 1.2, 2, squash=1.2)
     cyl(CREAM, (bx, by, bz - 1.7), 0.5, 0.9, 8, r2=0.1, rot=(math.pi, 0, 0))
     box(WOOD, (bx, by, bz - 2.35), (0.5, 0.5, 0.4))
@@ -182,6 +190,7 @@ for i in range(7):
     with animated("rock-%d" % i, (rx, ry, rz_), "bob z %.2f %d; sway y 10 %d" % (rng.uniform(0.15, 0.35), rng.randint(6, 10), rng.randint(8, 14)), "sound thud; hop"):
         ball(ROCK if i % 2 else ROCK2, (rx, ry, rz_), rng.uniform(0.25, 0.6), 1, jitter=0.08, rng=rng)
 
+music("marimba 0.5 7")
 join_by_material()
 export(os.path.join(out_dir(), "island.glb"))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir(), "island.blend"), compress=True)
