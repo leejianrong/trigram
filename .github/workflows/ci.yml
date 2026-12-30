@@ -37,6 +37,16 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run test:unit
+  # Bundle size and seed-content caps from perf-budgets.json (TRI-21). Frame rate cannot be measured in software GL, so it stays a phone check.
+  budgets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx vite build
+      - run: node --experimental-strip-types scripts/check-budgets.ts
   # Smoke e2e gates every PR: the fast browser journeys, split over 2 runners. The job named `e2e` below is the required check.
   e2e-smoke:
     runs-on: ubuntu-latest

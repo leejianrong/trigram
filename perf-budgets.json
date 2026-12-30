@@ -1,0 +1,16 @@
+{
+  "bundle": {
+    "entryGzipBytes": 20000,
+    "engineGzipBytes": 1250000
+  },
+  "content": {
+    "maxSplats": 1000000,
+    "maxTriangles": 400000,
+    "maxGlbBytes": 25000000,
+    "maxSpzBytes": 12000000
+  },
+  "feed200": {
+    "maxHeapGrowthPct": 25,
+    "maxDomNodes": 8000
+  }
+}

@@ -132,3 +132,12 @@ Measured in headless Chromium with the network at 1.6 Mbps down, 150 ms RTT and 
 | After (split engine, hints) | 916, 940, 942, 941 |
 
 The manifest request now starts at about 200 ms and the poster at about 570 ms, so the remaining time is two round trips plus a 32 KB image. Next real-phone tour should confirm `firstPosterMs` under 1000. The engine now arrives after the poster, so the first item shows a spinner a moment longer before it goes live; the per-item load times in the tour no longer include the engine download.
+
+## CI performance gate (TRI-21)
+
+Budgets live in `perf-budgets.json`. Two checks run in CI:
+
+- `budgets` job (every PR): after `vite build`, `scripts/check-budgets.ts` fails if the entry shell is over 20 KB gzipped (now 14.4 KB), the 3D engine chunk over 1.25 MB gzipped (now 1.14 MB), or any seed item is over the content caps (1M splats, 400k triangles, 25 MB glb, 12 MB spz). Shown failing by lowering a cap.
+- `@heavy` test "200 seeded posts" (main, nightly, viewer PRs): 200 posts, 60 jumps, exactly one live view each time, JS heap growth under 25% after warm-up, under 8000 DOM nodes (now 5766). Shown failing by lowering the DOM cap.
+
+Not gated: frame rate and first-poster time. Software GL on shared runners cannot produce phone numbers, so those stay phone checks (Run tour, Benchmark buttons on `?debug=1`).
