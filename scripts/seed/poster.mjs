@@ -23,6 +23,7 @@ const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
 page.on("pageerror", (e) => console.error("pageerror", e.message));
 for (const m of manifest) {
   const out = path.join(ROOT, "seed/out", `${m.id}.poster.webp`);
+  if (!process.argv.includes("--all") && (await fs.stat(out).catch(() => null))) { m.poster = `${m.id}.poster.webp`; continue; } // already rendered; --all redoes every poster
   if (m.format === "spz") {
     await sharp(path.join(ROOT, "seed/out", `${m.id}.thumb.png`)).resize(720, 1280, { fit: "contain", background: "#14141c" }).webp({ quality: 82 }).toFile(out);
   } else {

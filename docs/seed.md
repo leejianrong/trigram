@@ -1,6 +1,6 @@
 # V1 seed set
 
-21 posts: the 20 from the V1 performance spike (TRI-2: 12 assets, 4 glTF scene worlds, 4 splat worlds) plus the `street` world (TRI-23). All CC0 or CC-BY, credits in `seed/ATTRIBUTION.md`.
+205 posts (TRI-20): the 21 from the V1 spike and the street (12 assets, 4 glTF scene worlds, 4 splat worlds, the `street` world) plus 184 more Poly Haven CC0 models picked by `scripts/seed/pick.mjs` (most downloaded first, under half the triangle budget, 1k textures). All CC0 or CC-BY, credits in `seed/ATTRIBUTION.md`. Worlds are scarce under open licences: 9 of 205.
 
 **Hosted at** `https://pub-7f148a7cf9e44d2987764ba3ef8ad20f.r2.dev` (R2 bucket `trigram-seed`, public dev URL, CORS open for GET). `manifest.json` at the root lists every file. This URL is rate-limited by Cloudflare and is for development only. The production media origin comes with TRI-12.
 
