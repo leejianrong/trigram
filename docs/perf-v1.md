@@ -141,3 +141,16 @@ Budgets live in `perf-budgets.json`. Two checks run in CI:
 - `@heavy` test "200 seeded posts" (main, nightly, viewer PRs): 200 posts, 60 jumps, exactly one live view each time, JS heap growth under 25% after warm-up, under 8000 DOM nodes (now 5766). Shown failing by lowering the DOM cap.
 
 Not gated: frame rate and first-poster time. Software GL on shared runners cannot produce phone numbers, so those stay phone checks (Run tour, Benchmark buttons on `?debug=1`).
+
+## Phone results, 2026-12-30 (after TRI-25, TRI-26, TRI-7)
+
+Same Android 10 phone. Raw: `docs/perf/2026-12-30-phone-tour.json` (condensed), `docs/perf/2026-12-30-street-fly-1m.json`.
+
+| Check | Target | Result |
+|---|---|---|
+| First poster | under 1.0 s | **Pass: 72 ms** (was 1261 ms; a warm cache helps, the emulated cold 4G run was 916 to 942 ms) |
+| Street at the 1M cap, 60 s free-fly | median 30 fps | **Pass: 59.9 fps** median, p95 71 ms, worst 204 ms, 2548 frames, heap 26 MB |
+| Tour, 21 items | median 30 fps | **Pass: every item 35 fps or more**; all glb and glb-scene items 59.5 to 60.2 fps |
+| 10 swipes | no errors, flat memory | **Pass**: 0 errors, heap 26 to 26 MB, textures 16 to 16, geometries 4 to 4 |
+
+Watch: the 1M-splat items in the tour dwell (mountain 35, street 36, tree 46 fps; p95 171 to 191 ms) are well under their fly-through median (street 59.9). The tour samples the first 3 s after load, so it includes splat sorting and upload; the fly-through is the steady state. Worst single frames were 1340 ms (candleholders, 20 MB glb load) and 369 ms (tree). If jank on arrival matters, that is the next thing to look at.

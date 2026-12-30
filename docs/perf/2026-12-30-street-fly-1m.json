@@ -1,0 +1,17 @@
+{
+  "device": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+  "dpr": 2.625,
+  "screen": "412x924",
+  "flight": {
+    "id": "street",
+    "format": "spz",
+    "mb": 4,
+    "seconds": 60,
+    "frames": 2548,
+    "fps": 59.9,
+    "medianMs": 17,
+    "p95Ms": 71,
+    "worstMs": 204,
+    "heapMb": 26
+  }
+}
