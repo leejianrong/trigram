@@ -21,7 +21,7 @@ Both are JSON, UTF-8, at most 256 KB, and `v` is the format version (`1`). Anyth
 | `version` | integer | 1.., server-made |
 | `title` | string | 1..80 chars |
 | `description` | string | 0..500 |
-| `tags` | string[] | up to 10, `[a-z0-9-]`, 1..24 each (same as A18) |
+| `tags` | string[] | up to 10, letters, digits and hyphens, 1..30 each (`src/feed/tags.ts`, A18) |
 | `licence` | string | SPDX id from a fixed list (`CC0-1.0`, `CC-BY-4.0`, ...). Default `CC-BY-4.0`, opt-out is a different value from the list (TRI-60) |
 | `credit` | `{ author, source? }` | author 1..80, source an https URL 1..300 |
 | `author` | account id | server-made |
