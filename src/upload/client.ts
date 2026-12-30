@@ -23,6 +23,12 @@ export async function startUpload(postId: string, file: { name: string; size: nu
   return { mediaId: body.media_id, uploadUrl: body.upload_url };
 }
 
+/** Asks the server to fetch a public file link for this post. */
+export async function importFromLink(postId: string, url: string, headers: Headers = {}): Promise<void> {
+  const res = await fetch(`/api/v1/posts/${postId}/media/import`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ url }) });
+  if (!res.ok) throw await readError(res.status, await res.text());
+}
+
 /** XMLHttpRequest, because fetch cannot report upload progress. */
 export function putWithProgress(url: string, file: Blob, onProgress: (sent: number, total: number) => void, headers: Headers = {}): Promise<void> {
   return new Promise((resolve, reject) => {

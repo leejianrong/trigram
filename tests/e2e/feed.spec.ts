@@ -658,3 +658,31 @@ test.describe("explore", () => {
     await expect(page).toHaveURL(new RegExp(`/${kind}s`));
   });
 });
+
+test("upload page: pasting a file link imports it and shows a plain reason when refused", async ({ page }) => {
+  await routeFixtures(page);
+  const sent: unknown[] = [];
+  let answer: { status: number; body: object } = { status: 201, body: { media_id: "m1" } };
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const p = new URL(req.url()).pathname;
+    if (p === "/api/v1/posts") return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "p1" }) });
+    if (p === "/api/v1/posts/p1/media/import") {
+      sent.push(req.postDataJSON());
+      return route.fulfill({ status: answer.status, contentType: "application/json", body: JSON.stringify(answer.body) });
+    }
+    return route.continue();
+  });
+  await page.goto("/upload?media=https://fixtures.test");
+  await page.fill("input[name=link]", "https://files.example.com/garden.spz?sig=1");
+  await expect(page.locator("input[name=title]")).toHaveValue("garden");
+  await page.click(".composer button[type=submit]");
+  await expect(page.locator(".status")).toContainText("Uploaded");
+  expect(sent).toEqual([{ url: "https://files.example.com/garden.spz?sig=1" }]);
+
+  answer = { status: 400, body: { error: { code: "unsupported_link", message: "x" } } };
+  await page.reload();
+  await page.fill("input[name=link]", "https://poly.cam/capture/1.glb");
+  await page.click(".composer button[type=submit]");
+  await expect(page.locator(".status")).toContainText("opens a web page, not a file");
+});

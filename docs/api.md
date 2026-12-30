@@ -23,3 +23,23 @@ Uploads and why they stream through the Worker: ADR-0008. Browser helper with pr
 ## Validation (TRI-10)
 
 `worker/validate/` checks every upload and is pure TypeScript, so the Worker (first bytes only, `early`) and the optimizer (whole file) share it. Caps live in `worker/validate/limits.ts`: 100 MB per original, 1M triangles, 4096 px textures, 64 images, 8M splats (accepted worlds are later decimated to 1M), glTF extension allowlist (no Draco), `data:` URIs only (no outside addresses). A rejected upload is deleted from the private bucket, its code is saved on the media row, and the PUT returns 422 with one of: `not_a_glb`, `truncated_file`, `json_too_large`, `invalid_gltf`, `unsupported_extension`, `external_uri`, `too_many_triangles`, `texture_too_large`, `too_many_textures`, `not_a_splat`, `unsupported_format`, `too_many_splats` (plus 413 `file_too_large`, 415 `unsupported_type`). The Worker skips a glTF JSON chunk over 2 MB (free-plan CPU), leaving that to the optimizer.
+
+## Import from a link (TRI-19)
+
+`POST /posts/:id/media/import {url}` (owner). The Worker fetches a public file link and handles it like an upload: same caps, same validator, same private bucket.
+
+- Only `https`, port 443, no username or password, and the path must end in `.glb`, `.ply`, `.spz` or `.splat` (a signature in the query string is fine).
+- Refused (`blocked_url`): localhost and `.local`, `.internal`, `.localdomain` names, single-label names, every IPv6 literal, and private, loopback, link-local, carrier-grade and multicast IPv4 ranges, in any spelling (`2130706433`, `0x7f.1` and so on).
+- Redirects are followed by hand, at most 3, and every hop is checked again, so a public link cannot bounce the Worker to a private address.
+- The server must send `Content-Length` (up to 100 MB). A server that sends more than it declared is cut off. An HTML page is refused (`unsupported_link`).
+- Not covered: a hostname whose DNS points at a private address. The Worker runs on Cloudflare's network, which has no route to private ranges, so there is nothing internal to reach; if the fetcher ever moves to a VM (TRI-36), resolve and check the address there.
+
+### Providers
+| Service | Import | Why |
+|---|---|---|
+| World Labs Marble | Yes, with the export download link (`.spz` or `.ply`) | The export API returns a signed file URL; world pages are viewers and are refused with a hint. Free plan cannot export |
+| Polycam | No | Share links open a viewer; no documented file download for anyone but the owner. Export `.glb` or `.ply` and upload |
+| Luma | No | Links open a viewer and Luma has paused splat uploads. Export and upload |
+| Any host (Drive, Dropbox, R2, your own server) | Yes | If the link is a direct file download |
+
+The import ends when the file is stored and checked. Publishing still waits for the optimizer host (TRI-36), so "published within 2 minutes" cannot be shown yet.

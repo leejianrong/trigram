@@ -1,5 +1,6 @@
 import type { Db } from "./db";
 import { ApiError, errorResponse, json } from "./errors";
+import { capStream, fetchImport, filenameOf, parseImportUrl } from "./import";
 import { createMedia, getMedia, parseNewMedia, storeOriginal, MAX_ORIGINAL_BYTES, type Bucket } from "./media";
 import { createPost, getPost, listPublished, parseNewPost } from "./posts";
 
@@ -7,6 +8,8 @@ export interface ApiEnv {
   DB: Db;
   /** Private R2 bucket for uploaded originals. */
   UPLOADS: Bucket;
+  /** Outbound fetch for link imports; tests replace it. */
+  fetch?: (input: string, init?: RequestInit) => Promise<Response>;
   /** "1" lets requests identify as any user with an `x-dev-user` header. Local and test only; unset in production. */
   DEV_AUTH?: string;
 }
@@ -60,6 +63,23 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const body = await req.json().catch(() => { throw new ApiError("invalid_body", "Body must be valid JSON"); });
       const media = await createMedia(env.DB, post.id, parseNewMedia(body));
       return json({ media_id: media.id, upload_url: `/api/v1/media/${media.id}/content`, max_bytes: MAX_ORIGINAL_BYTES }, 201);
+    }
+
+    // Import: the Worker fetches a public file link for the owner, then handles it like an upload.
+    const imp = /^\/posts\/([\w-]+)\/media\/import$/.exec(path);
+    if (imp) {
+      if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const owner = currentUser(req, env);
+      const post = await getPost(env.DB, imp[1]!);
+      if (!post) throw new ApiError("not_found", "No such post");
+      if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
+      const body = (await req.json().catch(() => { throw new ApiError("invalid_body", "Body must be valid JSON"); })) as { url?: unknown };
+      const url = parseImportUrl(body?.url);
+      const { res, bytes } = await fetchImport(env.fetch ?? fetch, url);
+      const media = await createMedia(env.DB, post.id, parseNewMedia({ filename: filenameOf(url), bytes }));
+      const upload = new Request("https://import.invalid/", { method: "PUT", body: capStream(res.body!, bytes), headers: { "content-length": String(bytes) }, duplex: "half" } as RequestInit);
+      const done = await storeOriginal(env.DB, env.UPLOADS, media, upload);
+      return json({ media_id: done.id, bytes: done.bytes_original, uploaded_at: done.uploaded_at }, 201);
     }
 
     const put = /^\/media\/([\w-]+)\/content$/.exec(path);
