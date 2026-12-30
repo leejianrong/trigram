@@ -1,4 +1,4 @@
-import { UploadError, uploadFile } from "./client";
+import { importFromLink, UploadError, uploadFile } from "./client";
 import { formatBytes, kindForFile, reasonFor } from "./reasons";
 
 const LICENSES: [string, string][] = [
@@ -33,6 +33,7 @@ export function mountUpload(host: HTMLElement): void {
         <span class="drop-title">Choose a file</span>
         <span class="drop-hint">.glb, .ply, .spz, .splat · up to 100 MB</span>
       </label>
+      <label class="link">Or paste a link to a file<input name="link" type="url" inputmode="url" placeholder="https://…/world.spz" autocomplete="off" /></label>
       <div class="fields" hidden>
         <label>Title<input name="title" maxlength="120" autocomplete="off" required /></label>
         <label>Licence<select name="license">${LICENSES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
@@ -58,7 +59,8 @@ export function mountUpload(host: HTMLElement): void {
     status.textContent = text;
     status.dataset.tone = tone;
   };
-  const ready = () => (submit.disabled = !file.files?.[0] || title.value.trim() === "");
+  const link = form.elements.namedItem("link") as HTMLInputElement;
+  const ready = () => (submit.disabled = (!file.files?.[0] && !link.value.trim()) || title.value.trim() === "");
 
   file.addEventListener("change", () => {
     const f = file.files?.[0];
@@ -71,21 +73,34 @@ export function mountUpload(host: HTMLElement): void {
     ready();
   });
   title.addEventListener("input", ready);
+  link.addEventListener("input", () => {
+    const has = link.value.trim() !== "";
+    fields.hidden = !has && !file.files?.[0];
+    if (has && !title.value) title.value = decodeURIComponent(link.value.split("?")[0]!.split("/").pop() ?? "").replace(/\.[^.]+$/, "");
+    ready();
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = file.files?.[0];
-    if (!f || submit.disabled) return;
+    const url = link.value.trim();
+    if ((!f && !url) || submit.disabled) return;
     submit.disabled = true;
     meter.hidden = false;
     meter.value = 0;
     say("Uploading…");
     try {
-      const postId = await createDraft({ kind: kindForFile(f.name), title: title.value.trim(), license: license.value, download_allowed: download.checked });
-      await uploadFile(postId, f, (sent, total) => {
-        meter.value = Math.round((sent / total) * 100);
-        say(`Uploading… ${formatBytes(sent)} of ${formatBytes(total)}`);
-      }, authHeaders());
+      const postId = await createDraft({ kind: kindForFile(f?.name ?? url.split("?")[0]!), title: title.value.trim(), license: license.value, download_allowed: download.checked });
+      if (f) {
+        await uploadFile(postId, f, (sent, total) => {
+          meter.value = Math.round((sent / total) * 100);
+          say(`Uploading… ${formatBytes(sent)} of ${formatBytes(total)}`);
+        }, authHeaders());
+      } else {
+        meter.removeAttribute("value"); // size unknown until the server has fetched it: an indeterminate bar
+        say("Fetching your file…");
+        await importFromLink(postId, url, authHeaders());
+      }
       meter.value = 100;
       say("Uploaded. It will appear in the feed when it's ready.", "ok");
       window.dispatchEvent(new CustomEvent("trigram:toast", { detail: "Uploaded" }));
