@@ -27,11 +27,11 @@ for v in grass.data.vertices:  # organic outline: wobble radius per vertex, same
     a = math.atan2(v.co.y, v.co.x)
     k = 1 + 0.07 * math.sin(a * 3 + 1) + 0.05 * math.sin(a * 5)
     v.co.x *= k; v.co.y *= k
-cyl(DIRT, (0, 0, -0.75), R * 0.97, 0.7, 16, r2=R * 0.9, jitter=0.12, rng=rng)
-cyl(ROCK, (0, 0, -3.1), R * 0.9, 4.2, 11, r2=R * 0.3, jitter=0.35, rng=rng)
-cyl(ROCK2, (0.5, -0.3, -5.6), R * 0.45, 3.2, 8, r2=0.2, jitter=0.25, rng=rng)
-cyl(ROCK2, (-2.6, 1.8, -3.0), 1.7, 3.0, 7, r2=0.1, jitter=0.2, rng=rng)
-cyl(ROCK, (2.5, -2.2, -3.3), 1.4, 2.4, 7, r2=0.1, jitter=0.2, rng=rng)
+cyl(DIRT, (0, 0, -0.75), R * 0.88, 0.7, 16, r2=R * 0.97, jitter=0.12, rng=rng)
+cyl(ROCK, (0, 0, -3.1), R * 0.2, 4.2, 11, r2=R * 0.88, jitter=0.35, rng=rng)
+cyl(ROCK2, (0.5, -0.3, -5.6), 0.15, 3.2, 8, r2=R * 0.4, jitter=0.25, rng=rng)
+cyl(ROCK2, (-2.6, 1.8, -3.0), 0.1, 3.0, 7, r2=1.7, jitter=0.2, rng=rng)
+cyl(ROCK, (2.5, -2.2, -3.3), 0.1, 2.4, 7, r2=1.4, jitter=0.2, rng=rng)
 # grass tufts (darker patches)
 for i in range(16):
     a = rng.uniform(0, 6.28); d = rng.uniform(1.5, 5.2)
@@ -53,9 +53,9 @@ for i in range(6):
     box(STONE, (0.4 + 1.4 * t, -1.2 - 0.6 * t, 0.03), (0.7, 0.55, 0.06), (0, 0, -0.4 + rng.uniform(-0.2, 0.2)))
 
 # --- houses
-def house(x, y, rz, wi, w, d, h, ri):
+def house(x, y, rz, wi, w, d, h, ri, z0=0.0):
     c, s = math.cos(rz), math.sin(rz)
-    def loc(lx, ly, lz): return (x + lx * c - ly * s, y + lx * s + ly * c, lz)
+    def loc(lx, ly, lz): return (x + lx * c - ly * s, y + lx * s + ly * c, z0 + lz)
     box(WALL[wi], loc(0, 0, h / 2), (w, d, h), (0, 0, rz))
     prism(ROOF[ri], loc(0, 0, h), w + 0.5, d + 0.3, h * 0.55, rz + math.pi / 2)
     box(WOOD, loc(0, -d / 2 - 0.01, 0.45), (0.45, 0.06, 0.9), (0, 0, rz))
@@ -86,29 +86,29 @@ cyl(WOOD, hub, 0.2, 0.3, 6, rot=(math.pi / 2, 0, 0))
 for k in range(4):
     a = k * math.pi / 2 + 0.3
     bx, bz = hub[0] + math.sin(a) * 1.25, hub[2] + math.cos(a) * 1.25
-    box(WOOD2, (bx, hub[1] - 0.1, bz), (0.12, 0.08, 2.5), (0, -a, 0))
+    box(WOOD2, (bx, hub[1] - 0.1, bz), (0.12, 0.08, 2.5), (0, a, 0))
     ox, oz = math.cos(a) * 0.55, -math.sin(a) * 0.55
-    box(SAIL, (bx + ox, hub[1] - 0.15, bz + oz), (0.55, 0.04, 2.0), (0, -a, 0))
+    box(SAIL, (bx + ox, hub[1] - 0.15, bz + oz), (0.55, 0.04, 2.0), (0, a, 0))
 
 # --- river, pond, waterfall off the +x edge
 cyl(WATER, (3.0, -1.4, 0.05), 1.0, 0.06, 10)
 box(WATER, (4.7, -1.4, 0.05), (2.6, 0.7, 0.06))
-box(WATER, (6.15, -1.4, -2.4), (0.55, 0.7, 5.2))
-box(FOAM, (6.15, -1.4, -5.1), (0.9, 0.9, 0.3))
-for i in range(6):
-    ball(FOAM, (6.4 + rng.uniform(-0.3, 0.6), -1.4 + rng.uniform(-0.4, 0.4), -5.4 - rng.uniform(0, 2.5)), rng.uniform(0.12, 0.28), 1)
+for k in range(5):
+    box(WATER, (6.15 + 0.05 * k, -1.4, -0.45 - 0.9 * k), (0.62 - 0.05 * k, 0.72 - 0.06 * k, 0.95))
+for k, (dx, dy, dz) in enumerate([(0, 0, 0), (0.45, 0.2, -0.3), (-0.2, -0.35, -0.5), (0.7, -0.2, 0.1), (0.2, 0.4, 0.2)]):
+    ball(CLOUD, (6.5 + dx, -1.4 + dy, -5.1 + dz), 0.55 - 0.05 * k, 1, squash=0.7)
 # bridge over the river
 box(WOOD2, (4.6, -1.4, 0.32), (0.9, 1.5, 0.08))
 box(WOOD, (4.6, -0.7, 0.55), (0.9, 0.05, 0.08)); box(WOOD, (4.6, -2.1, 0.55), (0.9, 0.05, 0.08))
 
 # --- trees (kept off buildings by distance checks)
-spots = [(-0.8, -0.6, 1.9), (-3.4, -2.6, 1.8), (1.2, 2.2, 1.6), (1.8, -3.0, 1.9), (-1.0, 2.6, 1.5), (3.2, 0.6, 1.5), (-3.7, 2.7, 1.5), (3.0, -1.4, 1.5), (4.8, -1.4, 1.5)]
+spots = [(-0.8, -0.6, 1.9), (-3.4, -2.6, 1.8), (1.2, 2.2, 1.6), (1.8, -3.0, 1.9), (-1.0, 2.6, 1.5), (3.2, 0.6, 1.5), (-3.7, 2.7, 2.0), (-3.7, 0.9, 1.5), (-5.0, 1.0, 1.3), (-2.4, 1.0, 1.3), (3.0, -1.4, 1.5), (4.8, -1.4, 1.5)]
 def free(x, y):
     return math.hypot(x, y) < R - 1.0 and all(math.hypot(x - sx, y - sy) > r for sx, sy, r in spots)
-def pine(x, y, s):
-    cyl(WOOD, (x, y, 0.3 * s), 0.1 * s, 0.6 * s, 5)
+def pine(x, y, s, z0=0.0):
+    cyl(WOOD, (x, y, z0 + 0.3 * s), 0.1 * s, 0.6 * s, 5)
     for k in range(3):
-        cyl(PINE, (x, y, (0.9 + 0.62 * k) * s), (0.75 - 0.17 * k) * s, 0.9 * s, 7, r2=0.05 * s, jitter=0.03, rng=rng)
+        cyl(PINE, (x, y, z0 + (0.9 + 0.62 * k) * s), (0.75 - 0.17 * k) * s, 0.9 * s, 7, r2=0.05 * s, jitter=0.03, rng=rng)
 def round_tree(x, y, s, m):
     cyl(WOOD, (x, y, 0.4 * s), 0.12 * s, 0.8 * s, 5)
     ball(m, (x, y, 1.2 * s), 0.7 * s, 1, jitter=0.06, rng=rng)
@@ -130,20 +130,31 @@ for i in range(30):
         ball(mat("flower%d" % (i % 3), ["#ffe066", "#ff8fab", "#ffffff"][i % 3]), (x, y, 0.1), 0.09, 0)
 
 # --- neighbour islet with a rope bridge
-ix, iy, iz = 6.6, -6.4, -1.8
+ix, iy, iz = -5.8, -7.4, -0.7
 cyl(GRASS, (ix, iy, iz - 0.15), 1.8, 0.3, 10, jitter=0.1, rng=rng)
-cyl(DIRT, (ix, iy, iz - 0.55), 1.7, 0.5, 10, r2=1.4, jitter=0.1, rng=rng)
-cyl(ROCK, (ix, iy, iz - 2.3), 1.5, 3.0, 8, r2=0.1, jitter=0.2, rng=rng)
-pine(ix + 0.5, iy - 0.3, 1.1)
-house(ix - 0.4, iy + 0.2, 0.8, 2, 1.1, 1.0, 0.9, 1)
-sx0, sy0, sz0 = 3.9, -4.4, 0.0
-ex, ey, ez = ix - 1.2, iy + 1.2, iz
-for k in range(9):
-    t = k / 8
-    box(WOOD2, (sx0 + (ex - sx0) * t, sy0 + (ey - sy0) * t, sz0 + (ez - sz0) * t - 0.25 * math.sin(math.pi * t)), (0.35, 0.8, 0.05), (0, 0, math.atan2(ey - sy0, ex - sx0) + math.pi / 2))
+cyl(DIRT, (ix, iy, iz - 0.55), 1.4, 0.5, 10, r2=1.7, jitter=0.1, rng=rng)
+cyl(ROCK, (ix, iy, iz - 2.3), 0.1, 3.0, 8, r2=1.5, jitter=0.2, rng=rng)
+pine(ix + 0.5, iy - 0.3, 1.1, iz)
+house(ix - 0.1, iy + 0.5, 0.8, 2, 1.1, 1.0, 0.9, 1, iz)
+sx0, sy0, sz0 = -2.9, -4.9, 0.0
+ex, ey, ez = ix + 1.3, iy + 1.2, iz
+ang = math.atan2(ey - sy0, ex - sx0)
+px, py = -math.sin(ang), math.cos(ang)
+N = 10
+pts = [(sx0 + (ex - sx0) * k / N, sy0 + (ey - sy0) * k / N, sz0 + (ez - sz0) * k / N - 0.3 * math.sin(math.pi * k / N)) for k in range(N + 1)]
+for (x, y, z) in pts:
+    box(WOOD2, (x, y, z), (0.32, 0.85, 0.05), (0, 0, ang + math.pi / 2))
+for side in (-1, 1):
+    for k, (x, y, z) in enumerate(pts):
+        ox, oy = px * 0.42 * side, py * 0.42 * side
+        if k % 2 == 0:
+            box(WOOD, (x + ox, y + oy, z + 0.25), (0.05, 0.05, 0.5))
+        if k < N:
+            x2, y2, z2 = pts[k + 1]
+            box(WOOD, ((x + x2) / 2 + ox, (y + y2) / 2 + oy, (z + z2) / 2 + 0.5), (math.hypot(x2 - x, y2 - y) + 0.04, 0.035, 0.035), (0, -math.atan2(z2 - z, math.hypot(x2 - x, y2 - y)), ang))
 
 # --- hot air balloon
-bx, by, bz = -3.8, -4.2, 5.0
+bx, by, bz = 6.0, 6.5, 5.5
 ball(BALLOON, (bx, by, bz), 1.2, 2, squash=1.2)
 cyl(CREAM, (bx, by, bz - 1.7), 0.5, 0.9, 8, r2=0.1, rot=(math.pi, 0, 0))
 box(WOOD, (bx, by, bz - 2.35), (0.5, 0.5, 0.4))
@@ -152,13 +163,20 @@ for sx, sy in [(-1, -1), (1, -1), (-1, 1), (1, 1)]:
 
 # --- clouds and drifting rocks
 for i in range(8):
-    a = rng.uniform(0, 6.28); d = rng.uniform(8.5, 12.5)
+    a = rng.uniform(0, 6.28); d = rng.uniform(8.5, 11)
     cx, cy, cz = d * math.cos(a), d * math.sin(a), rng.uniform(-6.5, 4.5)
+    if d < 11.5 and -2.0 < cz < 4.0:
+        cz = rng.choice([-4.5, 5.5])
+    if cz > 0 and cx - cy > 0:  # poster and feed view from +x, -y, above: keep high clouds from covering the village
+        cz = -4.5
     for k in range(rng.randint(3, 5)):
         ball(CLOUD, (cx + k * 0.9 - 1.5, cy + rng.uniform(-0.4, 0.4), cz + rng.uniform(-0.2, 0.3)), rng.uniform(0.6, 1.1), 2, squash=0.65, jitter=0.03, rng=rng)
 for i in range(7):
-    a = rng.uniform(0, 6.28); d = rng.uniform(8, 10.5)
-    ball(ROCK if i % 2 else ROCK2, (d * math.cos(a), d * math.sin(a), rng.uniform(-4, 4)), rng.uniform(0.25, 0.6), 1, jitter=0.08, rng=rng)
+    a = rng.uniform(0, 6.28); d = rng.uniform(8, 10)
+    rx, ry, rz_ = d * math.cos(a), d * math.sin(a), rng.uniform(-4, 4)
+    if math.hypot(rx - ix, ry - iy) < 4.5 or math.hypot(rx + 4.4, ry + 6.2) < 4.5:
+        continue
+    ball(ROCK if i % 2 else ROCK2, (rx, ry, rz_), rng.uniform(0.25, 0.6), 1, jitter=0.08, rng=rng)
 
 join_by_material()
 export(os.path.join(out_dir(), "island.glb"))

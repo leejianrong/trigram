@@ -11,10 +11,11 @@ node scripts/worlds/poster.mjs worlds/island.glb worlds/island.poster.webp --wor
 - One script per world. Seeded random, so a rebuild gives the same file. Open the `.blend` to tweak by hand.
 - No textures. Everything is joined by material, so a world is about a dozen draw calls.
 - Budget: worlds ≤150k triangles, assets ≤15k (`tests/unit/worlds.test.ts` checks every `worlds/*.glb` against the validator and `perf-budgets.json`).
+- Visual pass before publishing a world: `blender -b worlds/<id>.blend --python scripts/worlds/inspect.py -- <dir> "name:camera x,y,z:target x,y,z" ...` renders close-ups (Workbench, no GPU). Look for floating parts, inverted shapes (`cone_add` radius1 is the BOTTOM radius), parts rotated the wrong way, and things that block the poster view. The first island had all of these.
 - Fly mode has no collision: build real interiors for rooms, prefer open sky for the rest.
 - Licence for our own creations: CC0-1.0, author "Trigram".
-- To publish a world: `node --experimental-strip-types scripts/worlds/add-to-seed.ts <id> "<Title>"`, then upload `seed/out/<id>.glb`, `<id>.poster.webp` and `seed/manifest.json` to `trigram-seed` (needs Jian's OK for R2 writes).
+- To publish a world: `node --experimental-strip-types scripts/worlds/add-to-seed.ts <id> "<Title>" [file-stem]` (use a new stem such as `island-2` when replacing a published world: R2 files are cached for a year), then upload `seed/out/<id>.glb`, `<id>.poster.webp` and `seed/manifest.json` to `trigram-seed` (needs Jian's OK for R2 writes).
 
 | World | Triangles | glb |
 |---|---|---|
-| island (floating island village) | 6.8k | 590 KB |
+| island (floating island village) | 6.6k | 560 KB (about 170 KB optimised) |
