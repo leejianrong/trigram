@@ -38,3 +38,7 @@ Pitfalls that bit us: `cone_add` radius1 is the BOTTOM radius; tilting a cylinde
 | Food | ramen bowl, nigiri plate, dumpling basket |
 | Succulents | echeveria, barrel cactus, snake plant, jade plant |
 | Potions | purple flask, cyan vial, pink flask, gold bottle, green mushroom brew |
+
+## Logo
+
+`scripts/logo/build.mjs` projects the logo geometry (four corner pyramids around a solid core) to `src/ui/logoFaces.ts` and the SVGs in `public/`; colours are the `--logo-*` tokens, the core flips with the theme. `scripts/worlds/pyramid.py` builds the same shape as `props/trigram-pyramid.glb` (the first post). Wordmark: Russo One (SIL OFL, `public/fonts/`), mixed case "Trigram".

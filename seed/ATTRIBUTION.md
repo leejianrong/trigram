@@ -6,12 +6,13 @@ Every file here is CC0 or CC-BY. The street splat is cfahlgren1's CC-BY-4.0 reco
 
 | Title | Kind | Licence | Author | Source |
 |---|---|---|---|---|
+| Trigram pyramid | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/trigram-pyramid.glb |
+| Winter cabin clearing | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/winter-cabin.glb |
+| Lofi room at night | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/lofi-room.glb |
+| Desert ruins at golden hour | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/desert-ruins.glb |
 | Asteroid garden | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/asteroid-garden.glb |
 | Coral reef garden | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/coral-reef.glb |
-| Desert ruins at golden hour | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/desert-ruins.glb |
 | Floating island village | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/island.glb |
-| Lofi room at night | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/lofi-room.glb |
-| Winter cabin clearing | world | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/worlds/winter-cabin.glb |
 | Green mushroom brew | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/potion-green-brew.glb |
 | Gold potion bottle | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/potion-gold-bottle.glb |
 | Pink potion flask | asset | CC0-1.0 | Trigram | https://github.com/leejianrong/trigram/blob/main/props/potion-pink-erlenmeyer.glb |
