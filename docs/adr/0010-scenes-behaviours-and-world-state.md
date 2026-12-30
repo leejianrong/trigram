@@ -1,0 +1,19 @@
+# ADR-0010: Declared behaviours, one scene format, and how worlds get state
+
+- Status: Accepted (decisions from Jian, 2026-12-31), details to be confirmed as each card lands
+- Deciders: Jian, Claude
+
+## Context
+Worlds are static glb files. We want them alive (movement, tap actions), makeable by more than Blender users (templates, a mobile studio, prompts), eventually stateful and maybe multiplayer, and viewable in headsets. None of that should depend on the art style: low-poly is our house style because it is cheap to make and to render, not a platform rule.
+
+## Decisions
+1. **Behaviours are declared data, never code.** A node carries `extras.behavior`, e.g. `spin y 22; bob z 0.3 6`, with a fixed vocabulary (`spin`, `bob`, `sway`; `tap` actions next). The viewer parses and clamps (`src/feed/behaviors.ts`). A node also states its `pivot`, because meshopt quantisation moves node origins. Uploads can say only numbers in these shapes, so there is nothing to sandbox. Reduced-motion users get a still scene.
+2. **One scene format.** Templates, the studio and prompt-to-world will all produce the same small description (parts, colours, positions, behaviours) that compiles to a glb. The existing validator, optimizer, budgets and poster step stay the only way in. A separate ADR defines it (TRI-45) before any of those features is built.
+3. **Style-agnostic pipeline.** Admission is by budget (triangles, draw calls, texture memory, bytes), not by look. Realistic glb and splats stay welcome. Low-poly flat-colour content is what we generate and what the studio makes.
+4. **Stateful worlds are invite-only at first.** A world's state is an append-only log of contributions (place, remove, note) on top of its base glb, applied by one authority per world, replayable and reversible. Only invited accounts may add events until report and takedown tools exist.
+5. **Multiplayer is a separate layer.** Presence (who is here, where they stand) is ephemeral and never stored; durable state is the event log. Both can live behind one Cloudflare Durable Object per world, but they are different channels, so adding multiplayer later does not change the state model.
+6. **Generation is a paid feature.** Prompt-to-asset and prompt-to-world cost money per use, so they sit behind a subscription with a hard per-account cap. Nothing is built or billed before Jian approves a spend limit and a payment provider.
+7. **Headsets.** Interaction is written against a ray and a select event (pointer, touch or controller) so WebXR can reuse it. Viewing in a Quest or Vision Pro browser is a planned card, not a rewrite.
+
+## Consequences
+Every new world feature has to fit the vocabulary or extend it deliberately. Stateful and generative features wait on accounts, moderation and payments. The behaviour runtime costs a few matrix updates per frame, and nothing when a scene has none.

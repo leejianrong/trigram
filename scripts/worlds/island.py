@@ -83,12 +83,13 @@ box(WOOD, (wx, wy - 0.7, 0.5), (0.5, 0.06, 1.0))
 box(GLOW, (wx, wy - 0.58, 2.3), (0.3, 0.06, 0.35))
 hub = (wx, wy - 0.95, 3.0)
 cyl(WOOD, hub, 0.2, 0.3, 6, rot=(math.pi / 2, 0, 0))
-for k in range(4):
-    a = k * math.pi / 2 + 0.3
-    bx, bz = hub[0] + math.sin(a) * 1.25, hub[2] + math.cos(a) * 1.25
-    box(WOOD2, (bx, hub[1] - 0.1, bz), (0.12, 0.08, 2.5), (0, a, 0))
-    ox, oz = math.cos(a) * 0.55, -math.sin(a) * 0.55
-    box(SAIL, (bx + ox, hub[1] - 0.15, bz + oz), (0.55, 0.04, 2.0), (0, a, 0))
+with animated("windmill-blades", hub, "spin y 22"):
+    for k in range(4):
+        a = k * math.pi / 2 + 0.3
+        bx, bz = hub[0] + math.sin(a) * 1.25, hub[2] + math.cos(a) * 1.25
+        box(WOOD2, (bx, hub[1] - 0.1, bz), (0.12, 0.08, 2.5), (0, a, 0))
+        ox, oz = math.cos(a) * 0.55, -math.sin(a) * 0.55
+        box(SAIL, (bx + ox, hub[1] - 0.15, bz + oz), (0.55, 0.04, 2.0), (0, a, 0))
 
 # --- river, pond, waterfall off the +x edge
 cyl(WATER, (3.0, -1.4, 0.05), 1.0, 0.06, 10)
@@ -155,11 +156,12 @@ for side in (-1, 1):
 
 # --- hot air balloon
 bx, by, bz = 6.0, 6.5, 5.5
-ball(BALLOON, (bx, by, bz), 1.2, 2, squash=1.2)
-cyl(CREAM, (bx, by, bz - 1.7), 0.5, 0.9, 8, r2=0.1, rot=(math.pi, 0, 0))
-box(WOOD, (bx, by, bz - 2.35), (0.5, 0.5, 0.4))
-for sx, sy in [(-1, -1), (1, -1), (-1, 1), (1, 1)]:
-    cyl(WOOD, (bx + sx * 0.2, by + sy * 0.2, bz - 1.85), 0.015, 0.9, 3)
+with animated("balloon", (bx, by, bz), "bob z 0.35 7; sway x 3 9"):
+    ball(BALLOON, (bx, by, bz), 1.2, 2, squash=1.2)
+    cyl(CREAM, (bx, by, bz - 1.7), 0.5, 0.9, 8, r2=0.1, rot=(math.pi, 0, 0))
+    box(WOOD, (bx, by, bz - 2.35), (0.5, 0.5, 0.4))
+    for sx, sy in [(-1, -1), (1, -1), (-1, 1), (1, 1)]:
+        cyl(WOOD, (bx + sx * 0.2, by + sy * 0.2, bz - 1.85), 0.015, 0.9, 3)
 
 # --- clouds and drifting rocks
 for i in range(8):
@@ -169,14 +171,16 @@ for i in range(8):
         cz = rng.choice([-4.5, 5.5])
     if cz > 0 and cx - cy > 0:  # poster and feed view from +x, -y, above: keep high clouds from covering the village
         cz = -4.5
-    for k in range(rng.randint(3, 5)):
-        ball(CLOUD, (cx + k * 0.9 - 1.5, cy + rng.uniform(-0.4, 0.4), cz + rng.uniform(-0.2, 0.3)), rng.uniform(0.6, 1.1), 2, squash=0.65, jitter=0.03, rng=rng)
+    with animated("cloud-%d" % i, (cx, cy, cz), "bob x %.1f %d" % (rng.uniform(1.0, 2.2), rng.randint(30, 55))):
+        for k in range(rng.randint(3, 5)):
+            ball(CLOUD, (cx + k * 0.9 - 1.5, cy + rng.uniform(-0.4, 0.4), cz + rng.uniform(-0.2, 0.3)), rng.uniform(0.6, 1.1), 2, squash=0.65, jitter=0.03, rng=rng)
 for i in range(7):
     a = rng.uniform(0, 6.28); d = rng.uniform(8, 10)
     rx, ry, rz_ = d * math.cos(a), d * math.sin(a), rng.uniform(-4, 4)
     if math.hypot(rx - ix, ry - iy) < 4.5 or math.hypot(rx + 4.4, ry + 6.2) < 4.5:
         continue
-    ball(ROCK if i % 2 else ROCK2, (rx, ry, rz_), rng.uniform(0.25, 0.6), 1, jitter=0.08, rng=rng)
+    with animated("rock-%d" % i, (rx, ry, rz_), "bob z %.2f %d; sway y 10 %d" % (rng.uniform(0.15, 0.35), rng.randint(6, 10), rng.randint(8, 14))):
+        ball(ROCK if i % 2 else ROCK2, (rx, ry, rz_), rng.uniform(0.25, 0.6), 1, jitter=0.08, rng=rng)
 
 join_by_material()
 export(os.path.join(out_dir(), "island.glb"))

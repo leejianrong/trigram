@@ -61,8 +61,9 @@ SW = RW - 0.3  # snow layer: same slope as the roof, lifted 0.2 and inset at the
 prism(ROOF, (CX, CY, H + 0.1), RW, W + 0.7, RH, math.pi / 2)
 prism(SNOW, (CX, CY, H + 0.3), SW, W + 0.5, RH * SW / RW, math.pi / 2)
 box(STONE, (CX + 1.4, CY + 0.3, H + 1.1), (0.55, 0.55, 1.3)); box(SNOW, (CX + 1.4, CY + 0.3, H + 1.8), (0.65, 0.65, 0.14))
-for k, (dx, dy, dz, r) in enumerate([(0, 0, 0, 0.26), (0.2, 0.1, 0.55, 0.32), (0.45, 0.25, 1.1, 0.38), (0.8, 0.4, 1.7, 0.42)]):
-    ball(SMOKE, (CX + 1.4 + dx, CY + 0.3 + dy, H + 2.1 + dz), r, 1)
+with animated("smoke", (CX + 1.4, CY + 0.3, H + 2.1), "bob z 0.3 5; sway y 6 7"):
+    for k, (dx, dy, dz, r) in enumerate([(0, 0, 0, 0.26), (0.2, 0.1, 0.55, 0.32), (0.45, 0.25, 1.1, 0.38), (0.8, 0.4, 1.7, 0.42)]):
+        ball(SMOKE, (CX + 1.4 + dx, CY + 0.3 + dy, H + 2.1 + dz), r, 1)
 # door, windows, porch (front = -y)
 fy = CY - D / 2
 box(DOOR, (CX - 0.6, fy - 0.03, 0.2 + 0.85), (0.95, 0.08, 1.7)); box(LOG2, (CX - 0.6, fy - 0.07, 0.2 + 0.85), (1.1, 0.04, 1.85))
@@ -127,9 +128,11 @@ while n < 22:
     avoid.append((x, y, 1.3)); pine(x, y, rng.uniform(0.8, 1.35)); n += 1
 
 # --- falling snow
-for i in range(60):
-    a = rng.uniform(0, 6.28); d = rng.uniform(0, R + 1)
-    ball(FLAKE, (d * math.cos(a), d * math.sin(a), rng.uniform(0.6, 7.0)), rng.uniform(0.04, 0.08), 0)
+for g in range(3):  # three sheets of flakes bobbing out of step
+    with animated("snow-%d" % g, (0, 0, 3.5), "bob z %.1f %d; bob x 0.3 %d" % (0.5 + 0.15 * g, 5 + g, 9 + g)):
+        for i in range(20):
+            a = rng.uniform(0, 6.28); d = rng.uniform(0, R + 1)
+            ball(FLAKE, (d * math.cos(a), d * math.sin(a), rng.uniform(0.6, 7.0)), rng.uniform(0.04, 0.08), 0)
 
 join_by_material()
 export(os.path.join(out_dir(), "winter-cabin.glb"))
