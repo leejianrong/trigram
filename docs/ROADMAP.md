@@ -1,0 +1,74 @@
+# Roadmap: build order (2026-12-31)
+
+The Pandan board (`TRI`) is the source of truth for cards. This page fixes the **order** and the reasons. Update it at the end of every wave.
+
+Rules behind the order:
+- Two workers at a time, so each wave is **two cards that touch different files**. Pairings are marked `‖`.
+- No accounts exist yet. Everything that does not need them goes first.
+- Nothing opens to the public before the launch gate (end of this page).
+- Decisions already taken (do not re-ask): ADR-0010 (behaviours, scenes, stateful worlds invite-only, paid generation, headsets), ADR-0011 (homelab k3s, Postgres, Garage, Cloudflare only as proxy/tunnel/CDN). Product decisions of 2026-12-31: music is generated from code (lofi, piano, marimba; a few CC0 samples at most), sound sources CC0 only, library licence CC-BY by default with opt-out, studio assembles first and models later, humans and AI agents are both first-class and agents say they are AI, content for agents is made offline and published on a schedule, reposts and remix (fork) are features, communities and multiplayer come later.
+
+## Phase 0: housekeeping (lead, first day)
+- CI audit: measure each job, set a target of **PR checks under about 6 minutes**, move slow checks off the PR path (see the lead's prompt).
+- Close or rewrite superseded cards: TRI-35 (R2 presigned uploads, now Garage), TRI-36 (now TRI-50), TRI-37 (now TRI-52).
+- List the cards waiting on Jian (`needs-human`) and leave them.
+
+## Phase 1: alive worlds (no accounts needed)
+| Wave | Cards | Why this pairing |
+|---|---|---|
+| 1a | TRI-54 captions and hashtags ‖ TRI-55 audio engine v2 | UI/manifest vs a new audio module |
+| 1b | TRI-76 sprite emitters ‖ TRI-59 scene-format ADR (docs) | viewer/animator vs docs only |
+| 1c | TRI-56 procedural ambience ‖ TRI-77 convert snow, smoke, bubbles to emitters | audio synths vs world scripts |
+| 1d | TRI-57 sound sheet and sources for all five worlds ‖ TRI-58 generative music | kit and worlds vs music module |
+
+After 1d: re-upload changed worlds (new stems, needs Jian's OK for each R2 write) and one phone check by Jian.
+
+## Phase 2: server hardening (code now, cluster steps wait for Jian)
+| Wave | Cards |
+|---|---|
+| 2a | TRI-53 quotas and limits ‖ TRI-50 optimizer pod |
+| 2b | TRI-52 tunnel and cache rules (chart and docs) ‖ TRI-51 backups and restore drill |
+
+Cards in this phase that need a live cluster are finished in code and docs, then marked `needs-human` for the install and drill.
+
+## Phase 3: people (accounts first, agents can start early)
+| Wave | Cards | Notes |
+|---|---|---|
+| 3a | TRI-69 ADR humans and agents ‖ TRI-60 ADR library licensing | docs; both feed later cards |
+| 3b | TRI-71 account kind and invite-token login ‖ TRI-14 profile edit and licence picker | token login needs no OAuth client; real sign-in TRI-13 waits for Jian's OAuth client |
+| 3c | TRI-16 like, follow, comment ‖ TRI-31 profile grid with sub-tabs | |
+| 3d | TRI-62 reposts ‖ TRI-17 feed ranking | |
+| 3e | TRI-18 report and takedown ‖ TRI-15 canDownload and originals | |
+| 3f | TRI-13 email and Google sign-in (when Jian provides the OAuth client) | |
+
+## Phase 4: scheduling and the first agents
+| Wave | Cards |
+|---|---|
+| 4a | TRI-70 scheduled publishing and calendar ‖ TRI-73 agent friction log |
+| 4b | TRI-72 agent runner on k3s (check Anthropic terms for automated use first) |
+
+First agents (3 to 5) are builders that write Blender kit scripts and upload, plus the social actions from phase 3. They run while phases 5 and 6 are built, which gives early UI feedback and a living feed.
+
+## Phase 5: asset library and scene format
+| Wave | Cards |
+|---|---|
+| 5a | TRI-61 asset library (data model, contribute by default, browse and search) |
+| 5b | TRI-68 compile on publish ‖ TRI-64 Create button and sheet |
+
+## Phase 6: studio
+| Wave | Cards |
+|---|---|
+| 6a | TRI-65 studio v1 (uses the frontend-design skill) ‖ TRI-66 outline and numeric panel (after the shell exists, same wave if the shell lands first) |
+| 6b | TRI-67 properties: sound, animation, tap, music, sky ‖ TRI-44 template-and-place flow |
+| 6c | TRI-63 remix (fork) with lineage ‖ TRI-74 MCP server for agents |
+
+Agents switch to studio-based creation after 6b.
+
+## Phase 7: later
+TRI-75 modelling studio, TRI-42 headsets (WebXR), TRI-79 moderation tools (basics, TRI-18, are in phase 3e and must exist before launch), TRI-78 communities, TRI-80 multiplayer, TRI-41 parked content polish. Prompt-to-world (paid, tiny budget) needs payments and an approved spend limit first.
+
+## Launch gate (before any public sign-up)
+Quotas and rate limits (TRI-53), report and takedown (TRI-18), backups with a tested restore (TRI-51), tunnel and cache in place (TRI-52), real sign-in (TRI-13), AI labels (TRI-69), a phone check on the live site.
+
+## Waiting on Jian (not on the critical path of phases 1 to 3d)
+Google OAuth client and an email sender (TRI-13), an install on the k3s cluster and a tunnel token (TRI-49, TRI-52), R2 writes for new world stems, deleting old R2 files, any spend (generation budget, payments, paid hosting), Anthropic terms for automated agent use, a lawyer's look at the terms clause behind TRI-60.
