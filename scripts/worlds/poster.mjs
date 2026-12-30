@@ -13,12 +13,13 @@ const server = http.createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
   const file = p === "/model.glb" ? glb : p.startsWith("/node_modules/three/") || p === "/optimizer/poster.html" ? path.join(ROOT, p) : null;
   if (!file) return void res.writeHead(404).end();
-  try { res.writeHead(200, { "content-type": file.endsWith(".glb") ? "model/gltf-binary" : file.endsWith(".html") ? "text/html" : "text/javascript" }).end(await fs.readFile(file)); } catch { res.writeHead(404).end(); }
+  let body; try { body = await fs.readFile(file); } catch { return void res.writeHead(404).end(); }
+  res.writeHead(200, { "content-type": file.endsWith(".glb") ? "model/gltf-binary" : file.endsWith(".html") ? "text/html" : "text/javascript" }).end(body);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 540, height: 960 } });
+  const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
   page.on("pageerror", (e) => console.error("pageerror", e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/optimizer/poster.html?src=/model.glb${world ? "&world=1" : ""}`);
   await page.waitForFunction(() => document.title === "done", null, { timeout: 60000 });
