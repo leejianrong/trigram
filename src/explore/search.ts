@@ -2,12 +2,12 @@ import type { FeedItem } from "../feed/manifest";
 
 export type Filter = "all" | "asset" | "world";
 
-/** What a post can be found by: its title, author, kind and licence. (Tags arrive with the post editor.) */
-const haystack = (i: FeedItem) => `${i.title} ${i.author} ${i.credit?.by ?? ""} ${i.kind} ${i.license}`.toLowerCase();
+/** What a post can be found by: its title, caption, tags, author, kind and licence. */
+const haystack = (i: FeedItem) => `${i.title} ${i.description} ${i.tags.join(" ")} ${i.author} ${i.credit?.by ?? ""} ${i.kind} ${i.license}`.toLowerCase();
 
-/** Every word of the query must appear somewhere. Earlier matches rank higher: title start, title word, title, then author and the rest. Ties keep feed order. */
+/** Every word of the query must appear somewhere. A leading # is ignored, so "#cozy" finds the tag. Earlier matches rank higher: title start, title word, title, tag, then author and the rest. Ties keep feed order. */
 export function searchItems(items: FeedItem[], query: string, filter: Filter): FeedItem[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = query.toLowerCase().replace(/#/g, " ").split(/\s+/).filter(Boolean);
   const pool = filter === "all" ? items : items.filter((i) => i.kind === filter);
   if (!words.length) return pool;
   const scored: [number, number, FeedItem][] = [];
@@ -20,6 +20,7 @@ export function searchItems(items: FeedItem[], query: string, filter: Filter): F
       if (title.startsWith(w)) score += 4;
       else if (title.split(/[^a-z0-9]+/).includes(w)) score += 3;
       else if (title.includes(w)) score += 2;
+      else if (item.tags.includes(w)) score += 2;
       else if (`${item.author} ${item.credit?.by ?? ""}`.toLowerCase().includes(w)) score += 1;
     }
     scored.push([score, index, item]);

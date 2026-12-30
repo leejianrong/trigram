@@ -12,6 +12,12 @@ describe("manifest", () => {
     expect(item?.upAxis).toBe("+y");
   });
 
+  it("normalises tags and defaults the caption", () => {
+    const [bare, tagged] = parseManifest([entry, { ...entry, id: "b", description: "A pot.", tags: ["#Brass", "brass", "Kitchen"] }], "https://m.example");
+    expect(bare).toMatchObject({ description: "", tags: [] });
+    expect(tagged).toMatchObject({ description: "A pot.", tags: ["brass", "kitchen"] });
+  });
+
   it("rejects entries without a file or poster", () => {
     expect(() => parseManifest([{ ...entry, file: "" }], "https://m.example")).toThrow(/incomplete/);
     expect(() => parseManifest({}, "https://m.example")).toThrow(/array/);

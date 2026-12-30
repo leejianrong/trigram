@@ -32,13 +32,20 @@ describe("schema", () => {
 describe("posts API", () => {
   it("creates a draft and reads it back (create and read a Post)", async () => {
     const e = env();
-    const res = await call(e, "POST", "/posts", { ...good, description: "Downtown", download_allowed: true }, "ana");
+    const res = await call(e, "POST", "/posts", { ...good, description: "Downtown", tags: ["#Night", "night", "Street"], download_allowed: true }, "ana");
     expect(res.status).toBe(201);
     const post = await res.json();
-    expect(post).toMatchObject({ kind: "world", title: "My street", license: "CC-BY-4.0", download_allowed: true, price_cents: null, currency: null, status: "draft", version: 1, owner_id: "ana", media_id: null });
+    expect(post).toMatchObject({ kind: "world", title: "My street", description: "Downtown", tags: ["night", "street"], license: "CC-BY-4.0", download_allowed: true, price_cents: null, currency: null, status: "draft", version: 1, owner_id: "ana", media_id: null });
     const read = await call(e, "GET", `/posts/${post.id}`, undefined, "ana");
     expect(read.status).toBe(200);
     expect(await read.json()).toEqual(post);
+  });
+
+  it("rejects tags that are not a list of strings, and defaults to none", async () => {
+    const e = env();
+    expect((await call(e, "POST", "/posts", { ...good, tags: "night" }, "ana")).status).toBe(400);
+    expect((await call(e, "POST", "/posts", { ...good, tags: [1] }, "ana")).status).toBe(400);
+    expect(await (await call(e, "POST", "/posts", good, "ana")).json()).toMatchObject({ tags: [] });
   });
 
   it("defaults download to off", async () => {

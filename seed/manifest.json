@@ -10,7 +10,16 @@
     "poster": "trigram-pyramid.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/trigram-pyramid.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/trigram-pyramid.glb",
+    "description": "The Trigram logo as a 16-triangle pyramid. The smallest post in the feed.",
+    "tags": [
+      "trigram",
+      "logo",
+      "lowpoly",
+      "pyramid",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "asteroid-garden",
@@ -23,7 +32,17 @@
     "poster": "asteroid-garden-3.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/asteroid-garden.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/asteroid-garden.glb",
+    "description": "A garden of floating rocks and glowing plants drifting in open space. Fly between them.",
+    "tags": [
+      "space",
+      "garden",
+      "floating",
+      "sci-fi",
+      "calm",
+      "world",
+      "cc0"
+    ]
   },
   {
     "id": "coral-reef",
@@ -36,7 +55,17 @@
     "poster": "coral-reef-3.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/coral-reef.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/coral-reef.glb",
+    "description": "A reef of branching coral, anemones and shells on the seabed.",
+    "tags": [
+      "underwater",
+      "reef",
+      "ocean",
+      "coral",
+      "nature",
+      "world",
+      "cc0"
+    ]
   },
   {
     "id": "desert-ruins",
@@ -49,7 +78,16 @@
     "poster": "desert-ruins-3.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/desert-ruins.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/desert-ruins.glb",
+    "description": "Broken columns and arches half buried in sand, lit by low golden sun.",
+    "tags": [
+      "desert",
+      "ruins",
+      "sunset",
+      "ancient",
+      "world",
+      "cc0"
+    ]
   },
   {
     "id": "winter-cabin",
@@ -62,7 +100,17 @@
     "poster": "winter-cabin-4.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/winter-cabin.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/winter-cabin.glb",
+    "description": "A wooden cabin in a snowy clearing ringed by pines.",
+    "tags": [
+      "winter",
+      "snow",
+      "cabin",
+      "cozy",
+      "forest",
+      "world",
+      "cc0"
+    ]
   },
   {
     "id": "island",
@@ -75,7 +123,16 @@
     "poster": "island-5.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/island.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/island.glb",
+    "description": "A small village on an island that floats above the clouds.",
+    "tags": [
+      "island",
+      "village",
+      "floating",
+      "fantasy",
+      "world",
+      "cc0"
+    ]
   },
   {
     "id": "lofi-room",
@@ -88,7 +145,17 @@
     "poster": "lofi-room-2.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/lofi-room.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/worlds/lofi-room.glb",
+    "description": "A cozy room at night: desk lamp, records and rain on the window.",
+    "tags": [
+      "lofi",
+      "room",
+      "night",
+      "cozy",
+      "interior",
+      "world",
+      "cc0"
+    ]
   },
   {
     "id": "potion-green-brew",
@@ -101,7 +168,18 @@
     "poster": "potion-green-brew.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-green-brew.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-green-brew.glb",
+    "description": "Green mushroom brew: a potion bottle to orbit and inspect up close.",
+    "tags": [
+      "potion",
+      "bottle",
+      "fantasy",
+      "glass",
+      "green",
+      "mushroom",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "potion-gold-bottle",
@@ -114,7 +192,17 @@
     "poster": "potion-gold-bottle.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-gold-bottle.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-gold-bottle.glb",
+    "description": "Gold potion bottle: a potion bottle to orbit and inspect up close.",
+    "tags": [
+      "potion",
+      "bottle",
+      "fantasy",
+      "glass",
+      "gold",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "potion-pink-erlenmeyer",
@@ -127,7 +215,17 @@
     "poster": "potion-pink-erlenmeyer.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-pink-erlenmeyer.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-pink-erlenmeyer.glb",
+    "description": "Pink potion flask: a potion bottle to orbit and inspect up close.",
+    "tags": [
+      "potion",
+      "bottle",
+      "fantasy",
+      "glass",
+      "pink",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "potion-cyan-vial",
@@ -140,7 +238,17 @@
     "poster": "potion-cyan-vial.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-cyan-vial.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-cyan-vial.glb",
+    "description": "Cyan potion vial: a potion bottle to orbit and inspect up close.",
+    "tags": [
+      "potion",
+      "bottle",
+      "fantasy",
+      "glass",
+      "cyan",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "potion-purple-flask",
@@ -153,7 +261,17 @@
     "poster": "potion-purple-flask.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-purple-flask.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/potion-purple-flask.glb",
+    "description": "Purple potion flask: a potion bottle to orbit and inspect up close.",
+    "tags": [
+      "potion",
+      "bottle",
+      "fantasy",
+      "glass",
+      "purple",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "succulent-jade",
@@ -166,7 +284,16 @@
     "poster": "succulent-jade.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/succulent-jade.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/succulent-jade.glb",
+    "description": "Jade plant: a potted succulent to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "succulent",
+      "houseplant",
+      "jade",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "succulent-snake-plant",
@@ -179,7 +306,16 @@
     "poster": "succulent-snake-plant.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/succulent-snake-plant.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/succulent-snake-plant.glb",
+    "description": "Snake plant: a potted succulent to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "succulent",
+      "houseplant",
+      "snake",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "succulent-barrel-cactus",
@@ -192,7 +328,17 @@
     "poster": "succulent-barrel-cactus.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/succulent-barrel-cactus.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/succulent-barrel-cactus.glb",
+    "description": "Barrel cactus: a potted succulent to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "succulent",
+      "houseplant",
+      "barrel",
+      "cactus",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "succulent-echeveria",
@@ -205,7 +351,17 @@
     "poster": "succulent-echeveria.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/succulent-echeveria.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/succulent-echeveria.glb",
+    "description": "Echeveria in terracotta: a potted succulent to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "succulent",
+      "houseplant",
+      "echeveria",
+      "terracotta",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "food-dumplings",
@@ -218,7 +374,16 @@
     "poster": "food-dumplings.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/food-dumplings.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/food-dumplings.glb",
+    "description": "Dumpling basket: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "dumpling",
+      "basket",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "food-nigiri",
@@ -231,7 +396,16 @@
     "poster": "food-nigiri.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/food-nigiri.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/food-nigiri.glb",
+    "description": "Nigiri plate: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "nigiri",
+      "plate",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "food-ramen",
@@ -244,7 +418,16 @@
     "poster": "food-ramen.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/food-ramen.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/food-ramen.glb",
+    "description": "Ramen bowl: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "ramen",
+      "bowl",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "retro-rotary-phone",
@@ -257,7 +440,17 @@
     "poster": "retro-rotary-phone.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/retro-rotary-phone.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/retro-rotary-phone.glb",
+    "description": "Rotary phone: a retro electronics piece to orbit and inspect up close.",
+    "tags": [
+      "retro",
+      "vintage",
+      "electronics",
+      "rotary",
+      "phone",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "retro-crt-tv",
@@ -270,7 +463,16 @@
     "poster": "retro-crt-tv.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/retro-crt-tv.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/retro-crt-tv.glb",
+    "description": "CRT television: a retro electronics piece to orbit and inspect up close.",
+    "tags": [
+      "retro",
+      "vintage",
+      "electronics",
+      "television",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "retro-cassette",
@@ -283,7 +485,17 @@
     "poster": "retro-cassette.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/retro-cassette.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/retro-cassette.glb",
+    "description": "Cassette tape: a retro electronics piece to orbit and inspect up close.",
+    "tags": [
+      "retro",
+      "vintage",
+      "electronics",
+      "cassette",
+      "tape",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "retro-handheld",
@@ -296,7 +508,16 @@
     "poster": "retro-handheld.poster.webp",
     "license": "CC0-1.0",
     "author": "Trigram",
-    "source": "https://github.com/leejianrong/trigram/blob/main/props/retro-handheld.glb"
+    "source": "https://github.com/leejianrong/trigram/blob/main/props/retro-handheld.glb",
+    "description": "Retro handheld console: a retro electronics piece to orbit and inspect up close.",
+    "tags": [
+      "retro",
+      "vintage",
+      "electronics",
+      "handheld",
+      "asset",
+      "cc0"
+    ]
   },
   {
     "id": "mountain",
@@ -310,7 +531,17 @@
     "license": "CC-BY-4.0",
     "author": "lastloginname",
     "source": "https://github.com/marcelpadilla/splats/tree/main/data/mountain",
-    "upAxis": "-y"
+    "upAxis": "-y",
+    "description": "A splat scan of a mountain, best seen from far away.",
+    "tags": [
+      "mountain",
+      "landscape",
+      "scan",
+      "splat",
+      "nature",
+      "world",
+      "ccby"
+    ]
   },
   {
     "id": "chinese-sofa",
@@ -323,7 +554,18 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/chinese_sofa",
-    "poster": "chinese-sofa.poster.webp"
+    "poster": "chinese-sofa.poster.webp",
+    "description": "Chinese Sofa: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "chinese",
+      "sofa",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "standing-chalkboard",
@@ -336,7 +578,17 @@
     "license": "CC0-1.0",
     "author": "ParzivalCG",
     "source": "https://polyhaven.com/a/standing_chalkboard_01",
-    "poster": "standing-chalkboard.poster.webp"
+    "poster": "standing-chalkboard.poster.webp",
+    "description": "Standing Chalkboard: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "standing",
+      "chalkboard",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "carved-elephant",
@@ -349,7 +601,18 @@
     "license": "CC0-1.0",
     "author": "Greg Zaal",
     "source": "https://polyhaven.com/a/carved_wooden_elephant",
-    "poster": "carved-elephant.poster.webp"
+    "poster": "carved-elephant.poster.webp",
+    "description": "Carved Wooden Elephant: a figure to orbit and inspect up close.",
+    "tags": [
+      "statue",
+      "figure",
+      "sculpture",
+      "carved",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "brass-pot",
@@ -362,7 +625,17 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/brass_pot_02",
-    "poster": "brass-pot.poster.webp"
+    "poster": "brass-pot.poster.webp",
+    "description": "Brass Pot: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "brass",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "worn-bookshelf",
@@ -375,7 +648,17 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
-    "poster": "worn-bookshelf.poster.webp"
+    "poster": "worn-bookshelf.poster.webp",
+    "description": "Wooden Bookshelf Worn: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "wooden",
+      "bookshelf",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "hanging-lamp",
@@ -388,7 +671,17 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/hanging_industrial_lamp",
-    "poster": "hanging-lamp.poster.webp"
+    "poster": "hanging-lamp.poster.webp",
+    "description": "Hanging Industrial Lamp: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "hanging",
+      "industrial",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "fire-escape",
@@ -401,7 +694,18 @@
     "license": "CC0-1.0",
     "author": "Juniix",
     "source": "https://polyhaven.com/a/modular_fire_escape",
-    "poster": "fire-escape.poster.webp"
+    "poster": "fire-escape.poster.webp",
+    "description": "Modular Fire Escape: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "fire",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "industrial-pipes",
@@ -414,7 +718,18 @@
     "license": "CC0-1.0",
     "author": "Jorge Camacho",
     "source": "https://polyhaven.com/a/modular_industrial_pipes_01",
-    "poster": "industrial-pipes.poster.webp"
+    "poster": "industrial-pipes.poster.webp",
+    "description": "Modular Industrial Pipes: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "industrial",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "brass-candleholders",
@@ -427,7 +742,18 @@
     "license": "CC0-1.0",
     "author": "Tina",
     "source": "https://polyhaven.com/a/brass_candleholders",
-    "poster": "brass-candleholders.poster.webp"
+    "poster": "brass-candleholders.poster.webp",
+    "description": "Brass Candleholders: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "brass",
+      "candleholders",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-pier",
@@ -440,7 +766,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/modular_wooden_pier",
-    "poster": "wooden-pier.poster.webp"
+    "poster": "wooden-pier.poster.webp",
+    "description": "Modular Wooden Pier: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "coffee-cart",
@@ -453,7 +790,17 @@
     "license": "CC0-1.0",
     "author": "Joe Seabuhr",
     "source": "https://polyhaven.com/a/CoffeeCart_01",
-    "poster": "coffee-cart.poster.webp"
+    "poster": "coffee-cart.poster.webp",
+    "description": "Coffee Cart: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "coffee",
+      "cart",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "horse-statue",
@@ -466,7 +813,17 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/horse_statue_01",
-    "poster": "horse-statue.poster.webp"
+    "poster": "horse-statue.poster.webp",
+    "description": "Horse Statue: a figure to orbit and inspect up close.",
+    "tags": [
+      "statue",
+      "figure",
+      "sculpture",
+      "horse",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "workshop",
@@ -535,7 +892,17 @@
         "license": "CC0-1.0"
       }
     ],
-    "poster": "workshop.poster.webp"
+    "poster": "workshop.poster.webp",
+    "description": "A cluttered workshop with benches, tools and half-finished projects.",
+    "tags": [
+      "workshop",
+      "tools",
+      "interior",
+      "scan",
+      "world",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "lantern-lounge",
@@ -610,7 +977,17 @@
         "license": "CC0-1.0"
       }
     ],
-    "poster": "lantern-lounge.poster.webp"
+    "poster": "lantern-lounge.poster.webp",
+    "description": "A dim lounge lit by paper lanterns.",
+    "tags": [
+      "lounge",
+      "lantern",
+      "interior",
+      "cozy",
+      "world",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "harbour",
@@ -673,7 +1050,17 @@
         "license": "CC0-1.0"
       }
     ],
-    "poster": "harbour.poster.webp"
+    "poster": "harbour.poster.webp",
+    "description": "A corner of a harbour with boats, ropes and wet stone.",
+    "tags": [
+      "harbour",
+      "boats",
+      "waterfront",
+      "scene",
+      "world",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "back-alley",
@@ -736,7 +1123,17 @@
         "license": "CC0-1.0"
       }
     ],
-    "poster": "back-alley.poster.webp"
+    "poster": "back-alley.poster.webp",
+    "description": "A narrow back alley with pipes, bins and fire escapes.",
+    "tags": [
+      "alley",
+      "city",
+      "urban",
+      "scene",
+      "world",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "tree",
@@ -750,7 +1147,16 @@
     "license": "CC-BY-4.0",
     "author": "warmarine759",
     "source": "https://github.com/marcelpadilla/splats/tree/main/data/tree",
-    "upAxis": "-y"
+    "upAxis": "-y",
+    "description": "A single tree captured as a Gaussian splat.",
+    "tags": [
+      "tree",
+      "nature",
+      "scan",
+      "splat",
+      "world",
+      "ccby"
+    ]
   },
   {
     "id": "pizza",
@@ -764,7 +1170,16 @@
     "license": "CC-BY-4.0",
     "author": "Rigsters",
     "source": "https://github.com/marcelpadilla/splats/tree/main/data/pizza",
-    "upAxis": "-y"
+    "upAxis": "-y",
+    "description": "A whole pizza captured as a Gaussian splat. Orbit it.",
+    "tags": [
+      "pizza",
+      "food",
+      "scan",
+      "splat",
+      "world",
+      "ccby"
+    ]
   },
   {
     "id": "plant-scan",
@@ -778,7 +1193,16 @@
     "license": "CC-BY-4.0",
     "author": "Marcel Padilla",
     "source": "https://github.com/marcelpadilla/splats/tree/main/data/plant",
-    "upAxis": "-y"
+    "upAxis": "-y",
+    "description": "A houseplant in its pot, scanned as a Gaussian splat.",
+    "tags": [
+      "plant",
+      "houseplant",
+      "scan",
+      "splat",
+      "world",
+      "ccby"
+    ]
   },
   {
     "id": "street",
@@ -806,6 +1230,16 @@
         "license": "CC-BY-4.0",
         "source": "https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970"
       }
+    ],
+    "description": "A street intersection with a parked car, decimated to the 1M splat cap. Z-up scan.",
+    "tags": [
+      "street",
+      "city",
+      "intersection",
+      "scan",
+      "splat",
+      "world",
+      "ccby"
     ]
   },
   {
@@ -819,7 +1253,15 @@
     "license": "CC0-1.0",
     "author": "Rajil Jose Macatangay",
     "source": "https://polyhaven.com/a/Camera_01",
-    "poster": "camera-01.poster.webp"
+    "poster": "camera-01.poster.webp",
+    "description": "Camera: a camera to orbit and inspect up close.",
+    "tags": [
+      "camera",
+      "gadget",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "potted-plant-02",
@@ -832,7 +1274,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/potted_plant_02",
-    "poster": "potted-plant-02.poster.webp"
+    "poster": "potted-plant-02.poster.webp",
+    "description": "Potted Plant: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "potted",
+      "plant",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "marble-bust-01",
@@ -845,7 +1298,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/marble_bust_01",
-    "poster": "marble-bust-01.poster.webp"
+    "poster": "marble-bust-01.poster.webp",
+    "description": "Marble Bust: a figure to orbit and inspect up close.",
+    "tags": [
+      "statue",
+      "figure",
+      "sculpture",
+      "marble",
+      "bust",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "rock-moss-set-02",
@@ -858,7 +1322,17 @@
     "license": "CC0-1.0",
     "author": "Kless Gyzen",
     "source": "https://polyhaven.com/a/rock_moss_set_02",
-    "poster": "rock-moss-set-02.poster.webp"
+    "poster": "rock-moss-set-02.poster.webp",
+    "description": "Rock Moss Set: a rock to orbit and inspect up close.",
+    "tags": [
+      "rock",
+      "stone",
+      "nature",
+      "moss",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "television-01",
@@ -871,7 +1345,17 @@
     "license": "CC0-1.0",
     "author": "Gabriel Radić",
     "source": "https://polyhaven.com/a/Television_01",
-    "poster": "television-01.poster.webp"
+    "poster": "television-01.poster.webp",
+    "description": "Television: a retro electronics piece to orbit and inspect up close.",
+    "tags": [
+      "retro",
+      "vintage",
+      "electronics",
+      "television",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "rock-moss-set-01",
@@ -884,7 +1368,17 @@
     "license": "CC0-1.0",
     "author": "Kless Gyzen",
     "source": "https://polyhaven.com/a/rock_moss_set_01",
-    "poster": "rock-moss-set-01.poster.webp"
+    "poster": "rock-moss-set-01.poster.webp",
+    "description": "Rock Moss Set: a rock to orbit and inspect up close.",
+    "tags": [
+      "rock",
+      "stone",
+      "nature",
+      "moss",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "fern-02",
@@ -897,7 +1391,17 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel, Rico Cilliers",
     "source": "https://polyhaven.com/a/fern_02",
-    "poster": "fern-02.poster.webp"
+    "poster": "fern-02.poster.webp",
+    "description": "Fern: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "fern",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "potted-plant-04",
@@ -910,7 +1414,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/potted_plant_04",
-    "poster": "potted-plant-04.poster.webp"
+    "poster": "potted-plant-04.poster.webp",
+    "description": "Potted Plant: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "potted",
+      "plant",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "sofa-02",
@@ -923,7 +1438,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/sofa_02",
-    "poster": "sofa-02.poster.webp"
+    "poster": "sofa-02.poster.webp",
+    "description": "Sofa: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "sofa",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "lantern-01",
@@ -936,7 +1461,16 @@
     "license": "CC0-1.0",
     "author": "Rajil Jose Macatangay",
     "source": "https://polyhaven.com/a/Lantern_01",
-    "poster": "lantern-01.poster.webp"
+    "poster": "lantern-01.poster.webp",
+    "description": "Lantern: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "lantern",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "dandelion-01",
@@ -949,7 +1483,17 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel, Rico Cilliers",
     "source": "https://polyhaven.com/a/dandelion_01",
-    "poster": "dandelion-01.poster.webp"
+    "poster": "dandelion-01.poster.webp",
+    "description": "Dandelion: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "dandelion",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "potted-plant-01",
@@ -962,7 +1506,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/potted_plant_01",
-    "poster": "potted-plant-01.poster.webp"
+    "poster": "potted-plant-01.poster.webp",
+    "description": "Potted Plant: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "potted",
+      "plant",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-table-02",
@@ -975,7 +1530,16 @@
     "license": "CC0-1.0",
     "author": "Serhii Khromov",
     "source": "https://polyhaven.com/a/wooden_table_02",
-    "poster": "wooden-table-02.poster.webp"
+    "poster": "wooden-table-02.poster.webp",
+    "description": "Wooden Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wine-bottles-01",
@@ -988,7 +1552,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers, Jurita Burger",
     "source": "https://polyhaven.com/a/wine_bottles_01",
-    "poster": "wine-bottles-01.poster.webp"
+    "poster": "wine-bottles-01.poster.webp",
+    "description": "Wine Bottles: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "wine",
+      "bottles",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "barrel-01",
@@ -1001,7 +1576,17 @@
     "license": "CC0-1.0",
     "author": "Jorge Camacho",
     "source": "https://polyhaven.com/a/Barrel_01",
-    "poster": "barrel-01.poster.webp"
+    "poster": "barrel-01.poster.webp",
+    "description": "Barrel: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "barrel",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "food-apple-01",
@@ -1014,7 +1599,16 @@
     "license": "CC0-1.0",
     "author": "Oliver Harries",
     "source": "https://polyhaven.com/a/food_apple_01",
-    "poster": "food-apple-01.poster.webp"
+    "poster": "food-apple-01.poster.webp",
+    "description": "Food Apple: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "apple",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "sofa-03",
@@ -1027,7 +1621,17 @@
     "license": "CC0-1.0",
     "author": "Fran Calvente",
     "source": "https://polyhaven.com/a/sofa_03",
-    "poster": "sofa-03.poster.webp"
+    "poster": "sofa-03.poster.webp",
+    "description": "Sofa: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "sofa",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "ship-pinnace",
@@ -1040,7 +1644,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran",
     "source": "https://polyhaven.com/a/ship_pinnace",
-    "poster": "ship-pinnace.poster.webp"
+    "poster": "ship-pinnace.poster.webp",
+    "description": "Ship Pinnace: a sailing ship to orbit and inspect up close.",
+    "tags": [
+      "ship",
+      "boat",
+      "sea",
+      "nautical",
+      "pinnace",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "chess-set",
@@ -1053,7 +1668,16 @@
     "license": "CC0-1.0",
     "author": "Riley Queen",
     "source": "https://polyhaven.com/a/chess_set",
-    "poster": "chess-set.poster.webp"
+    "poster": "chess-set.poster.webp",
+    "description": "Chess Set: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "chess",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "concrete-cat-statue",
@@ -1066,7 +1690,17 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers, Riley Queen",
     "source": "https://polyhaven.com/a/concrete_cat_statue",
-    "poster": "concrete-cat-statue.poster.webp"
+    "poster": "concrete-cat-statue.poster.webp",
+    "description": "Concrete Cat Statue: a figure to orbit and inspect up close.",
+    "tags": [
+      "statue",
+      "figure",
+      "sculpture",
+      "concrete",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "tea-set-01",
@@ -1079,7 +1713,16 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock, Rico Cilliers, Jurita Burger",
     "source": "https://polyhaven.com/a/tea_set_01",
-    "poster": "tea-set-01.poster.webp"
+    "poster": "tea-set-01.poster.webp",
+    "description": "Tea Set: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "modern-arm-chair-01",
@@ -1092,7 +1735,17 @@
     "license": "CC0-1.0",
     "author": "Vibrant Nordic",
     "source": "https://polyhaven.com/a/modern_arm_chair_01",
-    "poster": "modern-arm-chair-01.poster.webp"
+    "poster": "modern-arm-chair-01.poster.webp",
+    "description": "Modern Arm Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "modern",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "dry-branches-medium-01",
@@ -1105,7 +1758,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/dry_branches_medium_01",
-    "poster": "dry-branches-medium-01.poster.webp"
+    "poster": "dry-branches-medium-01.poster.webp",
+    "description": "Dry Branches Medium: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "branches",
+      "medium",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "boulder-01",
@@ -1118,7 +1782,17 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/boulder_01",
-    "poster": "boulder-01.poster.webp"
+    "poster": "boulder-01.poster.webp",
+    "description": "Boulder: a rock to orbit and inspect up close.",
+    "tags": [
+      "rock",
+      "stone",
+      "nature",
+      "boulder",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "rubber-duck-toy",
@@ -1131,7 +1805,18 @@
     "license": "CC0-1.0",
     "author": "Plat251",
     "source": "https://polyhaven.com/a/rubber_duck_toy",
-    "poster": "rubber-duck-toy.poster.webp"
+    "poster": "rubber-duck-toy.poster.webp",
+    "description": "Rubber Duck Toy: a figure to orbit and inspect up close.",
+    "tags": [
+      "statue",
+      "figure",
+      "sculpture",
+      "rubber",
+      "duck",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "sofa-01",
@@ -1144,7 +1829,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/Sofa_01",
-    "poster": "sofa-01.poster.webp"
+    "poster": "sofa-01.poster.webp",
+    "description": "Sofa: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "sofa",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "street-rat",
@@ -1157,7 +1852,17 @@
     "license": "CC0-1.0",
     "author": "Sean Buckley",
     "source": "https://polyhaven.com/a/street_rat",
-    "poster": "street-rat.poster.webp"
+    "poster": "street-rat.poster.webp",
+    "description": "Street Rat: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "street",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "fancy-picture-frame-01",
@@ -1170,7 +1875,17 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel, Rico Cilliers",
     "source": "https://polyhaven.com/a/fancy_picture_frame_01",
-    "poster": "fancy-picture-frame-01.poster.webp"
+    "poster": "fancy-picture-frame-01.poster.webp",
+    "description": "Fancy Picture Frame: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "fancy",
+      "picture",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "namaqualand-boulder-02",
@@ -1183,7 +1898,18 @@
     "license": "CC0-1.0",
     "author": "Greg Zaal, Rico Cilliers",
     "source": "https://polyhaven.com/a/namaqualand_boulder_02",
-    "poster": "namaqualand-boulder-02.poster.webp"
+    "poster": "namaqualand-boulder-02.poster.webp",
+    "description": "Namaqualand Boulder: a rock to orbit and inspect up close.",
+    "tags": [
+      "rock",
+      "stone",
+      "nature",
+      "namaqualand",
+      "boulder",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "book-encyclopedia-set-01",
@@ -1196,7 +1922,17 @@
     "license": "CC0-1.0",
     "author": "John Malcolm",
     "source": "https://polyhaven.com/a/book_encyclopedia_set_01",
-    "poster": "book-encyclopedia-set-01.poster.webp"
+    "poster": "book-encyclopedia-set-01.poster.webp",
+    "description": "Book Encyclopedia Set: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "book",
+      "encyclopedia",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "alarm-clock-01",
@@ -1209,7 +1945,17 @@
     "license": "CC0-1.0",
     "author": "Yann Kervran, James Ray Cock",
     "source": "https://polyhaven.com/a/alarm_clock_01",
-    "poster": "alarm-clock-01.poster.webp"
+    "poster": "alarm-clock-01.poster.webp",
+    "description": "Alarm Clock: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "alarm",
+      "clock",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "shrub-sorrel-01",
@@ -1222,7 +1968,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/shrub_sorrel_01",
-    "poster": "shrub-sorrel-01.poster.webp"
+    "poster": "shrub-sorrel-01.poster.webp",
+    "description": "Shrub Sorrel: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "shrub",
+      "sorrel",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "round-wooden-table-01",
@@ -1235,7 +1992,17 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/round_wooden_table_01",
-    "poster": "round-wooden-table-01.poster.webp"
+    "poster": "round-wooden-table-01.poster.webp",
+    "description": "Round Wooden Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "round",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "gothiccabinet-01",
@@ -1248,7 +2015,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/GothicCabinet_01",
-    "poster": "gothiccabinet-01.poster.webp"
+    "poster": "gothiccabinet-01.poster.webp",
+    "description": "Gothic Cabinet: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "gothic",
+      "cabinet",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "dead-tree-trunk-02",
@@ -1261,7 +2038,18 @@
     "license": "CC0-1.0",
     "author": "Jenelle van Heerden, Rico Cilliers",
     "source": "https://polyhaven.com/a/dead_tree_trunk_02",
-    "poster": "dead-tree-trunk-02.poster.webp"
+    "poster": "dead-tree-trunk-02.poster.webp",
+    "description": "Dead Tree Trunk: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "dead",
+      "tree",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "anthurium-botany-01",
@@ -1274,7 +2062,18 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel, Rico Cilliers",
     "source": "https://polyhaven.com/a/anthurium_botany_01",
-    "poster": "anthurium-botany-01.poster.webp"
+    "poster": "anthurium-botany-01.poster.webp",
+    "description": "Anthurium Botany: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "anthurium",
+      "botany",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "outdoor-table-chair-set-01",
@@ -1287,7 +2086,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/outdoor_table_chair_set_01",
-    "poster": "outdoor-table-chair-set-01.poster.webp"
+    "poster": "outdoor-table-chair-set-01.poster.webp",
+    "description": "Outdoor Table Chair Set: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "outdoor",
+      "table",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "treasure-chest",
@@ -1300,7 +2110,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/treasure_chest",
-    "poster": "treasure-chest.poster.webp"
+    "poster": "treasure-chest.poster.webp",
+    "description": "Treasure Chest: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "treasure",
+      "chest",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "greenchair-01",
@@ -1313,7 +2134,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/GreenChair_01",
-    "poster": "greenchair-01.poster.webp"
+    "poster": "greenchair-01.poster.webp",
+    "description": "Green Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "green",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "power-box-01",
@@ -1326,7 +2157,17 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers, Yann Kervran",
     "source": "https://polyhaven.com/a/power_box_01",
-    "poster": "power-box-01.poster.webp"
+    "poster": "power-box-01.poster.webp",
+    "description": "Power Box: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "power",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "modular-fort-01",
@@ -1339,7 +2180,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/modular_fort_01",
-    "poster": "modular-fort-01.poster.webp"
+    "poster": "modular-fort-01.poster.webp",
+    "description": "Modular Fort: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "fort",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "classicconsole-01",
@@ -1352,7 +2204,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/ClassicConsole_01",
-    "poster": "classicconsole-01.poster.webp"
+    "poster": "classicconsole-01.poster.webp",
+    "description": "Classic Console: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "classic",
+      "console",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "gothiccommode-01",
@@ -1365,7 +2227,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/GothicCommode_01",
-    "poster": "gothiccommode-01.poster.webp"
+    "poster": "gothiccommode-01.poster.webp",
+    "description": "Gothic Commode: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "gothic",
+      "commode",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "chandelier-03",
@@ -1378,7 +2250,16 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/Chandelier_03",
-    "poster": "chandelier-03.poster.webp"
+    "poster": "chandelier-03.poster.webp",
+    "description": "Chandelier: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "chandelier",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "covered-car",
@@ -1391,7 +2272,16 @@
     "license": "CC0-1.0",
     "author": "MP",
     "source": "https://polyhaven.com/a/covered_car",
-    "poster": "covered-car.poster.webp"
+    "poster": "covered-car.poster.webp",
+    "description": "Covered Car: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "covered",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "gothicbed-01",
@@ -1404,7 +2294,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/GothicBed_01",
-    "poster": "gothicbed-01.poster.webp"
+    "poster": "gothicbed-01.poster.webp",
+    "description": "Gothic Bed: a bedroom piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "bedroom",
+      "soft",
+      "gothic",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "cardboard-box-01",
@@ -1417,7 +2317,17 @@
     "license": "CC0-1.0",
     "author": "Rahul Chaudhary",
     "source": "https://polyhaven.com/a/cardboard_box_01",
-    "poster": "cardboard-box-01.poster.webp"
+    "poster": "cardboard-box-01.poster.webp",
+    "description": "Cardboard Box: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "cardboard",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "ukulele-01",
@@ -1430,7 +2340,16 @@
     "license": "CC0-1.0",
     "author": "Joseph Burgan",
     "source": "https://polyhaven.com/a/Ukulele_01",
-    "poster": "ukulele-01.poster.webp"
+    "poster": "ukulele-01.poster.webp",
+    "description": "Ukulele: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "ukulele",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "chandelier-01",
@@ -1443,7 +2362,16 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/Chandelier_01",
-    "poster": "chandelier-01.poster.webp"
+    "poster": "chandelier-01.poster.webp",
+    "description": "Chandelier: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "chandelier",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "street-lamp-01",
@@ -1456,7 +2384,16 @@
     "license": "CC0-1.0",
     "author": "Josh Dean",
     "source": "https://polyhaven.com/a/street_lamp_01",
-    "poster": "street-lamp-01.poster.webp"
+    "poster": "street-lamp-01.poster.webp",
+    "description": "Street Lamp: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "street",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "woodentable-01",
@@ -1469,7 +2406,16 @@
     "license": "CC0-1.0",
     "author": "Ethan Place",
     "source": "https://polyhaven.com/a/WoodenTable_01",
-    "poster": "woodentable-01.poster.webp"
+    "poster": "woodentable-01.poster.webp",
+    "description": "Wooden Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "ottoman-01",
@@ -1482,7 +2428,17 @@
     "license": "CC0-1.0",
     "author": "Caspian Fortune",
     "source": "https://polyhaven.com/a/Ottoman_01",
-    "poster": "ottoman-01.poster.webp"
+    "poster": "ottoman-01.poster.webp",
+    "description": "Ottoman: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "ottoman",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "nettle-plant",
@@ -1495,7 +2451,17 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel, Rico Cilliers",
     "source": "https://polyhaven.com/a/nettle_plant",
-    "poster": "nettle-plant.poster.webp"
+    "poster": "nettle-plant.poster.webp",
+    "description": "Nettle Plant: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "nettle",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "cannon-01",
@@ -1508,7 +2474,18 @@
     "license": "CC0-1.0",
     "author": "Yann Kervran, James Ray Cock",
     "source": "https://polyhaven.com/a/cannon_01",
-    "poster": "cannon-01.poster.webp"
+    "poster": "cannon-01.poster.webp",
+    "description": "Cannon: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "cannon",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "plastic-monobloc-chair-01",
@@ -1521,7 +2498,18 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/plastic_monobloc_chair_01",
-    "poster": "plastic-monobloc-chair-01.poster.webp"
+    "poster": "plastic-monobloc-chair-01.poster.webp",
+    "description": "Plastic Monobloc Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "plastic",
+      "monobloc",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "ornate-mirror-01",
@@ -1534,7 +2522,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/ornate_mirror_01",
-    "poster": "ornate-mirror-01.poster.webp"
+    "poster": "ornate-mirror-01.poster.webp",
+    "description": "Ornate Mirror: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "ornate",
+      "mirror",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "armchair-01",
@@ -1547,7 +2545,16 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/ArmChair_01",
-    "poster": "armchair-01.poster.webp"
+    "poster": "armchair-01.poster.webp",
+    "description": "Arm Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "steel-frame-shelves-01",
@@ -1560,7 +2567,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/steel_frame_shelves_01",
-    "poster": "steel-frame-shelves-01.poster.webp"
+    "poster": "steel-frame-shelves-01.poster.webp",
+    "description": "Steel Frame Shelves: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "steel",
+      "frame",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-picnic-table",
@@ -1573,7 +2590,17 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/wooden_picnic_table",
-    "poster": "wooden-picnic-table.poster.webp"
+    "poster": "wooden-picnic-table.poster.webp",
+    "description": "Wooden Picnic Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "wooden",
+      "picnic",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wetfloorsign-01",
@@ -1586,7 +2613,19 @@
     "license": "CC0-1.0",
     "author": "Fran Calvente",
     "source": "https://polyhaven.com/a/WetFloorSign_01",
-    "poster": "wetfloorsign-01.poster.webp"
+    "poster": "wetfloorsign-01.poster.webp",
+    "description": "Wet Floor Sign: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "floor",
+      "sign",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "rockingchair-01",
@@ -1599,7 +2638,17 @@
     "license": "CC0-1.0",
     "author": "Jorge Camacho",
     "source": "https://polyhaven.com/a/Rockingchair_01",
-    "poster": "rockingchair-01.poster.webp"
+    "poster": "rockingchair-01.poster.webp",
+    "description": "Rockingchair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "rockingchair",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "boombox",
@@ -1612,7 +2661,17 @@
     "license": "CC0-1.0",
     "author": "Thomas Paul Mouilleron",
     "source": "https://polyhaven.com/a/boombox",
-    "poster": "boombox.poster.webp"
+    "poster": "boombox.poster.webp",
+    "description": "Boombox: a retro electronics piece to orbit and inspect up close.",
+    "tags": [
+      "retro",
+      "vintage",
+      "electronics",
+      "boombox",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "modern-ceiling-lamp-01",
@@ -1625,7 +2684,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/modern_ceiling_lamp_01",
-    "poster": "modern-ceiling-lamp-01.poster.webp"
+    "poster": "modern-ceiling-lamp-01.poster.webp",
+    "description": "Modern Ceiling Lamp: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "modern",
+      "ceiling",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "utility-box-02",
@@ -1638,7 +2707,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/utility_box_02",
-    "poster": "utility-box-02.poster.webp"
+    "poster": "utility-box-02.poster.webp",
+    "description": "Utility Box: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "utility",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "cassette-player",
@@ -1651,7 +2730,18 @@
     "license": "CC0-1.0",
     "author": "Oday Abuzaeed",
     "source": "https://polyhaven.com/a/cassette_player",
-    "poster": "cassette-player.poster.webp"
+    "poster": "cassette-player.poster.webp",
+    "description": "Cassette Player: a retro electronics piece to orbit and inspect up close.",
+    "tags": [
+      "retro",
+      "vintage",
+      "electronics",
+      "cassette",
+      "player",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "security-camera-01",
@@ -1664,7 +2754,16 @@
     "license": "CC0-1.0",
     "author": "Alexander Otterbeck, Yann Kervran",
     "source": "https://polyhaven.com/a/security_camera_01",
-    "poster": "security-camera-01.poster.webp"
+    "poster": "security-camera-01.poster.webp",
+    "description": "Security Camera: a camera to orbit and inspect up close.",
+    "tags": [
+      "camera",
+      "gadget",
+      "security",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "vintage-grandfather-clock-01",
@@ -1677,7 +2776,17 @@
     "license": "CC0-1.0",
     "author": "Yann Kervran, James Ray Cock",
     "source": "https://polyhaven.com/a/vintage_grandfather_clock_01",
-    "poster": "vintage-grandfather-clock-01.poster.webp"
+    "poster": "vintage-grandfather-clock-01.poster.webp",
+    "description": "Vintage Grandfather Clock: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "vintage",
+      "grandfather",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "modular-chainlink-fence",
@@ -1690,7 +2799,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock, Amal Kumar",
     "source": "https://polyhaven.com/a/modular_chainlink_fence",
-    "poster": "modular-chainlink-fence.poster.webp"
+    "poster": "modular-chainlink-fence.poster.webp",
+    "description": "Modular Chainlink Fence: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "chainlink",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "fancy-picture-frame-02",
@@ -1703,7 +2823,17 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel, Rico Cilliers",
     "source": "https://polyhaven.com/a/fancy_picture_frame_02",
-    "poster": "fancy-picture-frame-02.poster.webp"
+    "poster": "fancy-picture-frame-02.poster.webp",
+    "description": "Fancy Picture Frame: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "fancy",
+      "picture",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "schoolchair-01",
@@ -1716,7 +2846,17 @@
     "license": "CC0-1.0",
     "author": "Ethan Place",
     "source": "https://polyhaven.com/a/SchoolChair_01",
-    "poster": "schoolchair-01.poster.webp"
+    "poster": "schoolchair-01.poster.webp",
+    "description": "School Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "school",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "baseball-01",
@@ -1729,7 +2869,16 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/baseball_01",
-    "poster": "baseball-01.poster.webp"
+    "poster": "baseball-01.poster.webp",
+    "description": "Baseball: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "baseball",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "metal-trash-can",
@@ -1742,7 +2891,18 @@
     "license": "CC0-1.0",
     "author": "GurJas Studios",
     "source": "https://polyhaven.com/a/metal_trash_can",
-    "poster": "metal-trash-can.poster.webp"
+    "poster": "metal-trash-can.poster.webp",
+    "description": "Metal Trash Can: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "metal",
+      "trash",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "vintage-wooden-drawer-01",
@@ -1755,7 +2915,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/vintage_wooden_drawer_01",
-    "poster": "vintage-wooden-drawer-01.poster.webp"
+    "poster": "vintage-wooden-drawer-01.poster.webp",
+    "description": "Vintage Wooden Drawer: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "vintage",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "coffee-table-round-01",
@@ -1768,7 +2938,16 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/coffee_table_round_01",
-    "poster": "coffee-table-round-01.poster.webp"
+    "poster": "coffee-table-round-01.poster.webp",
+    "description": "Coffee Table Round: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "coffee",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "drill-01",
@@ -1781,7 +2960,16 @@
     "license": "CC0-1.0",
     "author": "Fernando Quinn",
     "source": "https://polyhaven.com/a/Drill_01",
-    "poster": "drill-01.poster.webp"
+    "poster": "drill-01.poster.webp",
+    "description": "Drill: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "drill",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-crate-01",
@@ -1794,7 +2982,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/wooden_crate_01",
-    "poster": "wooden-crate-01.poster.webp"
+    "poster": "wooden-crate-01.poster.webp",
+    "description": "Wooden Crate: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "wooden",
+      "crate",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "brass-vase-03",
@@ -1807,7 +3006,18 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/brass_vase_03",
-    "poster": "brass-vase-03.poster.webp"
+    "poster": "brass-vase-03.poster.webp",
+    "description": "Brass Vase: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "brass",
+      "vase",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "brass-goblets",
@@ -1820,7 +3030,18 @@
     "license": "CC0-1.0",
     "author": "Tina",
     "source": "https://polyhaven.com/a/brass_goblets",
-    "poster": "brass-goblets.poster.webp"
+    "poster": "brass-goblets.poster.webp",
+    "description": "Brass Goblets: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "brass",
+      "goblets",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "barrel-02",
@@ -1833,7 +3054,17 @@
     "license": "CC0-1.0",
     "author": "Jorge Camacho",
     "source": "https://polyhaven.com/a/Barrel_02",
-    "poster": "barrel-02.poster.webp"
+    "poster": "barrel-02.poster.webp",
+    "description": "Barrel: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "barrel",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wine-barrel-01",
@@ -1846,7 +3077,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/wine_barrel_01",
-    "poster": "wine-barrel-01.poster.webp"
+    "poster": "wine-barrel-01.poster.webp",
+    "description": "Wine Barrel: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "wine",
+      "barrel",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "weed-plant-02",
@@ -1859,7 +3101,17 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel, Rico Cilliers",
     "source": "https://polyhaven.com/a/weed_plant_02",
-    "poster": "weed-plant-02.poster.webp"
+    "poster": "weed-plant-02.poster.webp",
+    "description": "Weed Plant: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "weed",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "exterior-aircon-unit",
@@ -1872,7 +3124,19 @@
     "license": "CC0-1.0",
     "author": "Monsta3D",
     "source": "https://polyhaven.com/a/exterior_aircon_unit",
-    "poster": "exterior-aircon-unit.poster.webp"
+    "poster": "exterior-aircon-unit.poster.webp",
+    "description": "Exterior Aircon Unit: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "exterior",
+      "aircon",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "stone-fire-pit",
@@ -1885,7 +3149,17 @@
     "license": "CC0-1.0",
     "author": "Sebastian Platen",
     "source": "https://polyhaven.com/a/stone_fire_pit",
-    "poster": "stone-fire-pit.poster.webp"
+    "poster": "stone-fire-pit.poster.webp",
+    "description": "Stone Fire Pit: a rock to orbit and inspect up close.",
+    "tags": [
+      "rock",
+      "stone",
+      "nature",
+      "fire",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "antique-ceramic-vase-01",
@@ -1898,7 +3172,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/antique_ceramic_vase_01",
-    "poster": "antique-ceramic-vase-01.poster.webp"
+    "poster": "antique-ceramic-vase-01.poster.webp",
+    "description": "Antique Ceramic Vase: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "antique",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "antique-katana-01",
@@ -1911,7 +3195,17 @@
     "license": "CC0-1.0",
     "author": "Tal Swicegood",
     "source": "https://polyhaven.com/a/antique_katana_01",
-    "poster": "antique-katana-01.poster.webp"
+    "poster": "antique-katana-01.poster.webp",
+    "description": "Antique Katana: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "antique",
+      "katana",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "old-tyre",
@@ -1924,7 +3218,16 @@
     "license": "CC0-1.0",
     "author": "MP",
     "source": "https://polyhaven.com/a/old_tyre",
-    "poster": "old-tyre.poster.webp"
+    "poster": "old-tyre.poster.webp",
+    "description": "Old Tyre: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "tyre",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "mid-century-lounge-chair",
@@ -1937,7 +3240,18 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/mid_century_lounge_chair",
-    "poster": "mid-century-lounge-chair.poster.webp"
+    "poster": "mid-century-lounge-chair.poster.webp",
+    "description": "Mid Century Lounge Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "century",
+      "lounge",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "calathea-orbifolia-01",
@@ -1950,7 +3264,18 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel, Rico Cilliers",
     "source": "https://polyhaven.com/a/calathea_orbifolia_01",
-    "poster": "calathea-orbifolia-01.poster.webp"
+    "poster": "calathea-orbifolia-01.poster.webp",
+    "description": "Calathea Orbifolia: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "calathea",
+      "orbifolia",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "tree-stump-01",
@@ -1963,7 +3288,18 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel",
     "source": "https://polyhaven.com/a/tree_stump_01",
-    "poster": "tree-stump-01.poster.webp"
+    "poster": "tree-stump-01.poster.webp",
+    "description": "Tree Stump: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "tree",
+      "stump",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "namaqualand-boulder-03",
@@ -1976,7 +3312,18 @@
     "license": "CC0-1.0",
     "author": "Jenelle van Heerden, Dario Barresi",
     "source": "https://polyhaven.com/a/namaqualand_boulder_03",
-    "poster": "namaqualand-boulder-03.poster.webp"
+    "poster": "namaqualand-boulder-03.poster.webp",
+    "description": "Namaqualand Boulder: a rock to orbit and inspect up close.",
+    "tags": [
+      "rock",
+      "stone",
+      "nature",
+      "namaqualand",
+      "boulder",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "woodentable-02",
@@ -1989,7 +3336,16 @@
     "license": "CC0-1.0",
     "author": "Fran Calvente",
     "source": "https://polyhaven.com/a/WoodenTable_02",
-    "poster": "woodentable-02.poster.webp"
+    "poster": "woodentable-02.poster.webp",
+    "description": "Wooden Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "lightbulb-01",
@@ -2002,7 +3358,16 @@
     "license": "CC0-1.0",
     "author": "Josh Dean",
     "source": "https://polyhaven.com/a/lightbulb_01",
-    "poster": "lightbulb-01.poster.webp"
+    "poster": "lightbulb-01.poster.webp",
+    "description": "Lightbulb: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "lightbulb",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "hanging-picture-frame-02",
@@ -2015,7 +3380,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/hanging_picture_frame_02",
-    "poster": "hanging-picture-frame-02.poster.webp"
+    "poster": "hanging-picture-frame-02.poster.webp",
+    "description": "Hanging Picture Frame: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "hanging",
+      "picture",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-display-shelves-01",
@@ -2028,7 +3403,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/wooden_display_shelves_01",
-    "poster": "wooden-display-shelves-01.poster.webp"
+    "poster": "wooden-display-shelves-01.poster.webp",
+    "description": "Wooden Display Shelves: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "wooden",
+      "display",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "throw-pillows-01",
@@ -2041,7 +3426,18 @@
     "license": "CC0-1.0",
     "author": "Serhii Khromov",
     "source": "https://polyhaven.com/a/throw_pillows_01",
-    "poster": "throw-pillows-01.poster.webp"
+    "poster": "throw-pillows-01.poster.webp",
+    "description": "Throw Pillows: a bedroom piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "bedroom",
+      "soft",
+      "throw",
+      "pillows",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "croissant",
@@ -2054,7 +3450,16 @@
     "license": "CC0-1.0",
     "author": "Greg Zaal, Dario Barresi",
     "source": "https://polyhaven.com/a/croissant",
-    "poster": "croissant.poster.webp"
+    "poster": "croissant.poster.webp",
+    "description": "Croissant: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "croissant",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "barrel-03",
@@ -2067,7 +3472,17 @@
     "license": "CC0-1.0",
     "author": "Serhii Khromov",
     "source": "https://polyhaven.com/a/barrel_03",
-    "poster": "barrel-03.poster.webp"
+    "poster": "barrel-03.poster.webp",
+    "description": "Barrel: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "barrel",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "rollershutter-window-01",
@@ -2080,7 +3495,19 @@
     "license": "CC0-1.0",
     "author": "MP",
     "source": "https://polyhaven.com/a/rollershutter_window_01",
-    "poster": "rollershutter-window-01.poster.webp"
+    "poster": "rollershutter-window-01.poster.webp",
+    "description": "Rollershutter Window: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "rollershutter",
+      "window",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "desk-lamp-arm-01",
@@ -2093,7 +3520,17 @@
     "license": "CC0-1.0",
     "author": "Yann Kervran, Kuutti Siitonen",
     "source": "https://polyhaven.com/a/desk_lamp_arm_01",
-    "poster": "desk-lamp-arm-01.poster.webp"
+    "poster": "desk-lamp-arm-01.poster.webp",
+    "description": "Desk Lamp Arm: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "desk",
+      "lamp",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "coffeetable-01",
@@ -2106,7 +3543,16 @@
     "license": "CC0-1.0",
     "author": "Fernando Quinn",
     "source": "https://polyhaven.com/a/CoffeeTable_01",
-    "poster": "coffeetable-01.poster.webp"
+    "poster": "coffeetable-01.poster.webp",
+    "description": "Coffee Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "coffee",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "side-table-01",
@@ -2119,7 +3565,16 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/side_table_01",
-    "poster": "side-table-01.poster.webp"
+    "poster": "side-table-01.poster.webp",
+    "description": "Side Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "side",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "chandelier-02",
@@ -2132,7 +3587,16 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/Chandelier_02",
-    "poster": "chandelier-02.poster.webp"
+    "poster": "chandelier-02.poster.webp",
+    "description": "Chandelier: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "chandelier",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "modular-airduct-rectangular-01",
@@ -2145,7 +3609,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/modular_airduct_rectangular_01",
-    "poster": "modular-airduct-rectangular-01.poster.webp"
+    "poster": "modular-airduct-rectangular-01.poster.webp",
+    "description": "Modular Airduct Rectangular: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "airduct",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "woodentable-03",
@@ -2158,7 +3633,16 @@
     "license": "CC0-1.0",
     "author": "Gabriel Radić",
     "source": "https://polyhaven.com/a/WoodenTable_03",
-    "poster": "woodentable-03.poster.webp"
+    "poster": "woodentable-03.poster.webp",
+    "description": "Wooden Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "ceramic-vase-02",
@@ -2171,7 +3655,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/ceramic_vase_02",
-    "poster": "ceramic-vase-02.poster.webp"
+    "poster": "ceramic-vase-02.poster.webp",
+    "description": "Ceramic Vase: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "vase",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "vintage-cabinet-01",
@@ -2184,7 +3678,17 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/vintage_cabinet_01",
-    "poster": "vintage-cabinet-01.poster.webp"
+    "poster": "vintage-cabinet-01.poster.webp",
+    "description": "Vintage Cabinet: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "vintage",
+      "cabinet",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "food-lime-01",
@@ -2197,7 +3701,16 @@
     "license": "CC0-1.0",
     "author": "Oliver Harries",
     "source": "https://polyhaven.com/a/food_lime_01",
-    "poster": "food-lime-01.poster.webp"
+    "poster": "food-lime-01.poster.webp",
+    "description": "Food Lime: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "lime",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "classicnightstand-01",
@@ -2210,7 +3723,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/ClassicNightstand_01",
-    "poster": "classicnightstand-01.poster.webp"
+    "poster": "classicnightstand-01.poster.webp",
+    "description": "Classic Nightstand: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "classic",
+      "nightstand",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "mantel-clock-01",
@@ -2223,7 +3746,17 @@
     "license": "CC0-1.0",
     "author": "Yann Kervran, Rico Cilliers",
     "source": "https://polyhaven.com/a/mantel_clock_01",
-    "poster": "mantel-clock-01.poster.webp"
+    "poster": "mantel-clock-01.poster.webp",
+    "description": "Mantel Clock: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "mantel",
+      "clock",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "cashregister-01",
@@ -2236,7 +3769,17 @@
     "license": "CC0-1.0",
     "author": "Joe Seabuhr",
     "source": "https://polyhaven.com/a/CashRegister_01",
-    "poster": "cashregister-01.poster.webp"
+    "poster": "cashregister-01.poster.webp",
+    "description": "Cash Register: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "cash",
+      "register",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "megaphone-01",
@@ -2249,7 +3792,16 @@
     "license": "CC0-1.0",
     "author": "Ethan Simon-Law",
     "source": "https://polyhaven.com/a/Megaphone_01",
-    "poster": "megaphone-01.poster.webp"
+    "poster": "megaphone-01.poster.webp",
+    "description": "Megaphone: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "megaphone",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "ceramic-vase-01",
@@ -2262,7 +3814,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/ceramic_vase_01",
-    "poster": "ceramic-vase-01.poster.webp"
+    "poster": "ceramic-vase-01.poster.webp",
+    "description": "Ceramic Vase: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "vase",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "shrub-04",
@@ -2275,7 +3837,17 @@
     "license": "CC0-1.0",
     "author": "Rico Cilliers",
     "source": "https://polyhaven.com/a/shrub_04",
-    "poster": "shrub-04.poster.webp"
+    "poster": "shrub-04.poster.webp",
+    "description": "Shrub: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "shrub",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "barbershopchair-01",
@@ -2288,7 +3860,18 @@
     "license": "CC0-1.0",
     "author": "Fernando Quinn",
     "source": "https://polyhaven.com/a/BarberShopChair_01",
-    "poster": "barbershopchair-01.poster.webp"
+    "poster": "barbershopchair-01.poster.webp",
+    "description": "Barber Shop Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "barber",
+      "shop",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "shelf-01",
@@ -2301,7 +3884,16 @@
     "license": "CC0-1.0",
     "author": "Gabriel Radić",
     "source": "https://polyhaven.com/a/Shelf_01",
-    "poster": "shelf-01.poster.webp"
+    "poster": "shelf-01.poster.webp",
+    "description": "Shelf: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "shelf",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "dead-tree-trunk",
@@ -2314,7 +3906,18 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel",
     "source": "https://polyhaven.com/a/dead_tree_trunk",
-    "poster": "dead-tree-trunk.poster.webp"
+    "poster": "dead-tree-trunk.poster.webp",
+    "description": "Dead Tree Trunk: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "dead",
+      "tree",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "standing-picture-frame-01",
@@ -2327,7 +3930,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/standing_picture_frame_01",
-    "poster": "standing-picture-frame-01.poster.webp"
+    "poster": "standing-picture-frame-01.poster.webp",
+    "description": "Standing Picture Frame: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "standing",
+      "picture",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "lion-head",
@@ -2340,7 +3953,18 @@
     "license": "CC0-1.0",
     "author": "Tina",
     "source": "https://polyhaven.com/a/lion_head",
-    "poster": "lion-head.poster.webp"
+    "poster": "lion-head.poster.webp",
+    "description": "Lion Head: a figure to orbit and inspect up close.",
+    "tags": [
+      "statue",
+      "figure",
+      "sculpture",
+      "lion",
+      "head",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "concrete-road-barrier",
@@ -2353,7 +3977,19 @@
     "license": "CC0-1.0",
     "author": "Amal Kumar",
     "source": "https://polyhaven.com/a/concrete_road_barrier",
-    "poster": "concrete-road-barrier.poster.webp"
+    "poster": "concrete-road-barrier.poster.webp",
+    "description": "Concrete Road Barrier: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "concrete",
+      "road",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "woodenchair-01",
@@ -2366,7 +4002,17 @@
     "license": "CC0-1.0",
     "author": "Jake Mobley",
     "source": "https://polyhaven.com/a/WoodenChair_01",
-    "poster": "woodenchair-01.poster.webp"
+    "poster": "woodenchair-01.poster.webp",
+    "description": "Wooden Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "street-lamp-02",
@@ -2379,7 +4025,16 @@
     "license": "CC0-1.0",
     "author": "Josh Dean",
     "source": "https://polyhaven.com/a/street_lamp_02",
-    "poster": "street-lamp-02.poster.webp"
+    "poster": "street-lamp-02.poster.webp",
+    "description": "Street Lamp: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "street",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "painted-wooden-chair-01",
@@ -2392,7 +4047,18 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/painted_wooden_chair_01",
-    "poster": "painted-wooden-chair-01.poster.webp"
+    "poster": "painted-wooden-chair-01.poster.webp",
+    "description": "Painted Wooden Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "painted",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "pachira-aquatica-01",
@@ -2405,7 +4071,18 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel, Rico Cilliers",
     "source": "https://polyhaven.com/a/pachira_aquatica_01",
-    "poster": "pachira-aquatica-01.poster.webp"
+    "poster": "pachira-aquatica-01.poster.webp",
+    "description": "Pachira Aquatica: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "pachira",
+      "aquatica",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "lemon",
@@ -2418,7 +4095,16 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/lemon",
-    "poster": "lemon.poster.webp"
+    "poster": "lemon.poster.webp",
+    "description": "Lemon: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "lemon",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-stool-02",
@@ -2431,7 +4117,18 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/wooden_stool_02",
-    "poster": "wooden-stool-02.poster.webp"
+    "poster": "wooden-stool-02.poster.webp",
+    "description": "Wooden Stool: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "wooden",
+      "stool",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "painted-wooden-cabinet",
@@ -2444,7 +4141,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/painted_wooden_cabinet",
-    "poster": "painted-wooden-cabinet.poster.webp"
+    "poster": "painted-wooden-cabinet.poster.webp",
+    "description": "Painted Wooden Cabinet: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "painted",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "food-pomegranate-01",
@@ -2457,7 +4164,16 @@
     "license": "CC0-1.0",
     "author": "Oliver Harries",
     "source": "https://polyhaven.com/a/food_pomegranate_01",
-    "poster": "food-pomegranate-01.poster.webp"
+    "poster": "food-pomegranate-01.poster.webp",
+    "description": "Food Pomegranate: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "pomegranate",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "gallinera-table",
@@ -2470,7 +4186,16 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/gallinera_table",
-    "poster": "gallinera-table.poster.webp"
+    "poster": "gallinera-table.poster.webp",
+    "description": "Gallinera Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "gallinera",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "food-pears-asian-01",
@@ -2483,7 +4208,17 @@
     "license": "CC0-1.0",
     "author": "Amal Kumar",
     "source": "https://polyhaven.com/a/food_pears_asian_01",
-    "poster": "food-pears-asian-01.poster.webp"
+    "poster": "food-pears-asian-01.poster.webp",
+    "description": "Pears Asian: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "pears",
+      "asian",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "modern-coffee-table-01",
@@ -2496,7 +4231,17 @@
     "license": "CC0-1.0",
     "author": "Amin",
     "source": "https://polyhaven.com/a/modern_coffee_table_01",
-    "poster": "modern-coffee-table-01.poster.webp"
+    "poster": "modern-coffee-table-01.poster.webp",
+    "description": "Modern Coffee Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "modern",
+      "coffee",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "pine-roots",
@@ -2509,7 +4254,18 @@
     "license": "CC0-1.0",
     "author": "Rob Tuytel",
     "source": "https://polyhaven.com/a/pine_roots",
-    "poster": "pine-roots.poster.webp"
+    "poster": "pine-roots.poster.webp",
+    "description": "Pine Roots: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "pine",
+      "roots",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "modern-wooden-cabinet",
@@ -2522,7 +4278,17 @@
     "license": "CC0-1.0",
     "author": "Patrik Pangerl",
     "source": "https://polyhaven.com/a/modern_wooden_cabinet",
-    "poster": "modern-wooden-cabinet.poster.webp"
+    "poster": "modern-wooden-cabinet.poster.webp",
+    "description": "Modern Wooden Cabinet: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "modern",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "steel-frame-shelves-02",
@@ -2535,7 +4301,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/steel_frame_shelves_02",
-    "poster": "steel-frame-shelves-02.poster.webp"
+    "poster": "steel-frame-shelves-02.poster.webp",
+    "description": "Steel Frame Shelves: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "steel",
+      "frame",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-lantern-01",
@@ -2548,7 +4324,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/wooden_lantern_01",
-    "poster": "wooden-lantern-01.poster.webp"
+    "poster": "wooden-lantern-01.poster.webp",
+    "description": "Wooden Lantern: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "wooden",
+      "lantern",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "utility-box-01",
@@ -2561,7 +4347,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/utility_box_01",
-    "poster": "utility-box-01.poster.webp"
+    "poster": "utility-box-01.poster.webp",
+    "description": "Utility Box: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "utility",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-bucket-02",
@@ -2574,7 +4370,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/wooden_bucket_02",
-    "poster": "wooden-bucket-02.poster.webp"
+    "poster": "wooden-bucket-02.poster.webp",
+    "description": "Wooden Bucket: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "wooden",
+      "bucket",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "barrel-stove",
@@ -2587,7 +4394,18 @@
     "license": "CC0-1.0",
     "author": "MP",
     "source": "https://polyhaven.com/a/barrel_stove",
-    "poster": "barrel-stove.poster.webp"
+    "poster": "barrel-stove.poster.webp",
+    "description": "Barrel Stove: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "barrel",
+      "stove",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "rock-09",
@@ -2600,7 +4418,16 @@
     "license": "CC0-1.0",
     "author": "Jenelle van Heerden",
     "source": "https://polyhaven.com/a/rock_09",
-    "poster": "rock-09.poster.webp"
+    "poster": "rock-09.poster.webp",
+    "description": "Rock: a rock to orbit and inspect up close.",
+    "tags": [
+      "rock",
+      "stone",
+      "nature",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "metal-tool-chest",
@@ -2613,7 +4440,18 @@
     "license": "CC0-1.0",
     "author": "Yann Kervran, John Hutcheson",
     "source": "https://polyhaven.com/a/metal_tool_chest",
-    "poster": "metal-tool-chest.poster.webp"
+    "poster": "metal-tool-chest.poster.webp",
+    "description": "Metal Tool Chest: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "metal",
+      "tool",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "dining-chair-02",
@@ -2626,7 +4464,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/dining_chair_02",
-    "poster": "dining-chair-02.poster.webp"
+    "poster": "dining-chair-02.poster.webp",
+    "description": "Dining Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "dining",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "standing-picture-frame-02",
@@ -2639,7 +4487,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/standing_picture_frame_02",
-    "poster": "standing-picture-frame-02.poster.webp"
+    "poster": "standing-picture-frame-02.poster.webp",
+    "description": "Standing Picture Frame: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "standing",
+      "picture",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "garden-gnome",
@@ -2652,7 +4510,18 @@
     "license": "CC0-1.0",
     "author": "Bhargav Kubal",
     "source": "https://polyhaven.com/a/garden_gnome",
-    "poster": "garden-gnome.poster.webp"
+    "poster": "garden-gnome.poster.webp",
+    "description": "Garden Gnome: a figure to orbit and inspect up close.",
+    "tags": [
+      "statue",
+      "figure",
+      "sculpture",
+      "garden",
+      "gnome",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wicker-basket-01",
@@ -2665,7 +4534,18 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/wicker_basket_01",
-    "poster": "wicker-basket-01.poster.webp"
+    "poster": "wicker-basket-01.poster.webp",
+    "description": "Wicker Basket: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "wicker",
+      "basket",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "schooldesk-01",
@@ -2678,7 +4558,17 @@
     "license": "CC0-1.0",
     "author": "Ethan Place",
     "source": "https://polyhaven.com/a/SchoolDesk_01",
-    "poster": "schooldesk-01.poster.webp"
+    "poster": "schooldesk-01.poster.webp",
+    "description": "School Desk: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "school",
+      "desk",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "drawer-cabinet",
@@ -2691,7 +4581,17 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/drawer_cabinet",
-    "poster": "drawer-cabinet.poster.webp"
+    "poster": "drawer-cabinet.poster.webp",
+    "description": "Drawer Cabinet: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "drawer",
+      "cabinet",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "periwinkle-plant",
@@ -2704,7 +4604,17 @@
     "license": "CC0-1.0",
     "author": "Amal Kumar",
     "source": "https://polyhaven.com/a/periwinkle_plant",
-    "poster": "periwinkle-plant.poster.webp"
+    "poster": "periwinkle-plant.poster.webp",
+    "description": "Periwinkle Plant: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "periwinkle",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "hanging-picture-frame-03",
@@ -2717,7 +4627,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/hanging_picture_frame_03",
-    "poster": "hanging-picture-frame-03.poster.webp"
+    "poster": "hanging-picture-frame-03.poster.webp",
+    "description": "Hanging Picture Frame: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "hanging",
+      "picture",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "metal-office-desk",
@@ -2730,7 +4650,17 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/metal_office_desk",
-    "poster": "metal-office-desk.poster.webp"
+    "poster": "metal-office-desk.poster.webp",
+    "description": "Metal Office Desk: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "metal",
+      "office",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "flower-empodium",
@@ -2743,7 +4673,18 @@
     "license": "CC0-1.0",
     "author": "Jenelle van Heerden, Rico Cilliers",
     "source": "https://polyhaven.com/a/flower_empodium",
-    "poster": "flower-empodium.poster.webp"
+    "poster": "flower-empodium.poster.webp",
+    "description": "Flower Empodium: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "flower",
+      "empodium",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "chinese-tea-table",
@@ -2756,7 +4697,16 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/chinese_tea_table",
-    "poster": "chinese-tea-table.poster.webp"
+    "poster": "chinese-tea-table.poster.webp",
+    "description": "Chinese Tea Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "chinese",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-hammer-01",
@@ -2769,7 +4719,17 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/wooden_hammer_01",
-    "poster": "wooden-hammer-01.poster.webp"
+    "poster": "wooden-hammer-01.poster.webp",
+    "description": "Wooden Hammer: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "wooden",
+      "hammer",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "dartboard",
@@ -2782,7 +4742,16 @@
     "license": "CC0-1.0",
     "author": "Satyaki Mandal",
     "source": "https://polyhaven.com/a/dartboard",
-    "poster": "dartboard.poster.webp"
+    "poster": "dartboard.poster.webp",
+    "description": "Dartboard: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "dartboard",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "carrot-cake",
@@ -2795,7 +4764,17 @@
     "license": "CC0-1.0",
     "author": "Greg Zaal, James Ray Cock",
     "source": "https://polyhaven.com/a/carrot_cake",
-    "poster": "carrot-cake.poster.webp"
+    "poster": "carrot-cake.poster.webp",
+    "description": "Carrot Cake: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "carrot",
+      "cake",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "side-table-tall-01",
@@ -2808,7 +4787,16 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/side_table_tall_01",
-    "poster": "side-table-tall-01.poster.webp"
+    "poster": "side-table-tall-01.poster.webp",
+    "description": "Side Table Tall: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "side",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-bowl-01",
@@ -2821,7 +4809,18 @@
     "license": "CC0-1.0",
     "author": "Oliver Harries",
     "source": "https://polyhaven.com/a/wooden_bowl_01",
-    "poster": "wooden-bowl-01.poster.webp"
+    "poster": "wooden-bowl-01.poster.webp",
+    "description": "Wooden Bowl: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "wooden",
+      "bowl",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "football",
@@ -2834,7 +4833,16 @@
     "license": "CC0-1.0",
     "author": "Amal Kumar",
     "source": "https://polyhaven.com/a/football",
-    "poster": "football.poster.webp"
+    "poster": "football.poster.webp",
+    "description": "Football: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "football",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "jug-01",
@@ -2847,7 +4855,16 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/jug_01",
-    "poster": "jug-01.poster.webp"
+    "poster": "jug-01.poster.webp",
+    "description": "Jug: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "large-castle-door",
@@ -2860,7 +4877,19 @@
     "license": "CC0-1.0",
     "author": "Tina",
     "source": "https://polyhaven.com/a/large_castle_door",
-    "poster": "large-castle-door.poster.webp"
+    "poster": "large-castle-door.poster.webp",
+    "description": "Large Castle Door: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "large",
+      "castle",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "small-wooden-table-01",
@@ -2873,7 +4902,17 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/small_wooden_table_01",
-    "poster": "small-wooden-table-01.poster.webp"
+    "poster": "small-wooden-table-01.poster.webp",
+    "description": "Small Wooden Table: a table to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "table",
+      "small",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-bucket-01",
@@ -2886,7 +4925,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/wooden_bucket_01",
-    "poster": "wooden-bucket-01.poster.webp"
+    "poster": "wooden-bucket-01.poster.webp",
+    "description": "Wooden Bucket: a vessel to orbit and inspect up close.",
+    "tags": [
+      "ceramic",
+      "vessel",
+      "homeware",
+      "wooden",
+      "bucket",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-barrels-01",
@@ -2899,7 +4949,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/wooden_barrels_01",
-    "poster": "wooden-barrels-01.poster.webp"
+    "poster": "wooden-barrels-01.poster.webp",
+    "description": "Wooden Barrels: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "wooden",
+      "barrels",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "painted-wooden-chair-02",
@@ -2912,7 +4973,18 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/painted_wooden_chair_02",
-    "poster": "painted-wooden-chair-02.poster.webp"
+    "poster": "painted-wooden-chair-02.poster.webp",
+    "description": "Painted Wooden Chair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "painted",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "dutch-ship-medium",
@@ -2925,7 +4997,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock, Rico Cilliers, Nicolò Zubbini",
     "source": "https://polyhaven.com/a/dutch_ship_medium",
-    "poster": "dutch-ship-medium.poster.webp"
+    "poster": "dutch-ship-medium.poster.webp",
+    "description": "Dutch Ship Medium: a sailing ship to orbit and inspect up close.",
+    "tags": [
+      "ship",
+      "boat",
+      "sea",
+      "nautical",
+      "dutch",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "security-camera-02",
@@ -2938,7 +5021,16 @@
     "license": "CC0-1.0",
     "author": "Garrison Gager, Yann Kervran",
     "source": "https://polyhaven.com/a/security_camera_02",
-    "poster": "security-camera-02.poster.webp"
+    "poster": "security-camera-02.poster.webp",
+    "description": "Security Camera: a camera to orbit and inspect up close.",
+    "tags": [
+      "camera",
+      "gadget",
+      "security",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wheelchair-01",
@@ -2951,7 +5043,17 @@
     "license": "CC0-1.0",
     "author": "Garreth Dean",
     "source": "https://polyhaven.com/a/wheelchair_01",
-    "poster": "wheelchair-01.poster.webp"
+    "poster": "wheelchair-01.poster.webp",
+    "description": "Wheelchair: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "wheelchair",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "brass-diya-lantern",
@@ -2964,7 +5066,17 @@
     "license": "CC0-1.0",
     "author": "Bhargav Kubal",
     "source": "https://polyhaven.com/a/brass_diya_lantern",
-    "poster": "brass-diya-lantern.poster.webp"
+    "poster": "brass-diya-lantern.poster.webp",
+    "description": "Brass Diya Lantern: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "brass",
+      "diya",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-crate-02",
@@ -2977,7 +5089,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock, Jurita Burger",
     "source": "https://polyhaven.com/a/wooden_crate_02",
-    "poster": "wooden-crate-02.poster.webp"
+    "poster": "wooden-crate-02.poster.webp",
+    "description": "Wooden Crate: a container to orbit and inspect up close.",
+    "tags": [
+      "container",
+      "storage",
+      "prop",
+      "wooden",
+      "crate",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "korean-fire-extinguisher-01",
@@ -2990,7 +5113,19 @@
     "license": "CC0-1.0",
     "author": "UM JOORIN",
     "source": "https://polyhaven.com/a/korean_fire_extinguisher_01",
-    "poster": "korean-fire-extinguisher-01.poster.webp"
+    "poster": "korean-fire-extinguisher-01.poster.webp",
+    "description": "Korean Fire Extinguisher: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "korean",
+      "fire",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "cheesebox-01",
@@ -3003,7 +5138,16 @@
     "license": "CC0-1.0",
     "author": "Gabriel Radić",
     "source": "https://polyhaven.com/a/CheeseBox_01",
-    "poster": "cheesebox-01.poster.webp"
+    "poster": "cheesebox-01.poster.webp",
+    "description": "CheeseBox: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "cheesebox",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "concrete-road-barrier-02",
@@ -3016,7 +5160,19 @@
     "license": "CC0-1.0",
     "author": "Amal Kumar",
     "source": "https://polyhaven.com/a/concrete_road_barrier_02",
-    "poster": "concrete-road-barrier-02.poster.webp"
+    "poster": "concrete-road-barrier-02.poster.webp",
+    "description": "Concrete Road Barrier: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "concrete",
+      "road",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "namaqualand-boulder-05",
@@ -3029,7 +5185,18 @@
     "license": "CC0-1.0",
     "author": "Jenelle van Heerden, Dario Barresi",
     "source": "https://polyhaven.com/a/namaqualand_boulder_05",
-    "poster": "namaqualand-boulder-05.poster.webp"
+    "poster": "namaqualand-boulder-05.poster.webp",
+    "description": "Namaqualand Boulder: a rock to orbit and inspect up close.",
+    "tags": [
+      "rock",
+      "stone",
+      "nature",
+      "namaqualand",
+      "boulder",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "lantern-chandelier-01",
@@ -3042,7 +5209,17 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/lantern_chandelier_01",
-    "poster": "lantern-chandelier-01.poster.webp"
+    "poster": "lantern-chandelier-01.poster.webp",
+    "description": "Lantern Chandelier: a light to orbit and inspect up close.",
+    "tags": [
+      "lamp",
+      "lighting",
+      "lantern",
+      "chandelier",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "painted-wooden-stool",
@@ -3055,7 +5232,18 @@
     "license": "CC0-1.0",
     "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/painted_wooden_stool",
-    "poster": "painted-wooden-stool.poster.webp"
+    "poster": "painted-wooden-stool.poster.webp",
+    "description": "Painted Wooden Stool: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "painted",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "dutch-ship-large-02",
@@ -3068,7 +5256,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock, Rico Cilliers, Nicolò Zubbini",
     "source": "https://polyhaven.com/a/dutch_ship_large_02",
-    "poster": "dutch-ship-large-02.poster.webp"
+    "poster": "dutch-ship-large-02.poster.webp",
+    "description": "Dutch Ship Large: a sailing ship to orbit and inspect up close.",
+    "tags": [
+      "ship",
+      "boat",
+      "sea",
+      "nautical",
+      "dutch",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "vintage-pocket-watch",
@@ -3081,7 +5280,17 @@
     "license": "CC0-1.0",
     "author": "Tal Swicegood",
     "source": "https://polyhaven.com/a/vintage_pocket_watch",
-    "poster": "vintage-pocket-watch.poster.webp"
+    "poster": "vintage-pocket-watch.poster.webp",
+    "description": "Vintage Pocket Watch: a wall or shelf piece to orbit and inspect up close.",
+    "tags": [
+      "decor",
+      "interior",
+      "vintage",
+      "pocket",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "wooden-stool-01",
@@ -3094,7 +5303,18 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/wooden_stool_01",
-    "poster": "wooden-stool-01.poster.webp"
+    "poster": "wooden-stool-01.poster.webp",
+    "description": "Wooden Stool: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "wooden",
+      "stool",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "flower-gazania",
@@ -3107,7 +5327,18 @@
     "license": "CC0-1.0",
     "author": "James Ray Cock, Jenelle van Heerden",
     "source": "https://polyhaven.com/a/flower_gazania",
-    "poster": "flower-gazania.poster.webp"
+    "poster": "flower-gazania.poster.webp",
+    "description": "Flower Gazania: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "flower",
+      "gazania",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "korean-public-payphone-01",
@@ -3120,7 +5351,18 @@
     "license": "CC0-1.0",
     "author": "UM JOORIN",
     "source": "https://polyhaven.com/a/korean_public_payphone_01",
-    "poster": "korean-public-payphone-01.poster.webp"
+    "poster": "korean-public-payphone-01.poster.webp",
+    "description": "Korean Public Payphone: a retro electronics piece to orbit and inspect up close.",
+    "tags": [
+      "retro",
+      "vintage",
+      "electronics",
+      "korean",
+      "public",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "folding-wooden-stool",
@@ -3133,7 +5375,18 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/folding_wooden_stool",
-    "poster": "folding-wooden-stool.poster.webp"
+    "poster": "folding-wooden-stool.poster.webp",
+    "description": "Folding Wooden Stool: a seat to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "seating",
+      "chair",
+      "folding",
+      "wooden",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "steel-frame-shelves-03",
@@ -3146,7 +5399,17 @@
     "license": "CC0-1.0",
     "author": "Ulan Cabanilla",
     "source": "https://polyhaven.com/a/steel_frame_shelves_03",
-    "poster": "steel-frame-shelves-03.poster.webp"
+    "poster": "steel-frame-shelves-03.poster.webp",
+    "description": "Steel Frame Shelves: a storage piece to orbit and inspect up close.",
+    "tags": [
+      "furniture",
+      "storage",
+      "steel",
+      "frame",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "russian-food-cans-01",
@@ -3159,7 +5422,16 @@
     "license": "CC0-1.0",
     "author": "Kosan Aziz",
     "source": "https://polyhaven.com/a/russian_food_cans_01",
-    "poster": "russian-food-cans-01.poster.webp"
+    "poster": "russian-food-cans-01.poster.webp",
+    "description": "Russian Food Cans: a food model to orbit and inspect up close.",
+    "tags": [
+      "food",
+      "kitchen",
+      "russian",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "watering-can-metal-01",
@@ -3172,7 +5444,17 @@
     "license": "CC0-1.0",
     "author": "Charles Nderitu",
     "source": "https://polyhaven.com/a/watering_can_metal_01",
-    "poster": "watering-can-metal-01.poster.webp"
+    "poster": "watering-can-metal-01.poster.webp",
+    "description": "Watering Can Metal: a everyday object to orbit and inspect up close.",
+    "tags": [
+      "object",
+      "prop",
+      "watering",
+      "metal",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "quiver-tree-02",
@@ -3185,7 +5467,18 @@
     "license": "CC0-1.0",
     "author": "Dario Barresi, Rico Cilliers",
     "source": "https://polyhaven.com/a/quiver_tree_02",
-    "poster": "quiver-tree-02.poster.webp"
+    "poster": "quiver-tree-02.poster.webp",
+    "description": "Quiver Tree: a plant to orbit and inspect up close.",
+    "tags": [
+      "plant",
+      "nature",
+      "botanical",
+      "quiver",
+      "tree",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   },
   {
     "id": "garden-hose-wall-mounted-01",
@@ -3198,6 +5491,18 @@
     "license": "CC0-1.0",
     "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/garden_hose_wall_mounted_01",
-    "poster": "garden-hose-wall-mounted-01.poster.webp"
+    "poster": "garden-hose-wall-mounted-01.poster.webp",
+    "description": "Garden Hose Wall Mounted: a set-dressing piece to orbit and inspect up close.",
+    "tags": [
+      "modular",
+      "urban",
+      "prop",
+      "environment",
+      "garden",
+      "hose",
+      "asset",
+      "cc0",
+      "polyhaven"
+    ]
   }
 ]
