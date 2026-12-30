@@ -212,3 +212,21 @@ def animated(name, pivot, behavior="", tap="", ambient="", near=""):
         o["near"] = near
     # Meshopt quantisation moves a node's origin to its bounding box, so the pivot travels with the node in glTF coordinates.
     o["pivot"] = [pivot[0], pivot[2], -pivot[1]]
+
+
+def emitter(name, center, size, emit="", burst=""):
+    """An invisible marker whose box (centre and size in Blender coordinates) is where particles appear. The viewer draws them on the GPU, no meshes.
+    `emit`: '<flake|smoke|bubble|spark|leaf|rain|dust> <per second> <life s> <speed units/s> <size units> [<sway units>]', e.g. 'flake 40 8 0.6 0.05 0.3'.
+    Flakes, rain and leaves fall from the top of the box and fade out at its floor; the rest rise from the floor. `burst`: '<puff|confetti> <pieces>', thrown out when the box is tapped in a world.
+    Stay small: at most 16 emitters per world, 2000 particles each, 6000 in all (the viewer clamps)."""
+    o = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(o)
+    o.empty_display_type = "CUBE"
+    o.empty_display_size = 0.5  # the cube drawn is the unit box, so the scale below is the size
+    o.location = center
+    o.scale = size
+    if emit:
+        o["emit"] = emit
+    if burst:
+        o["burst"] = burst
+    return o

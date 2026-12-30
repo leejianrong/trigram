@@ -3,6 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { runJob, type JobDeps } from "../../optimizer/job";
 import { optimizeGlb, toSpz } from "../../optimizer/optimize";
+import { Document, NodeIO } from "@gltf-transform/core";
+import { validateUpload } from "../../worker/validate";
 import { memoryBucket } from "../helpers/bucket";
 import { testDb } from "../helpers/d1";
 import { makeGlb, meshJson } from "../helpers/glb";
@@ -48,6 +50,27 @@ describe("optimizeGlb", () => {
     expect(out.bytes.length).toBeLessThanOrEqual(src.length);
     const json = JSON.parse(new TextDecoder().decode(out.bytes.subarray(20, 20 + new DataView(out.bytes.buffer, out.bytes.byteOffset).getUint32(12, true))));
     expect(json.extensionsUsed ?? []).toContain("EXT_meshopt_compression");
+  });
+});
+
+describe("optimizeGlb with emitters", () => {
+  it("keeps an empty marker node that carries extras.emit (prune drops other empty nodes) and the validator accepts it", async () => {
+    const io = new NodeIO();
+    const doc = new Document();
+    const buffer = doc.createBuffer();
+    const position = doc.createAccessor().setType("VEC3").setBuffer(buffer).setArray(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]));
+    const prim = doc.createPrimitive().setAttribute("POSITION", position);
+    const scene = doc.createScene();
+    scene.addChild(doc.createNode("tri").setMesh(doc.createMesh().addPrimitive(prim)));
+    scene.addChild(doc.createNode("snow").setScale([10, 5, 10]).setExtras({ emit: "flake 40 6 1 0.05 0.3" }));
+    scene.addChild(doc.createNode("empty"));
+    const src = await io.writeBinary(doc);
+    expect(await validateUpload("w.glb", src.length, src)).toMatchObject({ ok: true });
+    const bytes = (await optimizeGlb(src)).bytes;
+    const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true))));
+    const nodes: { name?: string; extras?: unknown }[] = json.nodes;
+    expect(nodes.map((n) => n.name)).not.toContain("empty");
+    expect(nodes.find((n) => n.name === "snow")?.extras).toEqual({ emit: "flake 40 6 1 0.05 0.3" });
   });
 });
 

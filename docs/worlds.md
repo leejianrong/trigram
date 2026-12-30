@@ -30,6 +30,15 @@ node scripts/worlds/poster.mjs worlds/island.glb worlds/island.poster.webp --wor
 
 Wrap anything that should move in `with animated("name", pivot, "spin y 22"):` (kit.py). Behaviours: `spin <axis> <deg/s>`, `bob <axis> <amplitude> <period s>`, `sway <axis> <degrees> <period s>`, joined with `;`. Axes and the pivot are in Blender coordinates; the kit converts. Add `tap="sound bell; hop"` to make it answer a tap: a sound (`bell`, `pop`, `chime`, `thud`, `whoosh`, `bloop`; synthesised, off until the speaker button is pressed) an effect (`pulse`, `hop`, `spin`) and `hold purr` (a loop while the node is pressed; samples `wind`, `hum`, `purr`). `ambient="wind 0.6 12"` makes the group a looping source: sample, loudness 0..1, radius in units (0.5..200); it gets louder as you fly closer, at most 8 sources sound at once. `near="bell 4"` plays a sound when you fly within 4 units. All of it is synthesised, off until the speaker button is pressed, and silent while the tab is hidden. The group becomes its own node (everything else is still joined by material), so keep groups few: a cloud, a balloon, a set of blades, not every leaf. The viewer runs them (`src/feed/animator.ts`), see ADR-0010.
 
+## Particles (snow, smoke, bubbles, sparks)
+
+`kit.emitter("snow", center, size, emit="flake 40 8 0.6 0.05 0.3", burst="puff 12")` adds an invisible marker; its box (centre and size in Blender coordinates) is where particles appear. No meshes: the viewer draws each emitter as one draw call and computes every position on the GPU from a per-particle seed and the time (`src/feed/emitters.ts`, maths in `src/feed/particles.ts`).
+
+- `emit`: `<kind> <per second> <life s> <speed units/s> <size units> [<sway units>]`. Kinds: `flake`, `rain`, `leaf` fall from the top of the box and fade out at its floor (a particle lives only as long as the fall, so a low box needs no extra rate); `smoke` (grows, fades), `bubble`, `spark` (shrinks, arcs back down), `dust` rise from the floor. Colour comes with the kind; a world cannot set one.
+- `burst`: `puff <pieces>` or `confetti <pieces>`, thrown out of the box centre when the box is tapped inside a world (a marker may have `emit`, `burst` or both).
+- Clamps: rate 0..500/s, life 0.2..30 s, speed 0..20, size 0.005..2, sway 0..5, burst 1..64 pieces; at most 16 emitters per world, 2000 particles each, 6000 in all (shrunk in proportion past that). Reduced motion shows one still frame and no bursts. Particles are not part of the triangle budget (they are points); cost is the draw call plus fill rate, watch `draw` and `sprites` on the `?debug=1` HUD.
+- The optimizer keeps empty nodes that carry extras (`prune({ keepExtras: true })`), so markers survive upload processing.
+
 ## Props (assets)
 
 Single objects live in `props/` and are built the same way, one script per set (`retro_tech.py`, `food.py`, `succulents.py`, `potions.py`; each writes several glbs). Budget: ≤15k triangles each (the real ones are 250 to 1.3k). Publish with `add-to-seed.ts <id> "<Title>" <id> asset`.

@@ -9,6 +9,7 @@ import { FrameStats, type FrameSummary } from "../debug/frameStats";
 import { percentileBox } from "./bounds";
 import { FlyState, enterZoom, flySpeed } from "./fly";
 import { Animator } from "./animator";
+import { Emitters } from "./emitters";
 import { sound } from "./sound";
 import { Soundscape } from "../audio/soundscape";
 import { FlyControls } from "./flyControls";
@@ -23,6 +24,8 @@ export interface ViewerStats {
   splats: boolean;
   /** Splats Spark is actually drawing right now (0 when none). */
   displayedSplats: number;
+  /** Sprite particles the current scene can have in flight (all emitters, after the caps). */
+  particles: number;
 }
 
 /** One WebGL context for the whole feed. Attaches to the active item, frees GPU memory on detach. */
@@ -86,6 +89,7 @@ export class SharedViewer {
     this.animator.attach(obj);
     this.soundscape.attach(obj);
     this.frameObject(obj, item);
+    this.emitters.attach(obj, this.scene, performance.now() / 1000); // after framing: the particles must not count towards the scene box
     this.orbit.reset(this.baseZoom);
     this.setPixelRatio(obj instanceof SplatMesh);
     // Spark keeps drawing the previous splat until its first pass over the new one finishes (seen on a phone: the houseplant
@@ -114,6 +118,7 @@ export class SharedViewer {
 
   private splatRatio: number | null = null;
   private readonly animator = new Animator();
+  private readonly emitters = new Emitters();
   private readonly soundscape = new Soundscape(sound);
   private holdTimer = 0;
   private readonly reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -166,6 +171,7 @@ export class SharedViewer {
       this.current = null;
       this.currentId = null;
       this.animator.clear();
+      this.emitters.clear();
       this.soundscape.clear();
     }
   }
@@ -185,6 +191,7 @@ export class SharedViewer {
       activeId: this.currentId,
       splats: this.current instanceof SplatMesh,
       displayedSplats: this.spark.display?.numSplats ?? 0,
+      particles: this.emitters.particles,
     };
   }
 
@@ -239,6 +246,11 @@ export class SharedViewer {
     if (!this.current) return;
     this.frames.push(elapsed);
     if (this.animator.count && !this.reducedMotion) this.animator.update(now / 1000);
+    if (this.emitters.count) {
+      const px = this.canvas.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
+      if (this.reducedMotion) this.emitters.still(px);
+      else this.emitters.update(now / 1000, px);
+    }
     if (this.fly) {
       const input = this.flyControls.read();
       const fl = this.flight;
@@ -330,8 +342,10 @@ export class SharedViewer {
   }
 
   private tapAt(x: number, y: number): void {
-    const tap = this.animator.pick(this.rayAt(x, y));
+    const ray = this.rayAt(x, y);
+    const tap = this.animator.pick(ray);
     if (tap?.sound) sound.play(tap.sound);
+    else if (!tap && !this.reducedMotion) this.emitters.burst(ray, performance.now() / 1000);
   }
 
   /** Pressing a node that declares a hold, and not letting go for a moment, loops its sample (a purr) until release. */

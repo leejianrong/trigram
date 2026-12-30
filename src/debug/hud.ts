@@ -127,7 +127,7 @@ export function mountHud(viewer: SharedViewer, loads: LoadRecord[], runTour: Ret
   setInterval(() => {
     const f = viewer.frames.summary(), st = viewer.stats(), last = loads.at(-1);
     const heap = heapMb();
-    pre.textContent = `${Math.round(f.fps)} fps  p95 ${Math.round(f.p95Ms)}ms\nload ${last ? `${last.id} ${last.ms}ms` : "-"}\ngeo ${st.geometries} tex ${st.textures} tri ${st.triangles}${st.splats ? `\nsplats ${st.displayedSplats}` : ""}${heap !== null ? `\nheap ${heap}MB` : ""}`;
+    pre.textContent = `${Math.round(f.fps)} fps  p95 ${Math.round(f.p95Ms)}ms\nload ${last ? `${last.id} ${last.ms}ms` : "-"}\ngeo ${st.geometries} tex ${st.textures} tri ${st.triangles} draw ${st.drawCalls}${st.particles ? ` sprites ${st.particles}` : ""}${st.splats ? `\nsplats ${st.displayedSplats}` : ""}${heap !== null ? `\nheap ${heap}MB` : ""}`;
   }, 250);
 
   tourBtn.addEventListener("click", async () => {
