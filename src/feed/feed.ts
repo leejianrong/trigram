@@ -82,6 +82,19 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     return { data, el, item: initial(), abort: null };
   });
 
+  // A short controls hint when a world is entered; it fades by itself and goes away on exit.
+  const showFlyHint = (el: HTMLElement) => {
+    const hint = document.createElement("div");
+    hint.className = "fly-hint";
+    hint.setAttribute("role", "status");
+    hint.innerHTML = matchMedia("(pointer: coarse)").matches
+      ? "Joystick to move · drag to look · ▲ ▼ to rise and sink"
+      : "<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · <kbd>E</kbd> up · <kbd>Q</kbd> down · drag to look";
+    hint.addEventListener("animationend", () => hint.remove());
+    el.append(hint);
+  };
+  const clearFlyHint = (el: HTMLElement) => el.querySelector(".fly-hint")?.remove();
+
   // Entering locks the feed to this slot and gives the viewer full one-finger orbit. Exit (or Back) restores the feed.
   let entered: Slot | null = null;
   const enter = (s: Slot) => {
@@ -92,6 +105,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     nav.hidden = true;
     document.body.classList.add("immersive");
     viewer.setEntered(true);
+    showFlyHint(s.el);
     history.pushState({ entered: s.data.id }, "");
   };
   const leave = () => {
@@ -101,6 +115,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     nav.hidden = false;
     document.body.classList.remove("immersive");
     viewer.setEntered(false);
+    clearFlyHint(entered.el);
     entered = null;
   };
   for (const s of slots) {
@@ -112,6 +127,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
   // Assets and Worlds are separate tabs over the same slots: the other tab's slots are hidden, and each tab remembers its scroll position.
   const linked = slots.find((s) => s.data.id === postIdFromPath(location.pathname)); // opened from a /p/<id> link
   let tab: Tab = linked ? tabForKind(linked.data.kind) : tabFromPath(location.pathname);
+  let syncPager: () => void = () => {};
   const scrollAt = new Map<Tab, number>();
   const nav = document.createElement("nav");
   nav.className = "tabs";
@@ -140,6 +156,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     empty.hidden = count > 0;
     empty.textContent = `No ${tab} yet`;
     root.scrollTop = scrollAt.get(tab) ?? 0;
+    syncPager();
     if (writeUrl) history.replaceState(history.state, "", pathForTab(tab) + location.search);
   }
   showTab(tab, !pageFromPath(location.pathname) && !linked);
@@ -150,17 +167,41 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     if (s?.el.hidden) showTab(tabForKind(s.data.kind));
   };
 
-  // Desktop: Up/Down (and k/j) move between the posts of the current tab. Inside a world the same keys fly the camera.
+  // Desktop: the arrow buttons beside the column, and Up/Down (or k/j), move between the posts of the current tab. Inside a world the keys fly the camera.
+  const shownSlots = () => slots.filter((s) => !s.el.hidden);
+  const indexHere = (shown: Slot[]) => Math.max(0, shown.findIndex((s) => s.el.getBoundingClientRect().top > -root.clientHeight / 2));
+  const stepPost = (step: number) => {
+    const shown = shownSlots();
+    const next = shown[Math.max(0, Math.min(shown.length - 1, indexHere(shown) + step))];
+    next?.el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
   document.addEventListener("keydown", (e) => {
     const step = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key];
     if (!step || entered || e.metaKey || e.ctrlKey || e.altKey || document.body.classList.contains("has-page")) return;
     if ((e.target as Element).closest("input, textarea, select, [contenteditable]")) return;
-    const shown = slots.filter((s) => !s.el.hidden);
-    const here = shown.findIndex((s) => s.el.getBoundingClientRect().top > -root.clientHeight / 2);
-    const next = shown[Math.max(0, Math.min(shown.length - 1, (here < 0 ? 0 : here) + step))];
     e.preventDefault();
-    next?.el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    stepPost(step);
   });
+  const pager = document.createElement("div");
+  pager.className = "pager";
+  const pagerButtons = ([["Previous post", "up", -1], ["Next post", "down", 1]] as const).map(([label, name, step]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", label);
+    b.innerHTML = icon(name);
+    b.addEventListener("click", () => stepPost(step));
+    pager.append(b);
+    return b;
+  });
+  syncPager = () => {
+    const shown = shownSlots(), i = indexHere(shown);
+    const [prev, next] = pagerButtons as [HTMLButtonElement, HTMLButtonElement];
+    prev.disabled = i <= 0;
+    next.disabled = i >= shown.length - 1;
+  };
+  root.addEventListener("scroll", syncPager, { passive: true });
+  root.after(pager);
+  syncPager();
 
   const set = (s: Slot, item: Item) => {
     s.item = item;

@@ -11,6 +11,11 @@ export interface FlyInput {
   up: number;
 }
 
+/** Orbit zoom to start a flight from. Zoomed far out the flyer would crawl across empty space; zoomed far in they would start inside the scene. */
+export function enterZoom(zoom: number): number {
+  return clamp(zoom, 0.3, 0.7);
+}
+
 /** Cruise speed in world units per second for a scene of the given bounding radius. Clamped, no acceleration. */
 export function flySpeed(radius: number): number {
   return clamp(radius * 0.35, 0.2, 40);

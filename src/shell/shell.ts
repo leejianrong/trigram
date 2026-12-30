@@ -72,10 +72,6 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     pages.set(p, el);
   }
   document.body.append(bar);
-  const side = document.createElement("aside");
-  side.className = "side";
-  side.innerHTML = `<h2>Suggested</h2><p>Nobody to suggest yet</p>`;
-  document.body.append(side);
 
   const toast = document.createElement("div");
   toast.className = "toast";
