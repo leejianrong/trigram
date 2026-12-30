@@ -5,6 +5,7 @@ import { handleRequest, type AppEnv } from "../../worker/app";
 import { migrate } from "../../server/migrate";
 import { pgDb } from "../../server/pg";
 import { s3Bucket } from "../../server/s3";
+import { bootstrapGarage, readBootstrapConfig } from "../../server/garageBootstrap";
 import { staticAssets } from "../../server/static";
 import { memoryBucket } from "../helpers/bucket";
 
@@ -118,5 +119,18 @@ describe.skipIf(!PG || !S3)("API on Postgres and Garage together", () => {
     expect(await uploads.head(k2.original_key)).toBeNull();
     await uploads.delete(k1);
     await pool.end();
+  });
+});
+
+describe.skipIf(!process.env.GARAGE_ADMIN_URL || !S3)("garage bootstrap on a real Garage", () => {
+  it("running it again changes nothing and the app key still works on both buckets", async () => {
+    await bootstrapGarage(readBootstrapConfig(process.env), fetch, async () => {}, () => {});
+    for (const b of ["uploads", "media"]) {
+      const bucket = s3Bucket({ ...S3!, bucket: b });
+      const k = `test/${crypto.randomUUID()}.txt`;
+      await bucket.put(k, "hello");
+      expect(await bucket.head(k)).toEqual({ size: 5 });
+      await bucket.delete(k);
+    }
   });
 });

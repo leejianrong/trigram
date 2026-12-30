@@ -1,0 +1,65 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $app := dict "root" . "component" "app" }}
+{{- $boot := dict "root" . "component" "bootstrap" }}
+{{- $tunnel := dict "root" . "component" "cloudflared" }}
+{{- if .Values.postgres.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "trigram.pgHost" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "trigram.selector" (dict "root" . "component" "postgres") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $app | nindent 14 }}
+      ports: [{ port: 5432 }]
+---
+{{- end }}
+{{- if .Values.garage.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "trigram.garageHost" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "trigram.selector" (dict "root" . "component" "garage") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    # S3 and the admin API: the app and the one-off bootstrap job only.
+    - from:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $app | nindent 14 }}
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $boot | nindent 14 }}
+      ports: [{ port: 3900 }, { port: 3903 }]
+    # The public media site: the tunnel, or the cluster ingress in kube-system.
+    - from:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $tunnel | nindent 14 }}
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports: [{ port: 3902 }]
+---
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "trigram.name" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "trigram.selector" $app | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $tunnel | nindent 14 }}
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports: [{ port: 8080 }]
+{{- end }}

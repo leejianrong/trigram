@@ -1,0 +1,80 @@
+# Defaults run everything in the cluster: the app, Postgres and Garage. Turn a part off and point at an external one to move it to a cloud provider.
+
+image:
+  repository: trigram
+  tag: ""            # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# The public address people use (the Cloudflare hostname). Used for share links.
+publicOrigin: ""
+# Where manifest.json lives, for share previews (the public media bucket's address). Empty uses the built-in seed bucket.
+mediaBase: ""
+
+app:
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { memory: 512Mi }
+  extraEnv: []       # e.g. [{ name: FOO, value: bar }]
+
+# Passwords and keys. Left empty, the chart generates them once and keeps them across upgrades.
+# Or create a Secret yourself with these keys and name it here:
+#   postgres-password, garage-rpc-secret, garage-admin-token, s3-access-key-id (GK + 24 hex), s3-secret-access-key (64 hex)
+secrets:
+  existingSecret: ""
+
+postgres:
+  enabled: true
+  image: postgres:17-alpine
+  storage: { size: 10Gi, storageClass: "" }
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  # When enabled is false: a Secret holding the full connection string.
+  external: { existingSecret: "", key: DATABASE_URL }
+
+garage:
+  enabled: true
+  image: dxflrs/garage:v1.0.1
+  storage:
+    meta: { size: 1Gi, storageClass: "" }
+    data: { size: 50Gi, storageClass: "" }
+  # What Garage may use of the data volume. Keep it a little under the volume size.
+  capacityBytes: 48318382080
+  zone: home
+  buckets: [uploads]          # private: the app reads and writes them
+  publicBuckets: [media]      # served as a website on port 3902 (the seed media)
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+# When garage.enabled is false: any S3-compatible store (AWS S3, GCS interoperability, MinIO). Needs a Secret with the two keys below.
+s3:
+  endpoint: ""
+  bucket: uploads
+  region: garage
+  existingSecret: ""
+  accessKeyIdKey: access-key-id
+  secretAccessKeyKey: secret-access-key
+
+# A Cloudflare Tunnel (remotely managed): create it in the Cloudflare dashboard, put its token in a Secret, name it here.
+# The dashboard maps the hostnames: the app to http://<release>-trigram:8080, the media site to http://<release>-trigram-garage:3902.
+cloudflared:
+  enabled: false
+  image: cloudflare/cloudflared:2026.1.0
+  tokenSecret: { name: "", key: token }
+  resources:
+    requests: { cpu: 20m, memory: 48Mi }
+    limits: { memory: 128Mi }
+
+# Only if you reach the app through the cluster's ingress (k3s ships Traefik) instead of a tunnel.
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  tls: { enabled: false, secretName: "" }
+
+# Postgres and Garage accept connections only from the app (and the bootstrap job, and the tunnel for the media site).
+networkPolicy:
+  enabled: true

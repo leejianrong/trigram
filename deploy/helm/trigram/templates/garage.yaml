@@ -1,0 +1,130 @@
+{{- if .Values.garage.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "trigram.garageHost" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+data:
+  # The RPC secret and admin token come from the environment (GARAGE_RPC_SECRET, GARAGE_ADMIN_TOKEN), not from this file.
+  garage.toml: |
+    metadata_dir = "/var/lib/garage/meta"
+    data_dir = "/var/lib/garage/data"
+    db_engine = "sqlite"
+    replication_factor = 1
+    rpc_bind_addr = "[::]:3901"
+    rpc_public_addr = "127.0.0.1:3901"
+    [s3_api]
+    s3_region = "garage"
+    api_bind_addr = "[::]:3900"
+    [s3_web]
+    bind_addr = "[::]:3902"
+    root_domain = ".web.garage"
+    [admin]
+    api_bind_addr = "[::]:3903"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "trigram.garageHost" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "trigram.garageHost" . }}
+  replicas: 1
+  selector:
+    matchLabels: {{- include "trigram.selector" (dict "root" . "component" "garage") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "trigram.labels" . | nindent 8 }}
+        app.kubernetes.io/component: garage
+    spec:
+      securityContext: { seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: garage
+          image: {{ .Values.garage.image }}
+          ports: [{ name: s3, containerPort: 3900 }, { name: rpc, containerPort: 3901 }, { name: web, containerPort: 3902 }, { name: admin, containerPort: 3903 }]
+          env:
+            - name: GARAGE_RPC_SECRET
+              valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: garage-rpc-secret } }
+            - name: GARAGE_ADMIN_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: garage-admin-token } }
+          readinessProbe: { httpGet: { path: /health, port: admin }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health, port: admin }, periodSeconds: 30, failureThreshold: 6 }
+          resources: {{- toYaml .Values.garage.resources | nindent 12 }}
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: config, mountPath: /etc/garage.toml, subPath: garage.toml, readOnly: true }
+            - { name: meta, mountPath: /var/lib/garage/meta }
+            - { name: data, mountPath: /var/lib/garage/data }
+      volumes: [{ name: config, configMap: { name: {{ include "trigram.garageHost" . }} } }]
+  volumeClaimTemplates:
+    - metadata: { name: meta }
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.garage.storage.meta.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources: { requests: { storage: {{ .Values.garage.storage.meta.size }} } }
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.garage.storage.data.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources: { requests: { storage: {{ .Values.garage.storage.data.size }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "trigram.garageHost" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "trigram.selector" (dict "root" . "component" "garage") | nindent 4 }}
+  ports:
+    - { name: s3, port: 3900, targetPort: s3 }
+    - { name: web, port: 3902, targetPort: web }
+    - { name: admin, port: 3903, targetPort: admin }
+---
+# First-run setup: layout, the app's key, the buckets. Runs after every install and upgrade and changes nothing the second time.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "trigram.name" . }}-garage-bootstrap
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 6
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        {{- include "trigram.labels" . | nindent 8 }}
+        app.kubernetes.io/component: bootstrap
+    spec:
+      restartPolicy: OnFailure
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- include "trigram.podSecurity" . | nindent 8 }}
+      containers:
+        - name: bootstrap
+          image: {{ include "trigram.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [node, dist-server/garage-bootstrap.js]
+          env:
+            - { name: GARAGE_ADMIN_URL, value: "http://{{ include "trigram.garageHost" . }}:3903" }
+            - name: GARAGE_ADMIN_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: garage-admin-token } }
+            - name: S3_ACCESS_KEY_ID
+              valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: s3-access-key-id } }
+            - name: S3_SECRET_ACCESS_KEY
+              valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: s3-secret-access-key } }
+            - { name: GARAGE_ZONE, value: {{ .Values.garage.zone | quote }} }
+            - { name: GARAGE_CAPACITY_BYTES, value: {{ .Values.garage.capacityBytes | int64 | toString | quote }} }
+            - { name: GARAGE_BUCKETS, value: {{ join "," .Values.garage.buckets | quote }} }
+            - { name: GARAGE_PUBLIC_BUCKETS, value: {{ join "," .Values.garage.publicBuckets | quote }} }
+          resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { memory: 128Mi } }
+          securityContext: {{- include "trigram.containerSecurity" . | nindent 12 }}
+{{- end }}
