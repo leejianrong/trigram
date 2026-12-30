@@ -12,8 +12,12 @@ import { Animator } from "./animator";
 import { Emitters } from "./emitters";
 import { sound } from "./sound";
 import { Soundscape } from "../audio/soundscape";
+import { musicLoop } from "../audio/music";
+import { sampleBuffer } from "../audio/samples";
 import { FlyControls } from "./flyControls";
 import { cameraDirection, OrbitState } from "./orbit";
+
+sound.synth = { musicLoop, sampleBuffer };
 
 export interface ViewerStats {
   geometries: number;
