@@ -30,7 +30,9 @@
 .slot[data-state=live] .enter { display: block; }
 .slot[data-entered] .enter { display: none; }
 .slot[data-entered] .exit { display: block; }
-.slot[data-entered] .meta { bottom: auto; top: calc(20px + env(safe-area-inset-top)); right: 120px; opacity: .6; }
+.sound-btn { z-index: var(--z-controls); position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 84px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--scrim); color: var(--stage-ink); display: grid; place-items: center; }
+.sound-btn .icon { width: 22px; height: 22px; }
+.slot[data-entered] .meta { bottom: auto; top: calc(20px + env(safe-area-inset-top)); right: 140px; opacity: .6; }
 .gizmo { z-index: var(--z-stage); position: absolute; left: 12px; bottom: calc(var(--bar-h) + 112px); touch-action: none; opacity: 0; transition: opacity var(--dur) var(--ease); border-radius: 50%; background: color-mix(in srgb, var(--stage-ink) 5%, transparent); }
 .slot[data-state=live] .gizmo { opacity: 1; }
 .gizmo svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

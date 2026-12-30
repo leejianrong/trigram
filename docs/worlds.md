@@ -28,7 +28,7 @@ node scripts/worlds/poster.mjs worlds/island.glb worlds/island.poster.webp --wor
 
 ## Moving parts
 
-Wrap anything that should move in `with animated("name", pivot, "spin y 22"):` (kit.py). Behaviours: `spin <axis> <deg/s>`, `bob <axis> <amplitude> <period s>`, `sway <axis> <degrees> <period s>`, joined with `;`. Axes and the pivot are in Blender coordinates; the kit converts. The group becomes its own node (everything else is still joined by material), so keep groups few: a cloud, a balloon, a set of blades, not every leaf. The viewer runs them (`src/feed/animator.ts`), see ADR-0010.
+Wrap anything that should move in `with animated("name", pivot, "spin y 22"):` (kit.py). Behaviours: `spin <axis> <deg/s>`, `bob <axis> <amplitude> <period s>`, `sway <axis> <degrees> <period s>`, joined with `;`. Axes and the pivot are in Blender coordinates; the kit converts. Add `tap="sound bell; hop"` to make it answer a tap: a sound (`bell`, `pop`, `chime`, `thud`, `whoosh`, `bloop`; synthesised, off until the speaker button is pressed) and an effect (`pulse`, `hop`, `spin`). The group becomes its own node (everything else is still joined by material), so keep groups few: a cloud, a balloon, a set of blades, not every leaf. The viewer runs them (`src/feed/animator.ts`), see ADR-0010.
 
 ## Props (assets)
 

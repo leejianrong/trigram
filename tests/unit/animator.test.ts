@@ -52,4 +52,39 @@ describe("Animator", () => {
     a.clear();
     expect(a.count).toBe(0);
   });
+  it("picks the nearest tappable node under a ray and ignores the rest", () => {
+    const root = new THREE.Group();
+    const mk = (name: string, x: number, tap?: string) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+      m.name = name;
+      m.position.set(x, 0, 0);
+      if (tap) m.userData.tap = tap;
+      root.add(m);
+    };
+    mk("near", 0, "sound bell; hop");
+    mk("far", 0, "sound pop");
+    root.children[1]!.position.set(0, 0, -5);
+    mk("plain", 3);
+    root.updateMatrixWorld(true);
+    const a = new Animator();
+    a.attach(root);
+    expect(a.tappable).toBe(2);
+    expect(a.pick(new THREE.Ray(new THREE.Vector3(0, 0, 10), new THREE.Vector3(0, 0, -1)))).toEqual({ sound: "bell", effect: "hop" });
+    expect(a.pick(new THREE.Ray(new THREE.Vector3(3, 0, 10), new THREE.Vector3(0, 0, -1)))).toBeNull();
+  });
+  it("a tap effect lifts the node, then it settles back", () => {
+    const root = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+    m.userData.tap = "hop";
+    root.add(m);
+    root.updateMatrixWorld(true);
+    const a = new Animator();
+    a.attach(root);
+    a.pick(new THREE.Ray(new THREE.Vector3(0, 0, 10), new THREE.Vector3(0, 0, -1)));
+    const t0 = performance.now() / 1000;
+    a.update(t0 + 0.35);
+    expect(m.position.y).toBeGreaterThan(0.4);
+    a.update(t0 + 2);
+    expect(m.position.y).toBe(0);
+  });
 });

@@ -1,0 +1,66 @@
+import type { SoundName } from "./tap";
+
+/** Each sound is a short synthesised blip: no files to download, nothing to license. */
+export interface Voice { type: OscillatorType; from: number; to: number; seconds: number; gain: number }
+export const VOICES: Record<SoundName, Voice> = {
+  bell: { type: "sine", from: 880, to: 880, seconds: 1.4, gain: 0.35 },
+  pop: { type: "sine", from: 520, to: 120, seconds: 0.18, gain: 0.5 },
+  chime: { type: "triangle", from: 1320, to: 1760, seconds: 0.9, gain: 0.25 },
+  thud: { type: "sine", from: 130, to: 50, seconds: 0.35, gain: 0.7 },
+  whoosh: { type: "sawtooth", from: 200, to: 900, seconds: 0.5, gain: 0.12 },
+  bloop: { type: "sine", from: 300, to: 700, seconds: 0.25, gain: 0.4 },
+};
+
+const KEY = "trigram.sound";
+
+/** Sound is off until the user turns it on with the speaker button (that tap also unlocks audio on phones). */
+export class SoundPlayer {
+  private ctx: AudioContext | null = null;
+  private on = false;
+
+  constructor(private readonly store: Pick<Storage, "getItem" | "setItem"> | null = safeStorage()) {
+    this.on = store?.getItem(KEY) === "1";
+  }
+
+  get enabled(): boolean {
+    return this.on;
+  }
+
+  /** Call from a user gesture. Turning sound on creates the audio context there. */
+  set(on: boolean): void {
+    this.on = on;
+    this.store?.setItem(KEY, on ? "1" : "0");
+    if (on) void this.context()?.resume();
+  }
+
+  play(name: SoundName): void {
+    const ctx = this.on ? this.context() : null;
+    if (!ctx) return;
+    const v = VOICES[name];
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator(), amp = ctx.createGain();
+    osc.type = v.type;
+    osc.frequency.setValueAtTime(v.from, t);
+    if (v.to !== v.from) osc.frequency.exponentialRampToValueAtTime(v.to, t + v.seconds);
+    amp.gain.setValueAtTime(v.gain, t);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + v.seconds);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + v.seconds + 0.05);
+  }
+
+  private context(): AudioContext | null {
+    if (!this.ctx && typeof AudioContext !== "undefined") this.ctx = new AudioContext();
+    return this.ctx;
+  }
+}
+
+function safeStorage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const sound = new SoundPlayer();

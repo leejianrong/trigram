@@ -2,6 +2,7 @@ import { activate, deactivate, failed, initial, loaded, type Item } from "./item
 import { sourceHost, type FeedItem } from "./manifest";
 import type { SharedViewer } from "./viewer";
 import { icon } from "../ui/icons";
+import { sound } from "./sound";
 import { postIdFromPath, postUrl } from "../share";
 import { pageFromPath, pathForTab, tabForKind, tabFromPath, TABS, type Tab } from "./tabs";
 
@@ -96,6 +97,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     hint.innerHTML = matchMedia("(pointer: coarse)").matches
       ? "Joystick to move · drag to look · ▲ ▼ to rise and sink"
       : "<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · <kbd>E</kbd> up · <kbd>Q</kbd> down · drag to look";
+    if (viewer.tappable) hint.append(" · tap things to play");
     el.append(hint);
     // Goes away on the first key or touch, or after 12 s.
     const done = () => { clearTimeout(timer); el.removeEventListener("pointerdown", done); window.removeEventListener("keydown", done); hint.classList.add("fade"); setTimeout(() => hint.remove(), 700); };
@@ -103,7 +105,23 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     el.addEventListener("pointerdown", done, { once: true });
     window.addEventListener("keydown", done, { once: true });
   };
-  const clearFlyHint = (el: HTMLElement) => el.querySelector(".fly-hint")?.remove();
+  // Sound is off until the speaker button is pressed; that press also unlocks audio on phones.
+  const paintSound = (b: HTMLButtonElement) => {
+    const on = sound.enabled;
+    b.innerHTML = icon(on ? "sound" : "mute");
+    b.setAttribute("aria-label", on ? "Sound on" : "Sound off");
+    b.setAttribute("aria-pressed", String(on));
+  };
+  // Built on Enter, not per slot, so the 200-post feed keeps its DOM budget.
+  const showSoundButton = (el: HTMLElement) => {
+    const b = document.createElement("button");
+    b.className = "sound-btn";
+    b.type = "button";
+    paintSound(b);
+    b.addEventListener("click", () => { sound.set(!sound.enabled); paintSound(b); });
+    el.append(b);
+  };
+  const clearFlyHint = (el: HTMLElement) => { el.querySelector(".fly-hint")?.remove(); el.querySelector(".sound-btn")?.remove(); };
 
   // Entering locks the feed to this slot and gives the viewer full one-finger orbit. Exit (or Back) restores the feed.
   let entered: Slot | null = null;
@@ -116,6 +134,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     document.body.classList.add("immersive");
     viewer.setEntered(true);
     showFlyHint(s.el);
+    if (viewer.tappable) showSoundButton(s.el);
     history.pushState({ entered: s.data.id }, "");
   };
   const leave = () => {

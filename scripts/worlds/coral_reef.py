@@ -106,7 +106,7 @@ def fish(x, y, z, yaw, body, big=1.0):
     dx, dy = math.cos(yaw), math.sin(yaw)
     global _fish_n
     _fish_n += 1
-    with animated("fish-%d" % _fish_n, (x, y, z), "bob z 0.15 %d; sway z 9 %d" % (3 + _fish_n % 3, 2 + _fish_n % 3)):
+    with animated("fish-%d" % _fish_n, (x, y, z), "bob z 0.15 %d; sway z 9 %d" % (3 + _fish_n % 3, 2 + _fish_n % 3), "sound bloop; hop"):
         o = ball(body, (x, y, z), 0.2 * big, 1); o.scale = (1.7, 0.6, 0.9); o.rotation_euler = (0, 0, yaw)
         cyl(body, (x - dx * 0.42 * big, y - dy * 0.42 * big, z), 0.16 * big, 0.2 * big, 3, r2=0.02, rot=(0, math.pi / 2, yaw))
         ball(FISHW, (x + dx * 0.08 * big, y + dy * 0.08 * big, z + 0.02), 0.07 * big, 0)
@@ -120,7 +120,7 @@ fish(-4.5, -3.8, 3.6, 0.5, FISH2, 2.0)
 
 # jellyfish
 JX, JY, JZ = -2.4, 1.8, 4.3
-with animated("jellyfish", (JX, JY, JZ), "bob z 0.4 5; sway x 4 6"):
+with animated("jellyfish", (JX, JY, JZ), "bob z 0.4 5; sway x 4 6", "sound chime; pulse"):
     ball(JELLY, (JX, JY, JZ), 0.8, 2, squash=0.65)
     for k in range(7):
         a = k * 2 * math.pi / 7
