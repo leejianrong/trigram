@@ -50,5 +50,8 @@
   "dependencies": {
     "aws4fetch": "^1.0.20",
     "pg": "^8.23.1"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }

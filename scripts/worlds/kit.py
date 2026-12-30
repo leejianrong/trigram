@@ -182,8 +182,8 @@ def _declares(o):
 @contextmanager
 def animated(name, pivot, behavior="", tap="", ambient="", near=""):
     """Everything built inside the block becomes one node that moves by `behavior` around `pivot` (Blender coordinates).
-    `tap` makes it answer a tap: 'sound <bell|pop|chime|thud|whoosh|bloop>; <pulse|hop|spin>; hold <wind|hum|purr>' (any part can be left out; hold loops while pressed).
-    `ambient` is a loop heard around it: '<wind|hum|purr> <gain 0..1> <radius>'. `near` plays a sound on flying close: '<sound name> <radius>'.
+    `tap` makes it answer a tap: 'sound <bell|pop|chime|thud|whoosh|bloop>; <pulse|hop|spin>; hold <waterfall|river|wind|fire|rain|waves|bubbles|creak|hum|purr>' (any part can be left out; hold loops while pressed).
+    `ambient` is a loop heard around it: '<waterfall|river|wind|fire|rain|waves|bubbles|creak|hum|purr> <gain 0..1> <radius>'. `near` plays a sound on flying close: '<sound name> <radius>'.
     Behaviours: 'spin <axis> <deg per s>', 'bob <axis> <amplitude> <period s>', 'sway <axis> <degrees> <period s>'; join several with ';'."""
     before = set(bpy.context.scene.objects)
     yield

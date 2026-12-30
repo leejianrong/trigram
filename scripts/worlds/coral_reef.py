@@ -14,7 +14,6 @@ KELP, KELP2 = mat("kelp", "#2fa05a"), mat("kelp-light", "#69c46a")
 FISH1, FISH2, FISHW = mat("fish-orange", "#ff7a2a"), mat("fish-blue", "#2a8cff"), mat("fish-stripe", "#fff4e0")
 WOOD, GOLD = mat("wood", "#7a4a2a"), mat("gold", "#ffc83a", "#ffb02a")
 JELLY, JELLY2 = mat("jelly", "#d46aff", "#b84cff"), mat("jelly-tentacle", "#e8a0ff", "#c070ff")
-BUBBLE = mat("bubble", "#bfeaff", "#9fdcff")
 STAR = mat("starfish", "#ff6a3a")
 
 R = 8.5
@@ -127,12 +126,9 @@ with animated("jellyfish", (JX, JY, JZ), "bob z 0.4 5; sway x 4 6", "sound chime
         p0 = (JX + math.cos(a) * 0.45, JY + math.sin(a) * 0.45, JZ - 0.1)
         between(JELLY2, p0, (p0[0] + math.cos(a) * 0.15, p0[1] + math.sin(a) * 0.15, JZ - 1.4), 0.04, 0.02, 4)
 
-# bubbles
-for g in range(3):
-    with animated("bubbles-%d" % g, (0, 0, 3.5), "bob z %.1f %d" % (0.5 + 0.2 * g, 4 + g)):
-        for i in range(8):
-            a = rng.uniform(0, 6.28); d = rng.uniform(0, 7.5)
-            ball(BUBBLE, (d * math.cos(a), d * math.sin(a), rng.uniform(1.0, 6.2)), rng.uniform(0.05, 0.13), 1)
+# bubbles: drifting through the water, and a column from the chest
+emitter("bubbles", (0, 0, 3.5), (15, 15, 6), "bubble 3 10 0.6 0.1 0.2")
+emitter("chest-bubbles", (CX, CY, 2.2), (0.3, 0.3, 4), "bubble 2 6 0.7 0.08 0.1", "puff 10")
 
 join_by_material()
 export(os.path.join(out_dir(), "coral-reef.glb"))

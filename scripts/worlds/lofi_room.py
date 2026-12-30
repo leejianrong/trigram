@@ -25,7 +25,6 @@ SCREEN = mat("screen", "#2a6f7a", "#46d6e0")
 GLASS = mat("glass", "#1b2a52", "#2a3f7a")
 WARM = mat("warm-glow", "#ffcf8a", "#ffbd5c")
 MOON = mat("moon", "#fff4d0", "#fff0b8")
-RAIN = mat("rain", "#a8c8ff", "#9fc0ff")
 CITY, CITYWIN = mat("city", "#161a33"), mat("city-window", "#ffd88a", "#ffd070")
 BED, BLANKET, PILLOW = mat("bed", "#e8e2f0"), mat("blanket", "#e0607a"), mat("pillow", "#fff0e0")
 CAT, CAT2 = mat("cat", "#f2a65a"), mat("cat-light", "#fff1de")
@@ -66,9 +65,7 @@ while x < wx1 - 0.15:
         if rng.random() < 0.6:
             box(CITYWIN, (x + w * rng.choice([0.3, 0.7]), 2.94, wz0 + 0.12 + j * 0.18), (0.06, 0.02, 0.07))
     x += w + 0.04
-for i in range(26):
-    rx, rz = rng.uniform(wx0 + 0.05, wx1 - 0.05), rng.uniform(wz0 + 0.1, wz1)
-    box(RAIN, (rx, 2.78, rz), (0.012, 0.012, rng.uniform(0.18, 0.32)), (0, 0.12, 0))
+emitter("rain", (wcx, 2.85, 1.8), (1.7, 0.2, 1.6), "rain 40 2 1.2 0.03")
 # --- bed (back wall, right of the window)
 box(WOOD, (1.75, 1.55, 0.2), (2.6, 1.7, 0.3))
 box(BED, (1.75, 1.55, 0.5), (2.5, 1.6, 0.3))

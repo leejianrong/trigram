@@ -20,15 +20,15 @@ node scripts/worlds/poster.mjs worlds/island.glb worlds/island.poster.webp --wor
 | World | Triangles | glb |
 |---|---|---|
 | island (floating island village) | 6.6k | 560 KB (about 160 KB optimised) |
-| lofi-room (rainy night bedroom, cut-away) | 3.2k | 280 KB |
-| winter-cabin (snowy clearing, log cabin) | 8.7k | 640 KB |
+| lofi-room (rainy night bedroom, cut-away) | 3.1k | 280 KB |
+| winter-cabin (snowy clearing, log cabin) | 7.4k | 510 KB |
 | desert-ruins (stepped temple, colonnade, oasis) | 2.6k | 200 KB |
-| coral-reef (seabed disc, coral, fish, jellyfish) | 7.2k | 600 KB |
+| coral-reef (seabed disc, coral, fish, jellyfish) | 6.8k | 590 KB |
 | asteroid-garden (grassy asteroid, cottage, ringed planet) | 3.7k | 370 KB |
 
 ## Moving parts
 
-Wrap anything that should move in `with animated("name", pivot, "spin y 22"):` (kit.py). Behaviours: `spin <axis> <deg/s>`, `bob <axis> <amplitude> <period s>`, `sway <axis> <degrees> <period s>`, joined with `;`. Axes and the pivot are in Blender coordinates; the kit converts. Add `tap="sound bell; hop"` to make it answer a tap: a sound (`bell`, `pop`, `chime`, `thud`, `whoosh`, `bloop`; synthesised, off until the speaker button is pressed) an effect (`pulse`, `hop`, `spin`) and `hold purr` (a loop while the node is pressed; samples `wind`, `hum`, `purr`). `ambient="wind 0.6 12"` makes the group a looping source: sample, loudness 0..1, radius in units (0.5..200); it gets louder as you fly closer, at most 8 sources sound at once. `near="bell 4"` plays a sound when you fly within 4 units. All of it is synthesised, off until the speaker button is pressed, and silent while the tab is hidden. The group becomes its own node (everything else is still joined by material), so keep groups few: a cloud, a balloon, a set of blades, not every leaf. The viewer runs them (`src/feed/animator.ts`), see ADR-0010.
+Wrap anything that should move in `with animated("name", pivot, "spin y 22"):` (kit.py). Behaviours: `spin <axis> <deg/s>`, `bob <axis> <amplitude> <period s>`, `sway <axis> <degrees> <period s>`, joined with `;`. Axes and the pivot are in Blender coordinates; the kit converts. Add `tap="sound bell; hop"` to make it answer a tap: a sound (`bell`, `pop`, `chime`, `thud`, `whoosh`, `bloop`; synthesised, off until the speaker button is pressed) an effect (`pulse`, `hop`, `spin`) and `hold purr` (a loop while the node is pressed; samples `waterfall`, `river`, `wind`, `fire`, `rain`, `waves`, `bubbles`, `creak`, `hum`, `purr`). `ambient="wind 0.6 12"` makes the group a looping source: sample, loudness 0..1, radius in units (0.5..200); it gets louder as you fly closer, at most 8 sources sound at once. `near="bell 4"` plays a sound when you fly within 4 units. All of it is synthesised, off until the speaker button is pressed, and silent while the tab is hidden. The group becomes its own node (everything else is still joined by material), so keep groups few: a cloud, a balloon, a set of blades, not every leaf. The viewer runs them (`src/feed/animator.ts`), see ADR-0010.
 
 ## Particles (snow, smoke, bubbles, sparks)
 
@@ -38,6 +38,8 @@ Wrap anything that should move in `with animated("name", pivot, "spin y 22"):` (
 - `burst`: `puff <pieces>` or `confetti <pieces>`, thrown out of the box centre when the box is tapped inside a world (a marker may have `emit`, `burst` or both).
 - Clamps: rate 0..500/s, life 0.2..30 s, speed 0..20, size 0.005..2, sway 0..5, burst 1..64 pieces; at most 16 emitters per world, 2000 particles each, 6000 in all (shrunk in proportion past that). Reduced motion shows one still frame and no bursts. Particles are not part of the triangle budget (they are points); cost is the draw call plus fill rate, watch `draw` and `sprites` on the `?debug=1` HUD.
 - The optimizer keeps empty nodes that carry extras (`prune({ keepExtras: true })`), so markers survive upload processing.
+
+In the worlds: winter-cabin has snow and chimney smoke (tap the smoke for a puff), lofi-room has rain outside the window, coral-reef has drifting bubbles and a column rising from the chest. They replaced about 60, 26 and 24 static meshes. Island, desert-ruins and asteroid-garden have nothing that falls, rises or drifts as a swarm (their stars and flowers are fixed), so they stay as they are.
 
 ## Props (assets)
 
