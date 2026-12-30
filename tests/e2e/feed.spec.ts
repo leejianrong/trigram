@@ -582,3 +582,29 @@ test.describe("upload page", () => {
     await expect(page.locator(".status")).toContainText("accounts");
   });
 });
+
+test("200 seeded posts: one live view, bounded DOM, flat JS heap after 60 jumps (perf budget)", { tag: "@heavy" }, async ({ page }) => {
+  test.setTimeout(240_000);
+  const budget = JSON.parse(await fs.readFile(path.resolve(import.meta.dirname, "../../perf-budgets.json"), "utf8")).feed200 as { maxHeapGrowthPct: number; maxDomNodes: number };
+  const base = JSON.parse(await fs.readFile(path.join(FIX, "manifest.json"), "utf8")) as { id: string }[];
+  const big = Array.from({ length: 200 }, (_, n) => ({ ...base[n % base.length]!, id: `seed-${n}`, title: `Seed ${n}` }));
+  const { errors } = await routeFixtures(page);
+  await page.route("https://fixtures.test/manifest.json", (route) => route.fulfill({ json: big, headers: { "access-control-allow-origin": "*" } }));
+  await page.goto("/?media=https://fixtures.test");
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  await expect(page.locator(".slot")).toHaveCount(200);
+  const heap = () => page.evaluate(() => (performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize);
+  const jump = async (n: number) => {
+    await goTo(page, n);
+    await expect(page.locator(".slot").nth(n)).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+    expect((await states(page)).filter(([, s]) => s !== "poster")).toHaveLength(1);
+  };
+  for (let n = 0; n < 20; n++) await jump(n * 9); // warm-up lets caches and Spark's lazy textures settle
+  const before = await heap();
+  for (let n = 0; n < 40; n++) await jump((n * 7 + 3) % 200);
+  const after = await heap();
+  expect(after, `JS heap ${before} -> ${after}`).toBeLessThan(before * (1 + budget.maxHeapGrowthPct / 100));
+  expect(await page.evaluate(() => document.getElementsByTagName("*").length)).toBeLessThan(budget.maxDomNodes);
+  expect(await page.locator("canvas.viewer").count()).toBe(1);
+  expect(errors).toEqual([]);
+});
