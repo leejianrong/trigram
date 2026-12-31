@@ -45,7 +45,10 @@ export class StudioApi {
 
   /** Signed in? GET /me: 200 yes, anything else no (a network error is "no" too: the studio then works locally). */
   async signedIn(): Promise<boolean> {
-    try { return (await this.f("/api/v1/me", { credentials: "include", headers: this.headers() })).ok; } catch { return false; }
+    try {
+      const r = await this.f("/api/v1/me", { credentials: "include", headers: this.headers() });
+      return r.ok && !!((await r.json().catch(() => null)) as { id?: string } | null)?.id; // a 200 that is not the API (an SPA fallback) is not a session
+    } catch { return false; }
   }
   async createWorld(title: string): Promise<string> {
     return (await this.call<{ id: string }>("save", "POST", "/posts", { kind: "world", title: title || "Untitled world", license: "CC-BY-4.0" })).id;

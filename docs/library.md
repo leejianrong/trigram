@@ -24,3 +24,6 @@ A signed-in caller is held to both. Over a limit: 429 `rate_limited` with `Retry
 
 ## Search
 v1 is portable SQL: each word of `q` must appear (case-insensitive, `%` and `_` escaped) in the title, description or tag list. Follow-up: Postgres full-text search once the library is large.
+
+## In the studio
+The studio (`docs/studio.md`) lists assets with the same search, fetches nothing until a tile is tapped, and makes one `GET /library/:id/versions/:v` call per distinct asset it places (cached for the session), so a 40-asset draft costs 40 of the hourly fetches once.

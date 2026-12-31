@@ -1,6 +1,6 @@
 /** Pure budget checks (TRI-21). The CLI in check-budgets.ts feeds it real files; tests feed it numbers. */
 export interface Budgets {
-  bundle: { entryGzipBytes: number; engineGzipBytes: number; lazyChunkGzipBytes: number; lazyTotalGzipBytes: number };
+  bundle: { entryGzipBytes: number; engineGzipBytes: number; lazyChunkGzipBytes: number; lazyTotalGzipBytes: number; studioChunkGzipBytes: number };
   content: { maxSplats: number; maxTriangles: number; maxGlbBytes: number; maxSpzBytes: number };
 }
 export interface BundleSizes { entryGzip: number; engineGzip: number; lazyChunks?: Record<string, number> }
@@ -48,7 +48,12 @@ export function checkBundle(sizes: BundleSizes, b: Budgets["bundle"]): string[] 
   const out: string[] = [];
   if (sizes.entryGzip > b.entryGzipBytes) out.push(`first-load entry is ${sizes.entryGzip} B gzipped, budget ${b.entryGzipBytes} B`);
   if (sizes.engineGzip > b.engineGzipBytes) out.push(`3D engine chunk is ${sizes.engineGzip} B gzipped, budget ${b.engineGzipBytes} B`);
-  const lazy = Object.entries(sizes.lazyChunks ?? {});
+  // The studio (TRI-65) has its own named budget (all its `studio-*` files together); it is not part of the generic lazy caps.
+  const all = Object.entries(sizes.lazyChunks ?? {});
+  const studio = all.filter(([f]) => f.startsWith("studio-"));
+  const studioTotal = studio.reduce((n, [, v]) => n + v, 0);
+  if (studioTotal > b.studioChunkGzipBytes) out.push(`studio chunks total ${studioTotal} B gzipped, budget ${b.studioChunkGzipBytes} B`);
+  const lazy = all.filter(([f]) => !f.startsWith("studio-"));
   for (const [f, n] of lazy) if (n > b.lazyChunkGzipBytes) out.push(`lazy chunk ${f} is ${n} B gzipped, per-chunk budget ${b.lazyChunkGzipBytes} B`);
   const total = lazy.reduce((n, [, v]) => n + v, 0);
   if (total > b.lazyTotalGzipBytes) out.push(`lazy chunks total ${total} B gzipped, budget ${b.lazyTotalGzipBytes} B`);

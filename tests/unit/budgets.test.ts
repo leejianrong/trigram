@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeBundle, checkBundle, checkContent, parseStaticImports } from "../../scripts/budgets-lib";
 
-const bundle = { entryGzipBytes: 20000, engineGzipBytes: 1250000, lazyChunkGzipBytes: 30000, lazyTotalGzipBytes: 120000 };
+const bundle = { entryGzipBytes: 20000, engineGzipBytes: 1250000, lazyChunkGzipBytes: 30000, lazyTotalGzipBytes: 120000, studioChunkGzipBytes: 60000 };
 const content = { maxSplats: 1_000_000, maxTriangles: 400_000, maxGlbBytes: 25e6, maxSpzBytes: 12e6 };
 
 describe("bundle budget", () => {
@@ -9,6 +9,16 @@ describe("bundle budget", () => {
     expect(checkBundle({ entryGzip: 20000, engineGzip: 1250000 }, bundle)).toEqual([]);
     expect(checkBundle({ entryGzip: 20001, engineGzip: 1250001 }, bundle)).toHaveLength(2);
     expect(checkBundle({ entryGzip: 20001, engineGzip: 5 }, bundle)[0]).toContain("first-load entry");
+  });
+});
+
+describe("studio budget (TRI-65)", () => {
+  it("counts studio-* files together against its own cap and keeps them out of the generic lazy caps", () => {
+    expect(checkBundle({ entryGzip: 1, engineGzip: 1, lazyChunks: { "studio-a.js": 45000, "studio-a.css": 5000, "page-b.js": 29000 } }, bundle)).toEqual([]);
+    const over = checkBundle({ entryGzip: 1, engineGzip: 1, lazyChunks: { "studio-a.js": 55000, "studio-a.css": 5001 } }, bundle);
+    expect(over).toHaveLength(1);
+    expect(over[0]).toContain("studio chunks total 60001");
+    expect(checkBundle({ entryGzip: 1, engineGzip: 1, lazyChunks: { "x-a.js": 30001 } }, bundle)).toHaveLength(1); // other chunks are unchanged
   });
 });
 

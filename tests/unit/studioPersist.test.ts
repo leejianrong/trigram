@@ -132,7 +132,8 @@ describe("api client", () => {
     expect(f.mock.calls[0]![0]).toBe("/api/v1/library/a-1/versions/2");
   });
   it("signedIn is false for 401 and for a network error", async () => {
-    expect(await api(async () => res(200, {})).signedIn()).toBe(true);
+    expect(await api(async () => res(200, { id: "u1" })).signedIn()).toBe(true);
+    expect(await api(async () => res(200, {})).signedIn()).toBe(false);
     expect(await api(async () => res(401, {})).signedIn()).toBe(false);
     expect(await api(async () => { throw new Error("x"); }).signedIn()).toBe(false);
   });

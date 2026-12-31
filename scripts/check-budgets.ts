@@ -28,9 +28,12 @@ const problems = [
 console.log(`entry ${r.entryGzip} B gz (budget ${budgets.bundle.entryGzipBytes}):`);
 for (const f of r.entry) console.log(`  ${f} ${chunks[f]?.gzip} B`);
 console.log(`viewer ${r.engineGzip} B gz (budget ${budgets.bundle.engineGzipBytes}): ${r.viewer.join(", ")}`);
-const lazyTotal = Object.values(r.lazy).reduce((n, v) => n + v, 0);
+const generic = Object.entries(r.lazy).filter(([f]) => !f.startsWith("studio-"));
+const studioFiles = Object.entries(r.lazy).filter(([f]) => f.startsWith("studio-"));
+console.log(`studio ${studioFiles.reduce((n, [, v]) => n + v, 0)} B gz (budget ${budgets.bundle.studioChunkGzipBytes}): ${studioFiles.map(([f, v]) => `${f} ${v} B`).join(", ")}`);
+const lazyTotal = generic.reduce((n, [, v]) => n + v, 0);
 console.log(`lazy ${lazyTotal} B gz (budget ${budgets.bundle.lazyTotalGzipBytes}, per chunk ${budgets.bundle.lazyChunkGzipBytes}):`);
-for (const [f, n] of Object.entries(r.lazy)) console.log(`  ${f} ${n} B`);
+for (const [f, n] of generic) console.log(`  ${f} ${n} B`);
 console.log(`${items.length} seed items checked`);
 if (problems.length) {
   console.error("Over budget:\n" + problems.map((p) => "  " + p).join("\n"));

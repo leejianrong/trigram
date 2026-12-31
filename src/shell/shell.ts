@@ -48,6 +48,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     "about-ai": (el) => { if (pageFromPath(location.pathname) === "about-ai") void import("../about/ai").then((m) => m.mountAboutAi(el)); }, // lazy; linked from AI profiles and the settings sheet
     library: (el) => { if (pageFromPath(location.pathname) === "library") void import("../library/page").then((m) => m.mountLibrary(el)); }, // lazy; linked from Explore and Upload
     "library-terms": (el) => { if (pageFromPath(location.pathname) === "library-terms") void import("../library/terms").then((m) => m.mountLibraryTerms(el)); },
+    studio: () => undefined, // lazy, see `lazy` below
     login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it
   };
   for (const p of PAGES) {
@@ -61,11 +62,12 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
   }
   document.body.append(bar);
 
-  // Explore and Upload (and their CSS) are their own chunks, fetched on first visit; a direct visit to /explore or /upload starts the fetch at mount.
+  // Explore, Upload and Studio (and their CSS) are their own chunks, fetched on first visit; a direct visit to /explore or /upload starts the fetch at mount.
   let searchIn: ((query: string) => void) | undefined;
   const lazy: Partial<Record<Page, (el: HTMLElement) => Promise<void>>> = {
     explore: (el) => import("../explore/page").then((m) => { searchIn = m.mountExplore(el, items, open); }),
     upload: (el) => import("../upload/page").then((m) => m.mountUpload(el)),
+    studio: (el) => import("../studio/studio").then((m) => m.mountStudio(el, { viewer: feed.viewerReady })), // lends itself the shared renderer while shown
   };
   const loading = new Map<Page, Promise<void>>();
   const load = (p: Page): Promise<void> => {
@@ -113,7 +115,8 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
       const el = pages.get("profile")!;
       void (el.firstChild ? Promise.resolve() : import("../profile/page").then((m) => m.mountProfile(el, items, open))).then(() => import("../profile/mine")).then((m) => m.showMine(el, open, canOpen));
     }
-    for (const [r, b] of buttons) b.setAttribute("aria-current", String(r === route));
+    for (const [r, b] of buttons) b.setAttribute("aria-current", String(r === (route === "studio" ? "upload" : route))); // the studio is a way to Create
+    window.dispatchEvent(new CustomEvent("trigram:page", { detail: route })); // the studio takes and returns the renderer on this
     if (route !== "home") void load(route);
     document.body.classList.toggle("has-page", route !== "home");
     void feed.viewerReady.then((v) => v.setPaused(route !== "home"), () => undefined); // the pages do not wait for the 3D engine to load
