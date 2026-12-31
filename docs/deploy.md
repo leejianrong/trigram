@@ -27,8 +27,11 @@ The chart in `deploy/helm/trigram` runs the Node server (`docs/server.md`), Post
 
 Passwords and keys live in the `<release>-trigram-secrets` Secret, created on first install and never regenerated (`helm.sh/resource-policy: keep` also keeps it after uninstall, so a reinstall finds its old database password; delete it by hand to start clean). Bring your own with `secrets.existingSecret`.
 
+## Turnstile (TRI-53)
+Uploads need a Cloudflare Turnstile widget. Set `TURNSTILE_SECRET` (secret, via `dopbase`) and `TURNSTILE_SITE_KEY` (public) on the app container; see `docs/server.md`. On the Worker they are a secret (`wrangler secret put TURNSTILE_SECRET`) and a var. Until the secret is set, production refuses uploads (`captcha_unavailable`). The chart does not pass them through yet: add them to the app's env or `secrets.existingSecret` keys.
+
 ## Moving a part to a cloud provider
 Turn the part off and point at the managed one: `postgres.enabled=false` with `postgres.external.existingSecret` (a Secret holding `DATABASE_URL`), and `garage.enabled=false` with `s3.endpoint`, `s3.bucket`, `s3.existingSecret`. Nothing else changes: the app only speaks Postgres and the S3 API.
 
 ## Not covered here
-Backups and the restore drill (TRI-51), the isolated optimizer pod (TRI-50), cache rules and seed media on Garage (TRI-52), quotas (TRI-53).
+Backups and the restore drill (TRI-51), the isolated optimizer pod (TRI-50), cache rules and seed media on Garage (TRI-52).

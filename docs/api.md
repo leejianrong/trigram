@@ -12,7 +12,7 @@ JSON under `/api/v1`, served by the same Worker as the app (`worker/api/`). D1 d
 
 `tags` are normalised on write by `src/feed/tags.ts`: lowercase, no `#`, letters, digits and hyphens, at most 30 characters each, duplicates dropped, first 10 kept. Stored as a JSON array in a TEXT column (`migrations/0003_tags.sql` and the Postgres twin) and returned as an array.
 
-Errors are `{ "error": { "code", "message" } }`. Clients switch on `code`: `unauthenticated` 401, `forbidden` 403, `not_found` 404, `invalid_body` 400, `invalid_license` 400, `price_not_supported` 400, `stale_version` 409, `unsupported_type` 415, `file_too_large` 413, `size_mismatch` 400, `length_required` 411, `already_uploaded` 409, `method_not_allowed` 405, `internal` 500.
+Errors are `{ "error": { "code", "message" } }`. Clients switch on `code`: `unauthenticated` 401, `forbidden` 403, `not_found` 404, `invalid_body` 400, `invalid_license` 400, `price_not_supported` 400, `stale_version` 409, `unsupported_type` 415, `file_too_large` 413, `size_mismatch` 400, `length_required` 411, `already_uploaded` 409, `quota_storage` 403, `quota_daily` 429, `rate_limited` 429, `captcha_required` 400, `captcha_failed` 403, `captcha_unavailable` 503, `method_not_allowed` 405, `internal` 500.
 
 Licences: `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`, `CC-BY-NC-4.0`, `ARR` (all rights reserved). `price_cents` and `currency` exist in the schema (ADR-0004) but sending them is rejected until the store milestone.
 
@@ -22,9 +22,28 @@ Tests run the real migrations on SQLite (`node:sqlite`) behind the D1 interface 
 
 Uploads and why they stream through the Worker: ADR-0008. Browser helper with progress: `src/upload/client.ts`.
 
+## Limits and quotas (TRI-53)
+
+All numbers live in `worker/limits.ts`; the validator, API, optimizer and this table read it (`tests/unit/quotas.test.ts` fails if the table drifts).
+
+| Limit | Value | Enforced by | Code |
+|---|---|---|---|
+| Original file | 100 MB, 1,000,000 triangles, 4096 px textures, 8M splats | validator (ADR-0007) | `file_too_large`, `too_many_triangles`, `texture_too_large`, `too_many_splats` |
+| Delivered mesh world | 25 MB, 300,000 triangles | optimizer job (`checkDelivered`) | `file_too_large`, `too_many_triangles` |
+| Delivered asset | 10 MB, 100,000 triangles | optimizer job | same |
+| Delivered splat | 40 MB, 1,000,000 splats | optimizer job | `file_too_large`, `too_many_splats` |
+| Delivered textures | 2048 px | optimizer (`TEXTURE_MAX`) | n/a, resized |
+| Storage per account | 500 MB of originals (rejected files do not count) | before accepting bytes, from the DB | `quota_storage` 403 |
+| Uploads per account | 10 uploads a day (rolling 24 h, rejected ones count) | before accepting bytes, from the DB | `quota_daily` 429 |
+| API writes | 60 writes a minute per user (per address when signed out); reads are not limited | `rate_limits` table, fixed window | `rate_limited` 429 |
+
+A body that outgrows its declared `Content-Length` is cut off while streaming (`size_mismatch`). Counters come from the database, never from the client. The rate limiter is one atomic upsert per write, so Worker and Node server share it; a burst can straddle a window edge (up to twice the limit). `perf-budgets.json` (CI gate for seed content) stays at or under the delivered caps, except triangles: one seed world has 301k and the gate is still 400k.
+
+Human check: `POST /posts/:id/media` and `.../media/import` need the header `x-turnstile-token` (Cloudflare Turnstile, verified with Siteverify in `worker/api/turnstile.ts`). Errors: `captcha_required` 400, `captcha_failed` 403, `captcha_unavailable` 503. With no `TURNSTILE_SECRET` the check is skipped only when `DEV_AUTH=1` and refused otherwise. `GET /config` returns `{ turnstile_site_key }` (null when unset); the upload page loads the widget only when it is set. Sign-up (TRI-13, TRI-71) calls `requireHuman` the same way.
+
 ## Validation (TRI-10)
 
-`worker/validate/` checks every upload and is pure TypeScript, so the Worker (first bytes only, `early`) and the optimizer (whole file) share it. Caps live in `worker/validate/limits.ts`: 100 MB per original, 1M triangles, 4096 px textures, 64 images, 8M splats (accepted worlds are later decimated to 1M), glTF extension allowlist (no Draco), `data:` URIs only (no outside addresses). A rejected upload is deleted from the private bucket, its code is saved on the media row, and the PUT returns 422 with one of: `not_a_glb`, `truncated_file`, `json_too_large`, `invalid_gltf`, `unsupported_extension`, `external_uri`, `too_many_triangles`, `texture_too_large`, `too_many_textures`, `not_a_splat`, `unsupported_format`, `too_many_splats` (plus 413 `file_too_large`, 415 `unsupported_type`). The Worker skips a glTF JSON chunk over 2 MB (free-plan CPU), leaving that to the optimizer.
+`worker/validate/` checks every upload and is pure TypeScript, so the Worker (first bytes only, `early`) and the optimizer (whole file) share it. Caps live in `worker/limits.ts` (see above): 100 MB per original, 1M triangles, 4096 px textures, 64 images, 8M splats (accepted worlds are later decimated to 1M), glTF extension allowlist (no Draco), `data:` URIs only (no outside addresses). A rejected upload is deleted from the private bucket, its code is saved on the media row, and the PUT returns 422 with one of: `not_a_glb`, `truncated_file`, `json_too_large`, `invalid_gltf`, `unsupported_extension`, `external_uri`, `too_many_triangles`, `texture_too_large`, `too_many_textures`, `not_a_splat`, `unsupported_format`, `too_many_splats` (plus 413 `file_too_large`, 415 `unsupported_type`). The Worker skips a glTF JSON chunk over 2 MB (free-plan CPU), leaving that to the optimizer.
 
 ## Import from a link (TRI-19)
 

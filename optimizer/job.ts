@@ -1,5 +1,6 @@
 import type { Bucket } from "../worker/api/media";
 import type { Db } from "../worker/api/db";
+import { checkDelivered } from "../worker/validate/delivered";
 import { validateUpload, type Verdict } from "../worker/validate";
 import { optimizeGlb, toSpz, type Optimized } from "./optimize";
 
@@ -40,6 +41,9 @@ export async function runJob(deps: JobDeps, mediaId: string): Promise<JobResult>
     if (!verdict.ok) throw new Fail(verdict.code);
 
     const optimized = verdict.info.format === "glb" ? await optimizeGlb(original) : await toSpz(original, row.filename, verdict.info.splats ?? 0);
+    const post = await deps.db.prepare("SELECT kind FROM posts WHERE id = ?").bind(row.post_id).first<{ kind: "world" | "asset" }>();
+    const delivered = checkDelivered(post?.kind ?? "asset", { ...optimized, bytes: optimized.bytes.length });
+    if (!delivered.ok) throw new Fail(delivered.code);
     const poster = await deps.poster(optimized);
 
     const dir = `media/${row.post_id}/${row.id}`;

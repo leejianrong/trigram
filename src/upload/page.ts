@@ -10,9 +10,11 @@ const LICENSES: [string, string][] = [
 ];
 
 /** Until accounts exist, a developer can set localStorage "trigram.devUser" to act as that user against a dev server. */
+let humanToken = "";
+let resetHuman: (() => void) | null = null;
 const authHeaders = (): Record<string, string> => {
   const dev = localStorage.getItem("trigram.devUser");
-  return dev ? { "x-dev-user": dev } : {};
+  return { ...(dev ? { "x-dev-user": dev } : {}), ...(humanToken ? { "x-turnstile-token": humanToken } : {}) };
 };
 
 async function createDraft(body: object): Promise<string> {
@@ -39,6 +41,7 @@ export function mountUpload(host: HTMLElement): void {
         <label>Licence<select name="license">${LICENSES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
         <label class="check"><input type="checkbox" name="download" /> Let people download it</label>
       </div>
+      <div class="human"></div>
       <progress class="meter" max="100" value="0" hidden></progress>
       <p class="status" role="status"></p>
       <div class="composer-actions"><button type="submit" class="btn pill" disabled>Post</button></div>
@@ -55,6 +58,7 @@ export function mountUpload(host: HTMLElement): void {
   const dropTitle = form.querySelector<HTMLElement>(".drop-title")!;
   const dropHint = form.querySelector<HTMLElement>(".drop-hint")!;
 
+  void import("./turnstile").then((m) => m.mountTurnstile(form.querySelector<HTMLElement>(".human")!, (t) => (humanToken = t))).then((r) => (resetHuman = r));
   const say = (text: string, tone: "" | "error" | "ok" = "") => {
     status.textContent = text;
     status.dataset.tone = tone;
@@ -106,6 +110,7 @@ export function mountUpload(host: HTMLElement): void {
       window.dispatchEvent(new CustomEvent("trigram:toast", { detail: "Uploaded" }));
     } catch (err) {
       meter.hidden = true;
+      resetHuman?.(); // a Turnstile token works once
       say(reasonFor(err instanceof UploadError ? err.code : "network"), "error");
       submit.disabled = false;
     }

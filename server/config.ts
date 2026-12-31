@@ -7,6 +7,9 @@ export interface ServerConfig {
   publicOrigin: string | null;
   mediaBase: string | null;
   devAuth: boolean;
+  /** Cloudflare Turnstile: secret for Siteverify, public site key for the upload page. */
+  turnstileSecret: string | null;
+  turnstileSiteKey: string | null;
   migrationsDir: string;
 }
 
@@ -26,6 +29,8 @@ export function readConfig(env: Record<string, string | undefined>): ServerConfi
     publicOrigin: env.PUBLIC_ORIGIN?.replace(/\/$/, "") ?? null,
     mediaBase: env.MEDIA_BASE?.replace(/\/$/, "") ?? null,
     devAuth: env.DEV_AUTH === "1",
+    turnstileSecret: env.TURNSTILE_SECRET || null,
+    turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
     migrationsDir: env.MIGRATIONS_DIR ?? "migrations/pg",
   };
 }

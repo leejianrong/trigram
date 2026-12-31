@@ -2,14 +2,18 @@ import type { Db } from "./db";
 import { ApiError, errorResponse, json } from "./errors";
 import { capStream, fetchImport, filenameOf, parseImportUrl } from "./import";
 import { createMedia, getMedia, parseNewMedia, storeOriginal, MAX_ORIGINAL_BYTES, type Bucket } from "./media";
+import { checkQuota } from "./quota";
+import { hit } from "./ratelimit";
+import { requireHuman, type TurnstileEnv } from "./turnstile";
+import { RATE } from "../limits";
 import { createPost, getPost, listPublished, parseNewPost } from "./posts";
 
-export interface ApiEnv {
+export interface ApiEnv extends TurnstileEnv {
   DB: Db;
   /** Private R2 bucket for uploaded originals. */
   UPLOADS: Bucket;
-  /** Outbound fetch for link imports; tests replace it. */
-  fetch?: (input: string, init?: RequestInit) => Promise<Response>;
+  /** Clock in ms, so tests can fix the day and the rate-limit window. */
+  now?: () => number;
   /** "1" lets requests identify as any user with an `x-dev-user` header. Local and test only; unset in production. */
   DEV_AUTH?: string;
 }
@@ -30,6 +34,14 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname.replace(/^\/api\/v1/, "").replace(/\/$/, "") || "/";
     const method = req.method;
+    const now = env.now?.() ?? Date.now();
+
+    if (method !== "GET" && method !== "HEAD") {
+      const who = maybeUser(req, env) ?? req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+      if (!(await hit(env.DB, `w:${who}`, RATE.writesPerMinute, 60, now))) throw new ApiError("rate_limited", `Slow down: at most ${RATE.writesPerMinute} writes a minute`);
+    }
+
+    if (path === "/config") return json({ turnstile_site_key: env.TURNSTILE_SITE_KEY ?? null });
 
     if (path === "/posts") {
       if (method === "POST") {
@@ -61,7 +73,10 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (!post) throw new ApiError("not_found", "No such post");
       if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
       const body = await req.json().catch(() => { throw new ApiError("invalid_body", "Body must be valid JSON"); });
-      const media = await createMedia(env.DB, post.id, parseNewMedia(body));
+      const nm = parseNewMedia(body);
+      await requireHuman(req, env);
+      await checkQuota(env.DB, owner, nm.bytes, now);
+      const media = await createMedia(env.DB, post.id, nm);
       return json({ media_id: media.id, upload_url: `/api/v1/media/${media.id}/content`, max_bytes: MAX_ORIGINAL_BYTES }, 201);
     }
 
@@ -75,7 +90,9 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
       const body = (await req.json().catch(() => { throw new ApiError("invalid_body", "Body must be valid JSON"); })) as { url?: unknown };
       const url = parseImportUrl(body?.url);
+      await requireHuman(req, env);
       const { res, bytes } = await fetchImport(env.fetch ?? fetch, url);
+      await checkQuota(env.DB, owner, bytes, now);
       const media = await createMedia(env.DB, post.id, parseNewMedia({ filename: filenameOf(url), bytes }));
       const upload = new Request("https://import.invalid/", { method: "PUT", body: capStream(res.body!, bytes), headers: { "content-length": String(bytes) }, duplex: "half" } as RequestInit);
       const done = await storeOriginal(env.DB, env.UPLOADS, media, upload);
