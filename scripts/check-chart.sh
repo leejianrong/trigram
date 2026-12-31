@@ -51,4 +51,36 @@ for want in "hostname: \"t.example\"" "service: http://rel-trigram:8080" "hostna
 grep -q TUNNEL_TOKEN <<<"$(helm template rel "$CHART" $LOCAL | doc Deployment cloudflared)" && fail "local tunnel must not use a token"
 helm template rel "$CHART" --set cloudflared.enabled=true,cloudflared.tokenSecret.name=cf | doc Deployment cloudflared | grep -q TUNNEL_TOKEN || fail "token tunnel lost its token"
 if helm template rel "$CHART" --set cloudflared.enabled=true,cloudflared.local.enabled=true >/dev/null 2>&1; then fail "local tunnel without an id, credentials and hostname should fail"; fi
+# Backups (TRI-51): off by default; when on, one CronJob that cannot overlap, hardened, limited, holding no secret values, with egress to
+# DNS, Postgres, Garage and the off-site endpoint only.
+[ -z "$(doc CronJob backup <<<"$rendered")" ] || fail "backup renders while disabled"
+BK=(--set "backup.enabled=true,backup.offsite.endpoint=https://s3.offsite.example,backup.offsite.bucket=bk,backup.offsite.secretName=offsite-creds,backup.schedule=5 4 * * *")
+helm template rel "$CHART" "${BK[@]}" | kubeconform -strict -summary -kubernetes-version 1.31.0
+bk=$(helm template rel "$CHART" "${BK[@]}")
+job=$(doc CronJob backup <<<"$bk")
+bpol=$(doc NetworkPolicy backup <<<"$bk")
+[ -n "$job" ] && [ -n "$bpol" ] || fail "backup CronJob or NetworkPolicy is missing"
+for want in 'schedule: "5 4 * * *"' "concurrencyPolicy: Forbid" "successfulJobsHistoryLimit:" "automountServiceAccountToken: false" "readOnlyRootFilesystem: true" "drop: [ALL]" "runAsNonRoot: true" "memory:" "cpu:" "ephemeral-storage:" "pg_dump" ; do
+  [ "$want" = pg_dump ] && { grep -qF "dump.sh" <<<"$job" || fail "backup lacks the dump step"; continue; }
+  grep -qF "$want" <<<"$job" || fail "backup lacks $want"
+done
+grep -qF "OFFSITE_ACCESS_KEY_ID" <<<"$job" && grep -A1 "name: OFFSITE_ACCESS_KEY_ID" <<<"$job" | grep -qF 'secretKeyRef: { name: "offsite-creds"' || fail "off-site key must come from a secretKeyRef"
+grep -A1 "name: OFFSITE_SECRET_ACCESS_KEY" <<<"$job" | grep -qF "secretKeyRef" || fail "off-site secret must come from a secretKeyRef"
+grep -qF "name: PGPASSWORD" <<<"$job" && grep -A1 "name: PGPASSWORD" <<<"$job" | grep -qF "secretKeyRef" || fail "database password must come from a secretKeyRef"
+# No generated or supplied secret value may appear in the job or its scripts: every value-carrying env is a literal name or a secretKeyRef.
+grep -E 'name: (PGPASSWORD|S3_SECRET_ACCESS_KEY|S3_ACCESS_KEY_ID|OFFSITE_[A-Z_]*KEY[A-Z_]*)' -A1 <<<"$job" | grep -E 'value:' && fail "backup env holds a literal secret"
+egress=$(sed -n '/^  egress:/,$p' <<<"$bpol")
+grep -qF "policyTypes: [Ingress, Egress]" <<<"$bpol" || fail "backup policy must restrict egress"
+for want in "port: 53" "port: 5432" "port: 3900" "port: 443" 10.0.0.0/8; do grep -qF "$want" <<<"$egress" || fail "backup egress lacks $want"; done
+for bad in 8080 6443 8081 3903; do grep -q "$bad" <<<"$egress" && fail "backup egress allows $bad"; done
+grep -qF "component: backup" <<<"$(doc NetworkPolicy postgres <<<"$bk")" || fail "postgres must admit the backup job"
+grep -qF "component: backup" <<<"$(doc NetworkPolicy garage <<<"$bk")" || fail "garage must admit the backup job"
+lan=$(helm template rel "$CHART" "${BK[@]}" --set 'backup.offsite.cidrs={192.168.1.20/32}',backup.offsite.port=9000 | doc NetworkPolicy backup)
+grep -qF "192.168.1.20/32" <<<"$lan" && grep -qF "port: 9000" <<<"$lan" || fail "LAN off-site target not honoured"
+if helm template rel "$CHART" --set backup.enabled=true >/dev/null 2>&1; then fail "backup without an off-site target should fail"; fi
+if helm template rel "$CHART" --set backup.enabled=true,backup.offsite.endpoint=e,backup.offsite.bucket=b >/dev/null 2>&1; then fail "backup without an off-site secret should fail"; fi
+if helm template rel "$CHART" "${BK[@]}" --set postgres.enabled=false,postgres.external.existingSecret=pg >/dev/null 2>&1; then fail "backup with external Postgres should fail"; fi
+# The scripts in the ConfigMap are the files in scripts/backup (a symlink to the chart's copy).
+[ "$(readlink scripts/backup)" = ../deploy/helm/trigram/files/backup ] || fail "scripts/backup must link to the chart's files/backup"
+for f in lib dump ship restore; do grep -qF "$(sed -n 2p "$CHART/files/backup/$f.sh")" <<<"$(doc ConfigMap backup-scripts <<<"$bk")" || fail "$f.sh missing from the ConfigMap"; done
 echo "chart ok"

@@ -31,6 +31,8 @@ make stack-down
 ```
 `npm run test:unit` needs none of this. CI runs the Postgres half of the integration suite on a service container; the Garage half runs from `make integration`.
 
+Backups: `docs/backup.md` (a nightly CronJob in the chart; `scripts/backup/` has the dump, upload and restore scripts).
+
 ## Differences from the Worker
 - Import-from-link resolves the address itself and refuses private ones (`server/safeFetch.ts`). On Cloudflare a Worker could not reach a home network; this server can.
 - SQL stays dialect-neutral (`?` placeholders, ISO timestamps bound from code, `ON CONFLICT DO NOTHING`). Postgres has its own migration files because column defaults differ.

@@ -77,7 +77,7 @@ Agents switch to studio-based creation after 6b.
 TRI-75 modelling studio, TRI-42 headsets (WebXR), TRI-79 moderation tools (basics, TRI-18, are in phase 3e and must exist before launch), TRI-78 communities, TRI-80 multiplayer, TRI-41 parked content polish. Prompt-to-world (paid, tiny budget) needs payments and an approved spend limit first.
 
 ## Launch gate (before any public sign-up)
-Quotas and rate limits (TRI-53), report and takedown (TRI-18), backups with a tested restore (TRI-51), tunnel and cache in place (TRI-52), real sign-in (TRI-13), AI labels (TRI-69), a phone check on the live site.
+Quotas and rate limits (TRI-53), report and takedown (TRI-18), backups with a tested restore (TRI-51, `docs/backup.md`), tunnel and cache in place (TRI-52), real sign-in (TRI-13), AI labels (TRI-69), a phone check on the live site.
 
 ## Waiting on Jian (not on the critical path of phases 1 to 3d)
 Google OAuth client and an email sender (TRI-13), an install on the k3s cluster and a tunnel token (TRI-49, TRI-52), R2 writes for new world stems, deleting old R2 files, any spend (generation budget, payments, paid hosting), Anthropic terms for automated agent use, a lawyer's look at the terms clause behind TRI-60.
