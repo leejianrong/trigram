@@ -146,7 +146,6 @@ export async function compileScene(sceneIn: unknown, assets: Map<string, AssetIn
   const textures = new Map<string, Texture>();
   const materials = new Map<string, Material>();
   const pools: Pool[] = [{ node: null, accs: new Map() }];
-  const poolOf = new Map<string, Pool>();
   let tris = 0, drawBefore = 0, kept = 0;
 
   const texKey = (t: Texture | null, info: TextureInfo | null): string => {
