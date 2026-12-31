@@ -10,6 +10,10 @@ export interface ServerConfig {
   /** Cloudflare Turnstile: secret for Siteverify, public site key for the upload page. */
   turnstileSecret: string | null;
   turnstileSiteKey: string | null;
+  /** Cluster address of the optimizer pod (http://<release>-trigram-optimizer:8081). Unset: uploads are stored but not processed. */
+  optimizerUrl: string | null;
+  /** Name of the public media bucket the optimizer pod publishes into (via presigned PUTs). Required with OPTIMIZER_URL. */
+  mediaBucket: string | null;
   migrationsDir: string;
 }
 
@@ -21,6 +25,7 @@ export function readConfig(env: Record<string, string | undefined>): ServerConfi
   const port = Number(env.PORT ?? 8080);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`PORT must be a port number, got ${env.PORT}`);
   if (env.DEV_AUTH === "1" && env.NODE_ENV === "production") throw new Error("DEV_AUTH must not be set in production: it lets anyone act as any user");
+  if (env.OPTIMIZER_URL && !env.MEDIA_BUCKET) throw new Error("MEDIA_BUCKET is required when OPTIMIZER_URL is set");
   return {
     port,
     databaseUrl: env.DATABASE_URL!,
@@ -31,6 +36,8 @@ export function readConfig(env: Record<string, string | undefined>): ServerConfi
     devAuth: env.DEV_AUTH === "1",
     turnstileSecret: env.TURNSTILE_SECRET || null,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
+    optimizerUrl: env.OPTIMIZER_URL?.replace(/\/$/, "") || null,
+    mediaBucket: env.MEDIA_BUCKET || null,
     migrationsDir: env.MIGRATIONS_DIR ?? "migrations/pg",
   };
 }

@@ -105,6 +105,11 @@ describe("readConfig", () => {
   it("has working defaults", () => {
     expect(readConfig(ok)).toMatchObject({ port: 8080, distDir: "dist", devAuth: false, publicOrigin: null, s3: { region: "garage" } });
   });
+  it("reads the optimizer address and media bucket, and wants both or neither", () => {
+    expect(readConfig(ok)).toMatchObject({ optimizerUrl: null, mediaBucket: null });
+    expect(readConfig({ ...ok, OPTIMIZER_URL: "http://opt:8081/", MEDIA_BUCKET: "media" })).toMatchObject({ optimizerUrl: "http://opt:8081", mediaBucket: "media" });
+    expect(() => readConfig({ ...ok, OPTIMIZER_URL: "http://opt:8081" })).toThrow("MEDIA_BUCKET");
+  });
   it("refuses dev auth in production and a bad port", () => {
     expect(() => readConfig({ ...ok, DEV_AUTH: "1", NODE_ENV: "production" })).toThrow("DEV_AUTH");
     expect(() => readConfig({ ...ok, PORT: "abc" })).toThrow("PORT");

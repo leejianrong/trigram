@@ -35,4 +35,11 @@ for bad in 5432 8080 6443 ipBlock 0.0.0.0; do grep -q "$bad" <<<"$egress" && fai
 # With an external S3 the pod may reach public addresses on 443 only, never private ranges.
 ext=$(helm template rel "$CHART" --set garage.enabled=false,s3.endpoint=https://s3.example,s3.existingSecret=s3s | doc NetworkPolicy optimizer)
 for range in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 127.0.0.0/8; do grep -qF "$range" <<<"$ext" || fail "external egress must exclude $range"; done
+# The app gets the optimizer's address and the media bucket, and Turnstile only from a secretKeyRef (never a literal secret).
+app=$(awk -v RS='\n---\n' '$0 ~ "kind: Deployment\n" && $0 ~ "component: app\n"' <<<"$rendered")
+for want in "name: OPTIMIZER_URL, value: \"http://rel-trigram-optimizer:8081\"" "name: MEDIA_BUCKET, value: \"media\""; do grep -qF "$want" <<<"$app" || fail "app lacks $want"; done
+grep -q TURNSTILE <<<"$app" && fail "turnstile env must be absent until configured"
+ts=$(helm template rel "$CHART" --set turnstile.siteKey=site123,turnstile.secret.name=ts | awk -v RS='\n---\n' '$0 ~ "kind: Deployment\n" && $0 ~ "component: app\n"')
+grep -qF 'name: TURNSTILE_SITE_KEY, value: "site123"' <<<"$ts" || fail "app lacks TURNSTILE_SITE_KEY"
+grep -A1 'name: TURNSTILE_SECRET' <<<"$ts" | grep -qF 'secretKeyRef: { name: "ts", key: "secret" }' || fail "TURNSTILE_SECRET must come from a secretKeyRef"
 echo "chart ok"

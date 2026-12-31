@@ -11,6 +11,15 @@ publicOrigin: ""
 # Where manifest.json lives, for share previews (the public media bucket's address). Empty uses the built-in seed bucket.
 mediaBase: ""
 
+# Name of the public media bucket the optimizer publishes into (the app passes it presigned PUT URLs). Matches garage.publicBuckets.
+mediaBucket: media
+
+# Cloudflare Turnstile on uploads (TRI-53). The secret lives in a Secret you create (via `dopbase`); the chart never holds it.
+# Without secret.name the app refuses uploads in production.
+turnstile:
+  siteKey: ""          # public
+  secret: { name: "", key: secret }
+
 app:
   replicas: 1
   resources:
