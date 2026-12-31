@@ -298,9 +298,14 @@ test("fly mode: the joystick moves the camera and the controls survive rotating 
 for (const [index, label] of [[1, "splat"], [2, "glTF scene"]] as const) {
   test(`10 enter/exit cycles on a ${label} leave GPU memory flat`, { tag: "@heavy" }, async ({ page }) => {
     test.setTimeout(180_000);
-    const { errors } = await openFeed(page);
+    // Splats draw at pixel ratio 2 by default: ~1.5M px of software-GL fill per frame on this profile, which starves the page on a shared runner.
+    // The cycles test lifecycle, not fill rate, so draw them at 1 (the same ?splatpr override the A/B perf runs use).
+    const { errors } = await openFeedWith(page, "&splatpr=1");
     const slot = await enterWorld(page, index);
     const seen: { geometries: number; textures: number }[] = [];
+    const timings: string[] = [];
+    let t = Date.now();
+    const lap = (what: string) => { const n = Date.now(); timings.push(`${what}: ${n - t} ms`); console.log(`[tri-89] ${label} ${timings.at(-1)}`); t = n; };
     for (let i = 0; i < 10; i++) {
       if (i > 0) await slot.locator(".enter").click();
       await expect(slot).toHaveAttribute("data-entered", "true");
@@ -308,10 +313,13 @@ for (const [index, label] of [[1, "splat"], [2, "glTF scene"]] as const) {
       await page.waitForTimeout(150);
       await page.keyboard.up("w");
       await slot.locator(".exit").click();
+      lap(`cycle ${i} exit click`);
       await expect(slot).not.toHaveAttribute("data-entered", "true");
       const s = await stats(page);
+      lap(`cycle ${i} stats`);
       seen.push({ geometries: s.geometries, textures: s.textures });
     }
+    await test.info().attach("cycle-timings", { body: timings.join("\n"), contentType: "text/plain" });
     // Compare from the third cycle on: Spark allocates a few textures lazily at first.
     expect(seen.slice(2).map((s) => s.geometries)).toEqual(Array(8).fill(seen[2]!.geometries));
     // Spark's lazy texture set can land late on a slow runner (one step of 3, seen 9 -> 12 on cycle 10). A leak adds textures every cycle, so bound the spread instead.

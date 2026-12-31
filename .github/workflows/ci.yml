@@ -157,7 +157,7 @@ jobs:
       - if: steps.gate.outputs.run == 'true'
         run: npm ci && npx playwright install --with-deps chromium
       - if: steps.gate.outputs.run == 'true'
-        run: npx playwright test --grep @heavy
+        run: npx playwright test --grep @heavy --workers=1 # one at a time: software GL on 2 shared cores starves a second heavy page
       - if: always() && steps.gate.outputs.run == 'true'
         run: node --experimental-strip-types scripts/ci-summary.ts
       - uses: actions/upload-artifact@v7
