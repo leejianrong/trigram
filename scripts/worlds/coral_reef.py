@@ -86,7 +86,9 @@ ball(ROCK2, (AX, AY, 2.6), 1.0, 2, squash=0.55, jitter=0.08, rng=rng).scale = (1
 for x, y, r in ((-6.6, -1.8, 0.8), (6.0, -0.6, 0.7), (-0.8, -5.8, 0.6), (4.4, -4.6, 0.5)):
     ball(ROCK, (x, y, 0.1), r, 1, squash=0.7, jitter=0.1, rng=rng)
 
+hitbox("arch", (AX, AY, 1.6), (4.2, 1.8, 3.2), tap="sound thud")
 CX, CY = 3.6, 1.4  # treasure chest, lid towards -y
+hitbox("chest", (CX, CY, 0.4), (1.3, 1.0, 0.8), tap="sound chime", ambient="bubbles 0.5 8")
 box(WOOD, (CX, CY, 0.3), (1.0, 0.65, 0.6), (0, 0, 0.25))
 box(WOOD, (CX, CY, 0.68), (1.04, 0.69, 0.16), (0, 0, 0.25))
 box(GOLD, (CX - 0.05, CY - 0.1, 0.62), (0.7, 0.4, 0.12), (0, 0, 0.25))
@@ -119,17 +121,20 @@ fish(-4.5, -3.8, 3.6, 0.5, FISH2, 2.0)
 
 # jellyfish
 JX, JY, JZ = -2.4, 1.8, 4.3
-with animated("jellyfish", (JX, JY, JZ), "bob z 0.4 5; sway x 4 6", "sound chime; pulse"):
+with animated("jellyfish", (JX, JY, JZ), "bob z 0.4 5; sway x 4 6", "sound chime; pulse", ambient="hum 0.25 6"):
     ball(JELLY, (JX, JY, JZ), 0.8, 2, squash=0.65)
     for k in range(7):
         a = k * 2 * math.pi / 7
         p0 = (JX + math.cos(a) * 0.45, JY + math.sin(a) * 0.45, JZ - 0.1)
         between(JELLY2, p0, (p0[0] + math.cos(a) * 0.15, p0[1] + math.sin(a) * 0.15, JZ - 1.4), 0.04, 0.02, 4)
 
+# the swell, felt everywhere
+hitbox("swell", (0, 0, 3), (16, 16, 6), ambient="waves 0.4 25")
 # bubbles: drifting through the water, and a column from the chest
 emitter("bubbles", (0, 0, 3.5), (15, 15, 6), "bubble 3 10 0.6 0.1 0.2")
 emitter("chest-bubbles", (CX, CY, 2.2), (0.3, 0.3, 4), "bubble 2 6 0.7 0.08 0.1", "puff 10")
 
+music("piano 0.5 5")
 join_by_material()
 export(os.path.join(out_dir(), "coral-reef.glb"))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir(), "coral-reef.blend"), compress=True)

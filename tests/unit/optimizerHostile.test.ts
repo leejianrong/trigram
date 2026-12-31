@@ -2,17 +2,19 @@ import net from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LIMITS } from "../../worker/validate";
 import { processJob, type PodJob } from "../../optimizer/process";
-import { makeGlb, makePly, meshJson, pngHeader } from "../helpers/glb";
+import { makeGlb, meshJson, pngHeader } from "../helpers/glb";
 import { fakeStore, inProcessPod, STORE, url } from "../helpers/objectStore";
 
 // TRI-50: what the pod does with a hostile original. The pod's network policy is proven on a live cluster; this proves the process
 // itself asks for nothing but the three presigned URLs, refuses bad files with a code, and stays inside a time and memory budget.
 
-const job = (filename: string): PodJob => ({ filename, originalUrl: url("uploads", `o/${filename}`), modelUrl: url("media", "m/model.glb"), posterUrl: url("media", "m/poster.webp") });
+const job = (filename: string): PodJob => ({ filename, kind: "asset", originalUrl: url("uploads", `o/${filename}`), modelUrl: url("media", "m/model.glb"), posterUrl: url("media", "m/poster.webp") });
 const bomb = (w: number, h: number) => {
   const png = pngHeader(w, h);
   return makeGlb(meshJson(10, { images: [{ bufferView: 0 }], bufferViews: [{ buffer: 0, byteLength: png.length }], buffers: [{ byteLength: png.length }] }), png);
 };
+/** A few bytes of header that claim `n` splats: the hostile part is the claim, never the allocation. */
+const plyDeclaring = (n: number) => new TextEncoder().encode(`ply\nformat binary_little_endian 1.0\nelement vertex ${n}\nproperty float x\nproperty float opacity\nproperty float scale_0\nend_header\n`);
 const withBuffer = (uri: string) => makeGlb(meshJson(10, { buffers: [{ byteLength: 10, uri }] }));
 const withImage = (uri: string) => makeGlb(meshJson(10, { images: [{ uri }] }));
 
@@ -24,7 +26,7 @@ const cases: [string, string, Uint8Array, string][] = [
   ["texture bomb (60000 x 60000 in a tiny file)", "e.glb", bomb(60000, 60000), "texture_too_large"],
   ["oversized texture", "f.glb", bomb(8192, 8192), "texture_too_large"],
   ["huge triangle count", "g.glb", makeGlb(meshJson(LIMITS.maxTriangles * 50)), "too_many_triangles"],
-  ["splat claiming 4 billion points", "h.ply", makePly(4_000_000_000), "truncated_file"],
+  ["splat claiming 4 billion points", "h.ply", plyDeclaring(4_000_000_000), "truncated_file"],
   ["not a model at all", "i.glb", new Uint8Array(4096).fill(7), "not_a_glb"],
 ];
 

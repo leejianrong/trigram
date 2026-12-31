@@ -23,10 +23,12 @@ export async function runJob(deps: JobDeps, mediaId: string): Promise<JobResult>
   const dir = `media/${row.post_id}/${row.id}`;
   const modelKey = `${dir}/model.${row.filename.toLowerCase().endsWith(".glb") ? "glb" : "spz"}`;
   const posterKey = `${dir}/poster.webp`;
+  const post = await deps.db.prepare("SELECT kind FROM posts WHERE id = ?").bind(row.post_id).first<{ kind: "world" | "asset" }>();
   let result: PodResult;
   try {
     result = await deps.optimize({
       filename: row.filename,
+      kind: post?.kind ?? "asset",
       originalUrl: await deps.presign.original(row.original_key),
       modelUrl: await deps.presign.publish(modelKey),
       posterUrl: await deps.presign.publish(posterKey),

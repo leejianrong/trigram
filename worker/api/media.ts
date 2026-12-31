@@ -1,6 +1,7 @@
 import type { Db } from "./db";
 import { validateUpload, LIMITS } from "../validate";
 import { ApiError, type ErrorCode } from "./errors";
+import { capStream } from "./import";
 
 /** The part of an R2 bucket we use, so tests can swap in memory. The uploads bucket is private: only this Worker can read or write it. */
 export interface Bucket {
@@ -12,7 +13,7 @@ export interface Bucket {
 }
 
 /** Hard ceiling for an original upload: the free plan's request body limit is 100 MB. Per-format caps are enforced by the validator (TRI-10). */
-export const MAX_ORIGINAL_BYTES = 100 * 1024 * 1024;
+export const MAX_ORIGINAL_BYTES = LIMITS.maxOriginalBytes;
 export const ORIGINAL_TYPES = ["glb", "ply", "spz", "splat"] as const;
 
 export interface Media {
@@ -59,7 +60,7 @@ export async function storeOriginal(db: Db, bucket: Bucket, media: Media, req: R
   if (len === null) throw new ApiError("length_required", "Send a Content-Length header");
   if (Number(len) !== media.bytes_original) throw new ApiError("size_mismatch", `Expected ${media.bytes_original} bytes, got ${len}`);
   if (!req.body) throw new ApiError("invalid_body", "Empty upload");
-  await bucket.put(media.original_key, req.body, { httpMetadata: { contentType: media.content_type ?? "application/octet-stream" }, size: media.bytes_original });
+  await bucket.put(media.original_key, capStream(req.body, media.bytes_original), { httpMetadata: { contentType: media.content_type ?? "application/octet-stream" }, size: media.bytes_original });
   const stored = await bucket.head(media.original_key);
   if (stored?.size !== media.bytes_original) throw new ApiError("size_mismatch", "The upload was cut short; try again");
 

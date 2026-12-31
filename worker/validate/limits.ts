@@ -1,17 +1,4 @@
-/** Caps for untrusted files (ADR-0007). Enforced on the original; the optimizer (TRI-11) brings accepted files under the delivery budgets. */
-export const LIMITS = {
-  /** Hard ceiling per original, equal to the free plan's request body limit. */
-  maxOriginalBytes: 100 * 1024 * 1024,
-  maxTriangles: 1_000_000,
-  maxTextureDim: 4096,
-  maxTextures: 64,
-  /** A hostile splat file is capped here; accepted worlds are decimated to the 1M delivery cap (TRI-26). */
-  maxSplats: 8_000_000,
-  /** The glTF JSON chunk: bigger than this is rejected outright. */
-  maxJsonBytes: 16 * 1024 * 1024,
-  /** In the Worker only the first part of the JSON is checked, to stay inside CPU limits; bigger JSON is left to the optimizer. */
-  earlyJsonBytes: 2 * 1024 * 1024,
-} as const;
+export { LIMITS } from "../limits";
 
 /** glTF extensions we accept. Draco is left out on purpose: meshopt covers compression and Draco decoding is extra attack surface. */
 export const ALLOWED_EXTENSIONS: ReadonlySet<string> = new Set([

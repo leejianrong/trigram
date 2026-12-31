@@ -8,6 +8,9 @@ describe("parseTap", () => {
     expect(parseTap("spin;sound pop")).toEqual({ sound: "pop", effect: "spin" });
     expect(parseTap("pulse")).toEqual({ effect: "pulse" });
   });
+  it("reads the cat: a meow on tap, a purr while held", () => {
+    expect(parseTap("sound meow; hold purr")).toEqual({ sound: "meow", hold: "purr" });
+  });
   it("drops what it does not know", () => {
     expect(parseTap("sound https://evil.example/a.mp3; explode")).toBeNull();
     expect(parseTap(undefined)).toBeNull();

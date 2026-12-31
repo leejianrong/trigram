@@ -11,7 +11,7 @@ export interface PodOptions {
 }
 
 const isJob = (j: unknown): j is PodJob =>
-  typeof j === "object" && j !== null && (["filename", "originalUrl", "modelUrl", "posterUrl"] as const).every((k) => typeof (j as Record<string, unknown>)[k] === "string");
+  typeof j === "object" && j !== null && (["filename", "kind", "originalUrl", "modelUrl", "posterUrl"] as const).every((k) => typeof (j as Record<string, unknown>)[k] === "string");
 
 /** The pod's only API: `POST /jobs` runs one job and answers with its result; `GET /healthz`. The caller is the app, enforced by the NetworkPolicy. */
 export function createPodServer(o: PodOptions): http.Server {

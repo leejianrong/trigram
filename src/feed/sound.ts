@@ -6,7 +6,9 @@ import { clampVolume } from "../audio/mix";
 import type { Loop } from "../audio/soundscape";
 
 /** Each sound is a short synthesised blip: no files to download, nothing to license. */
-export interface Voice { type: OscillatorType; from: number; to: number; seconds: number; gain: number }
+export interface Voice { type: OscillatorType; from: number; to: number; seconds: number; gain: number;
+  /** Pitch rises to this at a third of the way, then falls to `to` (a meow). */ peak?: number;
+  /** Band-pass sweep in Hz over the sound: the mouth shaping the vowel ("miaow"). */ formant?: [number, number] }
 export const VOICES: Record<SoundName, Voice> = {
   bell: { type: "sine", from: 880, to: 880, seconds: 1.4, gain: 0.35 },
   pop: { type: "sine", from: 520, to: 120, seconds: 0.18, gain: 0.5 },
@@ -14,6 +16,7 @@ export const VOICES: Record<SoundName, Voice> = {
   thud: { type: "sine", from: 130, to: 50, seconds: 0.35, gain: 0.7 },
   whoosh: { type: "sawtooth", from: 200, to: 900, seconds: 0.5, gain: 0.12 },
   bloop: { type: "sine", from: 300, to: 700, seconds: 0.25, gain: 0.4 },
+  meow: { type: "sawtooth", from: 420, to: 330, peak: 620, formant: [800, 2400], seconds: 0.7, gain: 0.3 },
 };
 
 /** The generators, supplied by the viewer chunk so the app shell does not carry them (they matter only once a world is open). */
@@ -124,10 +127,21 @@ export class SoundPlayer {
     const osc = ctx.createOscillator(), amp = ctx.createGain();
     osc.type = v.type;
     osc.frequency.setValueAtTime(v.from, t);
+    if (v.peak) osc.frequency.exponentialRampToValueAtTime(v.peak, t + v.seconds / 3);
     if (v.to !== v.from) osc.frequency.exponentialRampToValueAtTime(v.to, t + v.seconds);
     amp.gain.setValueAtTime(v.gain, t);
     amp.gain.exponentialRampToValueAtTime(0.0001, t + v.seconds);
-    osc.connect(amp).connect(this.buses!.effects);
+    let out: AudioNode = osc;
+    if (v.formant) {
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.Q.value = 4;
+      band.frequency.setValueAtTime(v.formant[0], t);
+      band.frequency.exponentialRampToValueAtTime(v.formant[1], t + v.seconds / 3);
+      band.frequency.exponentialRampToValueAtTime(v.formant[0], t + v.seconds);
+      out = out.connect(band);
+    }
+    out.connect(amp).connect(this.buses!.effects);
     osc.start(t);
     osc.stop(t + v.seconds + 0.05);
   }

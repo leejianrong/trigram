@@ -1,9 +1,12 @@
 import { LIMITS, validateUpload } from "../worker/validate";
+import { checkDelivered } from "../worker/validate/delivered";
 import { optimizeGlb, toSpz, type Optimized } from "./optimize";
 
 /** What the server hands the pod (ADR-0011, TRI-50): names and presigned URLs. No bucket credentials, no database access. */
 export interface PodJob {
   filename: string;
+  /** The post's kind: worlds and assets have different delivery caps. */
+  kind: "world" | "asset";
   /** Presigned GET for the original. */
   originalUrl: string;
   /** Presigned PUTs for the outputs. The model's extension must match the upload (glb stays glb, splats become spz). */
@@ -60,6 +63,8 @@ export async function processJob(deps: ProcessDeps, job: PodJob): Promise<PodRes
     const verdict = await validateUpload(job.filename, original.length, original);
     if (!verdict.ok) throw new Fail(verdict.code);
     const optimized = verdict.info.format === "glb" ? await optimizeGlb(original) : await toSpz(original, job.filename, verdict.info.splats ?? 0);
+    const delivered = checkDelivered(job.kind, { ...optimized, bytes: optimized.bytes.length });
+    if (!delivered.ok) throw new Fail(delivered.code);
     const poster = await deps.poster(optimized);
 
     for (const [url, body, type] of [[job.modelUrl, optimized.bytes, "application/octet-stream"], [job.posterUrl, poster, "image/webp"]] as const) {

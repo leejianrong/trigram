@@ -1,6 +1,6 @@
 import { SAMPLES, type SampleName } from "../audio/declare";
 // Tap actions, declared like behaviours: a node's extras.tap is "sound bell; hop". A sound name and one effect, nothing else (ADR-0010).
-export const SOUNDS = ["bell", "pop", "chime", "thud", "whoosh", "bloop"] as const;
+export const SOUNDS = ["bell", "pop", "chime", "thud", "whoosh", "bloop", "meow"] as const;
 export const EFFECTS = ["pulse", "hop", "spin"] as const;
 export type SoundName = (typeof SOUNDS)[number];
 export type Effect = (typeof EFFECTS)[number];
