@@ -741,12 +741,12 @@ test("profile: signed in, shows your posts and saves an edit with the version; a
   await page.goto("/profile?media=https://fixtures.test");
   await expect(page.locator(".mine .mine-tile .cap")).toHaveText("Mine");
   await page.locator(".mine-tile .edit").click();
-  await page.fill("input[name=title]", "Mine 2");
-  await page.click("button[type=submit]");
+  await page.fill(".editor input[name=title]", "Mine 2");
+  await page.click(".editor button[type=submit]");
   await expect(page.locator(".editor .status")).toContainText("changed somewhere else");
-  await expect(page.locator("input[name=title]")).toHaveValue("Edited elsewhere");
-  await page.fill("input[name=title]", "Final");
-  await page.click("button[type=submit]");
+  await expect(page.locator(".editor input[name=title]")).toHaveValue("Edited elsewhere");
+  await page.fill(".editor input[name=title]", "Final");
+  await page.click(".editor button[type=submit]");
   await expect(page.locator(".mine .mine-tile .cap")).toHaveText("Final");
   expect(patches.map((p) => p.version)).toEqual([1, 2]);
 });
