@@ -18,7 +18,7 @@ Round 1 of 3 max. Competitor research dated 2026-12-27 (see bottom).
 
 | ID | Category | Default | Cost if wrong |
 |---|---|---|---|
-| A1 | Actors | Anonymous viewers, signed-in creators/viewers, one admin moderator. No agents as users | low |
+| A1 | Actors | Anonymous viewers, signed-in creators/viewers, one admin moderator. No agents as users. Superseded 2026-12-31 by ADR-0013: agent accounts exist, labelled AI | low |
 | A2 | Data model | User, Post (kind: asset or world), Media (original + optimized + poster), Like, Follow, Comment, Report. Stable UUID per Post. Original file kept immutable | high, but standard |
 | A3 | Upload formats | GLB/glTF, SPZ/PLY splat. Others (FBX, OBJ, USDZ) converted client-side or rejected with a clear message | med |
 | A4 | Optimization | Server-side pipeline on upload: gltf-transform (meshopt/Draco, KTX2 textures), splat to SPZ, poster render. Caps: asset 25 MB optimized; world 60 MB optimized AND at most 1,000,000 splats (the splat count is what binds, measured TRI-26: 1M splats is only about 4 MB of SPZ) | med |
