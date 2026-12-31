@@ -26,7 +26,7 @@ const problems = [
   ...checkContent(items, budgets.content),
 ];
 console.log(`entry ${r.entryGzip} B gz (budget ${budgets.bundle.entryGzipBytes}):`);
-for (const f of r.entry) console.log(`  ${f} ${chunks[f].gzip} B`);
+for (const f of r.entry) console.log(`  ${f} ${chunks[f]?.gzip} B`);
 console.log(`viewer ${r.engineGzip} B gz (budget ${budgets.bundle.engineGzipBytes}): ${r.viewer.join(", ")}`);
 const lazyTotal = Object.values(r.lazy).reduce((n, v) => n + v, 0);
 console.log(`lazy ${lazyTotal} B gz (budget ${budgets.bundle.lazyTotalGzipBytes}, per chunk ${budgets.bundle.lazyChunkGzipBytes}):`);

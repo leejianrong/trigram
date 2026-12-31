@@ -11,7 +11,7 @@ export interface BundleReport { entry: string[]; entryGzip: number; viewer: stri
 /** Static imports of a built chunk: `from"./x.js"` and `import"./x.js"`, never `import("./x.js")`. Returns bare file names. */
 export function parseStaticImports(code: string): string[] {
   const out = new Set<string>();
-  for (const m of code.matchAll(/(?:\bfrom\s*|\bimport\s*)["']\.\/([^"']+)["']/g)) out.add(m[1]);
+  for (const m of code.matchAll(/(?:\bfrom\s*|\bimport\s*)["']\.\/([^"']+)["']/g)) out.add(m[1]!);
   return [...out];
 }
 
@@ -23,21 +23,22 @@ export function parseStaticImports(code: string): string[] {
 export function analyzeBundle(chunks: Record<string, Chunk>, indexRefs: string[]): BundleReport {
   const seen = new Set<string>();
   const walk = (f: string) => {
-    if (seen.has(f) || !chunks[f]) return;
+    const c = chunks[f];
+    if (seen.has(f) || !c) return;
     seen.add(f);
-    chunks[f].staticImports.forEach(walk);
+    c.staticImports.forEach(walk);
   };
   indexRefs.forEach(walk);
   const isViewer = (f: string) => f.startsWith("viewer-");
   const entry = [...seen].filter((f) => !isViewer(f));
   const viewer = Object.keys(chunks).filter(isViewer);
   const lazy: Record<string, number> = {};
-  for (const f of Object.keys(chunks)) if (!seen.has(f) && !isViewer(f)) lazy[f] = chunks[f].gzip;
+  for (const f of Object.keys(chunks)) if (!seen.has(f) && !isViewer(f)) lazy[f] = chunks[f]?.gzip ?? 0;
   return {
     entry,
-    entryGzip: entry.reduce((n, f) => n + chunks[f].gzip, 0),
+    entryGzip: entry.reduce((n, f) => n + (chunks[f]?.gzip ?? 0), 0),
     viewer,
-    engineGzip: viewer.reduce((n, f) => n + chunks[f].gzip, 0),
+    engineGzip: viewer.reduce((n, f) => n + (chunks[f]?.gzip ?? 0), 0),
     lazy,
   };
 }
