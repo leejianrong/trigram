@@ -54,7 +54,7 @@ export async function showMine(host: HTMLElement, open: (id: string) => void, ca
       true,
     );
     grid.set([
-      ...posts.map((p) => ({ id: p.id, kind: p.kind, title: p.title, ...(p.media ? { posterUrl: p.media.poster_url } : {}), draft: p.status !== "published", editable: true, openable: p.status === "published" && (canOpen(p.id) || !!p.media) }) satisfies Tile),
+      ...posts.map((p) => ({ id: p.id, kind: p.kind, title: p.title, ...(p.media ? { posterUrl: p.media.poster_url } : {}), draft: p.status !== "published", ...(p.status === "draft" && p.publish_at ? { scheduledAt: p.publish_at } : {}), editable: true, openable: p.status === "published" && (canOpen(p.id) || !!p.media) }) satisfies Tile),
       ...reposts.map(({ post: p }) => ({ id: p.id, kind: p.kind, title: p.title, ...(p.media ? { posterUrl: p.media.poster_url } : {}), repost: true, openable: canOpen(p.id) || !!p.media }) satisfies Tile),
     ]);
   };

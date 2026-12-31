@@ -25,6 +25,12 @@ export interface Post {
   /** The optimized file and poster the feed shows, or null until the optimizer has published them. Never the private original. */
   media: PostMedia | null;
   version: number;
+  /** A draft with this set is scheduled (TRI-70): the scheduler publishes it at or after this time. Kept after publishing. */
+  publish_at: string | null;
+  /** Server time of publishing; null for drafts and for posts published by the optimizer before scheduling existed. The feed ages a post from here when set. */
+  published_at: string | null;
+  /** An operator approved this scheduled post. Agent posts need it to publish. */
+  approved: boolean;
   created_at: string;
   updated_at: string;
   /** Likes and comments from accounts that are not disabled (TRI-16). */
@@ -48,8 +54,8 @@ export interface PostMedia { format: "glb" | "glb-scene" | "spz"; url: string; b
 let mediaPublicBase: string | null = null;
 export const setMediaPublicBase = (base: string | undefined): void => { mediaPublicBase = base ? base.replace(/\/$/, "") : null; };
 
-type Row = Omit<Post, "download_allowed" | "tags" | "liked" | "reposted" | "media"> & {
-  download_allowed: number; tags: string; liked: number | null; reposted: number | null;
+type Row = Omit<Post, "download_allowed" | "tags" | "liked" | "reposted" | "media" | "approved"> & {
+  approved_at: string | null; approved_by: string | null; download_allowed: number; tags: string; liked: number | null; reposted: number | null;
   m_key: string | null; m_poster: string | null; m_format: PostMedia["format"] | null; m_bytes: number | null; m_triangles: number | null; m_splats: number | null;
 };
 /** Only the optimizer's output: a row with no optimized file and poster (still processing, or failed) has no media. */
@@ -58,9 +64,9 @@ const toMedia = (r: Row): PostMedia | null =>
     ? { format: r.m_format, url: `${mediaPublicBase}/${r.m_key}`, bytes: Number(r.m_bytes), poster_url: `${mediaPublicBase}/${r.m_poster}`, ...(r.m_triangles !== null ? { triangles: Number(r.m_triangles) } : {}), ...(r.m_splats !== null ? { splats: Number(r.m_splats) } : {}) }
     : null;
 const toPost = (r: Row): Post => {
-  const { liked, reposted, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, ...rest } = r;
-  void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
-  return { ...rest, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
+  const { liked, reposted, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, ...rest } = r;
+  void approved_by; void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
+  return { ...rest, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
 };
 /**
  * Columns for every post read: the author's kind, the live counts, and (with a viewer) whether they liked and reposted it. Binds two values when `viewer` is given.
@@ -118,7 +124,7 @@ const DELIVERED = "p.status = 'published' AND u.disabled_at IS NULL AND m.optimi
 
 /** The newest `n` published posts with delivered media by accounts that are not disabled: the window the feed ranks (TRI-17). Counts come from the same SELECT as every other post read. */
 export async function listFeedWindow(db: Db, n: number, viewer?: string): Promise<Post[]> {
-  const { results } = await db.prepare(`${SELECT(viewer)} WHERE ${DELIVERED} ORDER BY p.created_at DESC, p.id LIMIT ?`).bind(...viewerBind(viewer), n).all<Row>();
+  const { results } = await db.prepare(`${SELECT(viewer)} WHERE ${DELIVERED} ORDER BY COALESCE(p.published_at, p.created_at) DESC, p.id LIMIT ?`).bind(...viewerBind(viewer), n).all<Row>();
   return results.map(toPost);
 }
 
@@ -161,7 +167,7 @@ export async function updatePost(db: Db, post: Post, body: unknown): Promise<Pos
   for (const k of ["kind", "owner_id", "status"]) if (b[k] !== undefined && b[k] !== (post as unknown as Record<string, unknown>)[k]) throw new ApiError("invalid_body", `${k} cannot be changed`);
   const next = parseNewPost({ kind: post.kind, title: post.title, description: post.description, tags: post.tags, license: post.license, download_allowed: post.download_allowed, price_cents: b.price_cents, currency: b.currency, ...pick(b, ["title", "description", "tags", "license", "download_allowed"]) });
   const r = await db
-    .prepare("UPDATE posts SET title = ?, description = ?, tags = ?, license = ?, download_allowed = ?, version = version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND version = ?")
+    .prepare("UPDATE posts SET title = ?, description = ?, tags = ?, license = ?, download_allowed = ?, approved_at = CASE WHEN status = 'published' THEN approved_at ELSE NULL END, approved_by = CASE WHEN status = 'published' THEN approved_by ELSE NULL END, version = version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND version = ?")
     .bind(next.title, next.description, JSON.stringify(next.tags), next.license, next.download_allowed ? 1 : 0, post.id, b.version)
     .run();
   const now = (await getPost(db, post.id, post.owner_id))!;

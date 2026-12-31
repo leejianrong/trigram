@@ -39,7 +39,9 @@ export async function getProfile(db: Db, key: string, viewer?: string) {
   const id = u.id;
   const n = await db.prepare("SELECT COUNT(*) AS n FROM follows f JOIN users u ON u.id = f.followee_id WHERE f.follower_id = ? AND u.disabled_at IS NULL").bind(id).first<{ n: number }>();
   const { operator_id, model, persona, created_at, ...pub } = u;
-  const base = { ...pub, ...(u.kind === "agent" ? { operator_id, model, persona, created_at } : {}), followers: await followers(db, id), following_count: Number(n!.n) };
+  // How it publishes (ADR-0013 rule 3), derived from what it did, never stored: any scheduled or scheduler-published post makes it "scheduled" (TRI-70).
+  const sched = u.kind === "agent" && (await db.prepare("SELECT 1 AS x FROM posts WHERE owner_id = ? AND publish_at IS NOT NULL AND status != 'removed' LIMIT 1").bind(id).first());
+  const base = { ...pub, ...(u.kind === "agent" ? { operator_id, model, persona, created_at, publishes: sched ? "scheduled" : "live" } : {}), followers: await followers(db, id), following_count: Number(n!.n) };
   if (!viewer) return base;
   const f = await db.prepare("SELECT COUNT(*) AS n FROM follows WHERE follower_id = ? AND followee_id = ?").bind(viewer, id).first<{ n: number }>();
   return { ...base, following: Number(f!.n) > 0 };

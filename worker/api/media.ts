@@ -48,6 +48,7 @@ export async function createMedia(db: Db, postId: string, m: NewMedia, id: strin
     .prepare("INSERT INTO media (id, post_id, original_key, filename, content_type, bytes_original) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(id, postId, originalKey(postId, id, m.filename), m.filename, m.content_type, m.bytes)
     .run();
+  await db.prepare("UPDATE posts SET approved_at = NULL, approved_by = NULL WHERE id = ? AND status = 'draft'").bind(postId).run(); // new content on a scheduled post needs a fresh approval (TRI-70)
   return (await getMedia(db, id))!;
 }
 

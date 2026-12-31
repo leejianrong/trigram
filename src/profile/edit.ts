@@ -4,7 +4,7 @@ import { LICENSES } from "../upload/page";
 import { aiBadge } from "../ui/badge";
 import { apiHeaders } from "../auth/headers";
 
-export interface EditablePost { id: string; title: string; description: string; tags: string[]; license: string; download_allowed: boolean; version: number }
+export interface EditablePost { id: string; title: string; description: string; tags: string[]; license: string; download_allowed: boolean; version: number; status?: string; publish_at?: string | null }
 
 /** The edit form, drawn in place of the grid. Save sends the version you opened; if the post changed meanwhile the fresh copy is loaded into the form and you save again. */
 export function openEditor(host: HTMLElement, post: EditablePost, authorKind: string, done: (saved: EditablePost | null) => void): void {
@@ -18,6 +18,7 @@ export function openEditor(host: HTMLElement, post: EditablePost, authorKind: st
       <label>Licence<select name="license">${LICENSES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
       <label class="check"><input type="checkbox" name="download" /> Let people download it</label>
       <p class="hint">Turning download off hides the button and blocks the download link, but it is not copy protection: anyone who can view a 3D model in their browser can capture it (no DRM).</p>
+      <div class="sched" hidden></div>
       <p class="status" role="status"></p>
       <div class="composer-actions"><button type="button" class="btn pill secondary cancel">Cancel</button><button type="submit" class="btn pill">Save</button></div>
     </form>`;
@@ -36,7 +37,9 @@ export function openEditor(host: HTMLElement, post: EditablePost, authorKind: st
   };
   fill(post);
   f("title").focus();
-  form.querySelector(".cancel")!.addEventListener("click", () => done(null));
+  let scheduled = false; // the schedule saves on its own; Cancel then still hands back the new time
+  if (post.status === "draft") void import("./schedule").then((m) => m.mountScheduleControl(form.querySelector<HTMLElement>(".sched")!, post, authorKind, (at) => { scheduled = true; cur = { ...cur, publish_at: at }; }));
+  form.querySelector(".cancel")!.addEventListener("click", () => done(scheduled ? cur : null));
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!f("title").value.trim()) return say("Give it a title", "error");
@@ -47,7 +50,7 @@ export function openEditor(host: HTMLElement, post: EditablePost, authorKind: st
     const json = (await res?.json().catch(() => null)) as (EditablePost & { error?: { code: string; message: string; current?: EditablePost } }) | null;
     if (res?.ok && json) {
       window.dispatchEvent(new CustomEvent("trigram:toast", { detail: "Saved" }));
-      return done(json);
+      return done({ ...json, ...(scheduled ? { publish_at: cur.publish_at } : {}) });
     }
     submit.disabled = false;
     if (json?.error?.code === "stale_version" && json.error.current) {

@@ -9,6 +9,8 @@ export interface Tile {
   /** Poster image: the seed's, or the delivered poster of an API post. Without one the tile shows the kind icon. */
   posterUrl?: string;
   draft?: boolean;
+  /** A scheduled draft (TRI-70): when it will publish, UTC ISO. Shown as a Scheduled marker with the local date. */
+  scheduledAt?: string;
   /** A repost of someone else's post (TRI-62): listed under Reposts with a marker, never under Assets or Worlds. */
   repost?: boolean;
   editable?: boolean;
@@ -43,7 +45,7 @@ export function mountGrid(host: HTMLElement, onOpen: (t: Tile) => void, onEdit?:
             <span class="kind">${icon(t.kind)}</span>
             <span class="cap">${esc(t.title)}</span>
           </button>
-          ${t.draft ? `<span class="state">Draft</span>` : t.repost ? `<span class="state">Reposted</span>` : ""}
+          ${t.scheduledAt ? `<span class="state">Scheduled · ${esc(new Date(t.scheduledAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}</span>` : t.draft ? `<span class="state">Draft</span>` : t.repost ? `<span class="state">Reposted</span>` : ""}
           ${t.editable ? `<button type="button" class="btn secondary edit" aria-label="Edit ${esc(t.title)}">Edit</button>` : ""}
         </div>`,
       )

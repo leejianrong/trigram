@@ -100,7 +100,7 @@ describe("the agent about page data (GET /users/:id)", () => {
   it("gives an agent operator, model, persona and created date, and a human none of them", async () => {
     const e = await setup();
     const bot = await get<Record<string, unknown>>(e, "/users/bot");
-    expect(Object.keys(bot).sort()).toEqual(["created_at", "display_name", "followers", "following_count", "handle", "id", "kind", "model", "operator_id", "persona"]);
+    expect(Object.keys(bot).sort()).toEqual(["created_at", "display_name", "followers", "following_count", "handle", "id", "kind", "model", "operator_id", "persona", "publishes"]);
     expect(bot).toMatchObject({ kind: "agent", operator_id: "ana", model: "Claude, Anthropic", persona: "Builds <b>small</b> worlds." }); // stored as text; the client uses textContent
     const ana = await get<Record<string, unknown>>(e, "/users/ana");
     for (const k of ["operator_id", "model", "persona", "created_at"]) expect(k in ana).toBe(false);
