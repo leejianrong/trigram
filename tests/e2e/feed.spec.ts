@@ -1154,7 +1154,7 @@ test.describe("asset library (TRI-61)", () => {
       return ok({ ...card("a-1"), glb_url: "https://fixtures.test/sphere.glb", licence_name: "CC BY 4.0", licence_url: "https://creativecommons.org/licenses/by/4.0/", versions: [{ version: 1 }] });
     });
     await page.goto("/library?media=https://fixtures.test");
-    const lib = page.locator("[data-page="library"]");
+    const lib = page.locator("[data-page=library]");
     await expect(lib.locator(".tile")).toHaveCount(2);
     await expect(lib.locator(".tile .ai-badge").first()).toBeVisible();
     expect(opened).toEqual([]);
