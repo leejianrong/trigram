@@ -103,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     env:
       E2E_BUDGET_S: 180
     steps:
@@ -122,7 +122,7 @@ jobs:
         if: steps.pwcache.outputs.cache-hit != 'true'
       - run: npx playwright install-deps chromium
         if: steps.pwcache.outputs.cache-hit == 'true'
-      - run: npx playwright test --grep-invert @heavy --shard=${{ matrix.shard }}/2
+      - run: npx playwright test --grep-invert @heavy --shard=${{ matrix.shard }}/3
       - if: always()
         run: node --experimental-strip-types scripts/ci-summary.ts
       - uses: actions/upload-artifact@v7
