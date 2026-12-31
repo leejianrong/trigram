@@ -7,7 +7,7 @@ The chart in `deploy/helm/trigram` runs the Node server (`docs/server.md`), Post
    `podman save trigram:dev | sudo k3s ctr images import -` then install with `--set image.pullPolicy=Never`. With a registry, push it and set `image.repository` and `image.tag`. The optimizer pod has its own image (`make image-optimizer`, `optimizer.image.repository` and `optimizer.image.tag`): import it the same way.
 2. **Tunnel (optional).** In the Cloudflare dashboard create a tunnel, copy its token, then:
    `kubectl create namespace trigram && kubectl -n trigram create secret generic cloudflared --from-literal=token=<token>`
-   Add two public hostnames in the dashboard: your site to `http://trigram-trigram:8080` and the media site to `http://trigram-trigram-garage:3902` (names assume the release is called `trigram`).
+   Add two public hostnames in the dashboard: your site to `http://trigram-trigram:8080` and the media site to `http://trigram-trigram-garage:3902` (names assume the release is called `trigram`). The media route needs the HTTP Host Header set to `media.web.garage`, or can be written by the chart instead (`cloudflared.local.*`): see `docs/cloudflare.md`.
 3. **Install.**
    ```
    helm install trigram deploy/helm/trigram -n trigram --create-namespace \
@@ -35,4 +35,4 @@ Uploads need a Cloudflare Turnstile widget. Set `TURNSTILE_SECRET` (secret, via 
 Turn the part off and point at the managed one: `postgres.enabled=false` with `postgres.external.existingSecret` (a Secret holding `DATABASE_URL`), and `garage.enabled=false` with `s3.endpoint`, `s3.bucket`, `s3.existingSecret`. Nothing else changes: the app only speaks Postgres and the S3 API.
 
 ## Not covered here
-Backups and the restore drill (TRI-51), cache rules and seed media on Garage (TRI-52).
+Backups and the restore drill (TRI-51). Tunnel routes, DNS, cache rules and the HIT drill for media: `docs/cloudflare.md` (TRI-52). Seed media on Garage is still to do.

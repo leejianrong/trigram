@@ -32,3 +32,6 @@ The Worker code stays in the repo until the Node server passes the same API test
 
 ## Update 2026-12-31: how a job reaches the optimizer pod (TRI-50)
 The app hands the pod a job over HTTP on a cluster-internal Service (filename, post kind, presigned Garage GET and PUT URLs) and receives the result back; the app writes the database. The pod therefore holds no Postgres address or credentials and no bucket keys, and its NetworkPolicy allows ingress from the app only and egress to Garage's S3 port and DNS only. Details: `docs/optimizer.md`.
+
+## Update 2026-12-31: media edge layout (TRI-52)
+No decision changes. Detail: public media stays on its own cookieless hostname routed to Garage's website port with the Host header rewritten to `<bucket>.web.garage`, the optimizer publishes media with `Cache-Control: public, max-age=31536000, immutable`, and the tunnel's routes can be chart-managed (`cloudflared.local`) instead of set in the dashboard. Steps and the hit-rate drill: `docs/cloudflare.md`.

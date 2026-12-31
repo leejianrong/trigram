@@ -1,5 +1,6 @@
 import { DEFAULT_MEDIA_BASE } from "../src/config";
 import { parseManifest } from "../src/feed/manifest";
+import { API_CACHE_CONTROL } from "./cache";
 import { postIdFromPath, renderPost } from "../src/share";
 import { handleApi, type ApiEnv } from "./api/router";
 import { ApiError, errorResponse } from "./api/errors";
@@ -14,7 +15,11 @@ export interface AppEnv extends ApiEnv {
  *  The Cloudflare Worker and the Node server (server/) both call this, so the two cannot drift. */
 export async function handleRequest(request: Request, env: AppEnv): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname.startsWith("/api/")) return url.pathname.startsWith("/api/v1/") || url.pathname === "/api/v1" ? handleApi(request, env) : errorResponse(new ApiError("not_found", "No such endpoint"));
+  if (url.pathname.startsWith("/api/")) {
+    const res = url.pathname.startsWith("/api/v1/") || url.pathname === "/api/v1" ? await handleApi(request, env) : errorResponse(new ApiError("not_found", "No such endpoint"));
+    if (!res.headers.has("cache-control")) res.headers.set("cache-control", API_CACHE_CONTROL); // a CDN rule must never find an API answer cacheable
+    return res;
+  }
   const id = postIdFromPath(url.pathname);
   if (!id || request.method !== "GET") return env.ASSETS.fetch(request);
   const page = await env.ASSETS.fetch(new URL("/", url));

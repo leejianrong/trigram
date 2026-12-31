@@ -42,4 +42,13 @@ grep -q TURNSTILE <<<"$app" && fail "turnstile env must be absent until configur
 ts=$(helm template rel "$CHART" --set turnstile.siteKey=site123,turnstile.secret.name=ts | awk -v RS='\n---\n' '$0 ~ "kind: Deployment\n" && $0 ~ "component: app\n"')
 grep -qF 'name: TURNSTILE_SITE_KEY, value: "site123"' <<<"$ts" || fail "app lacks TURNSTILE_SITE_KEY"
 grep -A1 'name: TURNSTILE_SECRET' <<<"$ts" | grep -qF 'secretKeyRef: { name: "ts", key: "secret" }' || fail "TURNSTILE_SECRET must come from a secretKeyRef"
+# Locally managed tunnel (TRI-52): the routes come from the chart; the media route rewrites Host to Garage's website name, and the app route
+# never points at Garage. Token mode keeps TUNNEL_TOKEN and has no config.
+LOCAL="--set cloudflared.enabled=true,cloudflared.local.enabled=true,cloudflared.local.tunnelId=abc,cloudflared.local.credentialsSecret.name=creds,cloudflared.local.hostnames.app=t.example,cloudflared.local.hostnames.media=media.t.example"
+helm template rel "$CHART" $LOCAL | kubeconform -strict -summary -kubernetes-version 1.31.0
+cfg=$(helm template rel "$CHART" $LOCAL | doc ConfigMap cloudflared)
+for want in "hostname: \"t.example\"" "service: http://rel-trigram:8080" "hostname: \"media.t.example\"" "service: http://rel-trigram-garage:3902" "httpHostHeader: \"media.web.garage\"" "service: http_status:404"; do grep -qF "$want" <<<"$cfg" || fail "tunnel config lacks $want"; done
+grep -q TUNNEL_TOKEN <<<"$(helm template rel "$CHART" $LOCAL | doc Deployment cloudflared)" && fail "local tunnel must not use a token"
+helm template rel "$CHART" --set cloudflared.enabled=true,cloudflared.tokenSecret.name=cf | doc Deployment cloudflared | grep -q TUNNEL_TOKEN || fail "token tunnel lost its token"
+if helm template rel "$CHART" --set cloudflared.enabled=true,cloudflared.local.enabled=true >/dev/null 2>&1; then fail "local tunnel without an id, credentials and hostname should fail"; fi
 echo "chart ok"

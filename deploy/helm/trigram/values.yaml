@@ -73,6 +73,14 @@ cloudflared:
   enabled: false
   image: cloudflare/cloudflared:2026.1.0
   tokenSecret: { name: "", key: token }
+  # Or a locally managed tunnel: the chart writes the routes (app hostname, media hostname) into cloudflared's config, so nothing is
+  # clicked together in the dashboard. Needs the tunnel id and its credentials JSON in a Secret (`cloudflared tunnel create`), and the
+  # DNS records proxied to <tunnelId>.cfargotunnel.com. In token mode the routes live in the dashboard instead (docs/cloudflare.md).
+  local:
+    enabled: false
+    tunnelId: ""
+    credentialsSecret: { name: "", key: credentials.json }
+    hostnames: { app: "", media: "" }   # e.g. trigram.example.com and media.example.com
   resources:
     requests: { cpu: 20m, memory: 48Mi }
     limits: { memory: 128Mi }

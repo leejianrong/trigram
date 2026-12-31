@@ -1,3 +1,4 @@
+import { MEDIA_CACHE_CONTROL } from "../worker/cache";
 import { LIMITS, validateUpload } from "../worker/validate";
 import { checkDelivered } from "../worker/validate/delivered";
 import { optimizeGlb, toSpz, type Optimized } from "./optimize";
@@ -71,7 +72,7 @@ export async function processJob(deps: ProcessDeps, job: PodJob): Promise<PodRes
     const poster = await deps.poster(optimized);
 
     for (const [url, body, type] of [[job.modelUrl, optimized.bytes, "application/octet-stream"], [job.posterUrl, poster, "image/webp"]] as const) {
-      const put = await deps.fetch(url, { method: "PUT", body: body as BodyInit, headers: { "content-type": type }, redirect: "error" });
+      const put = await deps.fetch(url, { method: "PUT", body: body as BodyInit, headers: { "content-type": type, "cache-control": MEDIA_CACHE_CONTROL }, redirect: "error" });
       if (!put.ok) throw new Fail("publish_failed");
     }
     return { ok: true, format: optimized.format, bytes: optimized.bytes.length, triangles: optimized.triangles, splats: optimized.splats };
