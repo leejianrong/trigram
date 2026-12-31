@@ -1,6 +1,7 @@
 import "../styles/pages.css";
 import { importFromLink, UploadError, uploadFile } from "./client";
 import { libraryFieldset, wireLibrary } from "../library/choice";
+import { uploadMode } from "./mode";
 import { formatBytes, kindForFile, reasonFor } from "./reasons";
 
 export const LICENSES: [string, string][] = [
@@ -63,6 +64,9 @@ export function mountUpload(host: HTMLElement): void {
   const kindNow = () => kindForFile(file.files?.[0]?.name ?? link.value.trim().split("?")[0]!);
   const libraryChoice = wireLibrary(form, kindNow, () => license.value);
   const syncLibrary = () => license.dispatchEvent(new Event("change"));
+  const wantLink = () => { if (uploadMode(location.search, location.hash) === "link") link.focus(); }; // Create > Import from a link, or /upload#link
+  window.addEventListener("trigram:upload-mode", wantLink);
+  wantLink();
   const dropTitle = form.querySelector<HTMLElement>(".drop-title")!;
   const dropHint = form.querySelector<HTMLElement>(".drop-hint")!;
 

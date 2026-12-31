@@ -860,6 +860,39 @@ test("upload page: pasting a file link imports it and shows a plain reason when 
   await expect(page.locator(".status")).toContainText("opens a web page, not a file");
 });
 
+test.describe("create sheet", () => {
+  const sheet = (page: Page) => page.locator(".sheet.create");
+  async function openSheet(page: Page) {
+    const { errors } = await openFeed(page);
+    await page.locator(".bar [data-route=upload]").click();
+    await expect(sheet(page)).toBeVisible();
+    return errors;
+  }
+  test("the Create button opens three choices; the studio one is disabled and explained", async ({ page }) => {
+    const errors = await openSheet(page);
+    await expect(page.locator(".bar [data-route=upload]")).toHaveAccessibleName("Create");
+    await expect(sheet(page).locator("[data-choice]")).toHaveCount(3);
+    await expect(sheet(page).locator("[data-choice=studio]")).toBeDisabled();
+    await expect(sheet(page).locator("[data-choice=studio]")).toContainText("Coming soon");
+    await page.keyboard.press("Escape");
+    await expect(sheet(page)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+  test("Upload a file goes to /upload and the bar keeps Create highlighted", async ({ page }) => {
+    await openSheet(page);
+    await sheet(page).locator("[data-choice=upload]").click();
+    await expect(page.locator("[data-page=upload] .composer")).toBeVisible();
+    await expect(page).toHaveURL(/\/upload$/);
+    await expect(page.locator(".bar [data-route=upload]")).toHaveAttribute("aria-current", "true");
+  });
+  test("Import from a link lands on /upload with the link field focused", async ({ page }) => {
+    await openSheet(page);
+    await sheet(page).locator("[data-choice=link]").click();
+    await expect(page.locator("[data-page=upload] input[name=link]")).toBeFocused();
+    await expect(page).toHaveURL(/\/upload#link$/);
+  });
+});
+
 test("profile: signed in, shows your posts and saves an edit with the version; a stale save reloads the post", async ({ page }) => {
   await routeFixtures(page);
   const post = { id: "p1", kind: "asset", status: "draft", title: "Mine", description: "", tags: [], license: "CC-BY-4.0", download_allowed: false, version: 1 };
