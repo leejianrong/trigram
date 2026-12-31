@@ -68,21 +68,13 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     el.dataset.id = data.id;
     el.dataset.kind = data.kind;
     el.dataset.state = "poster";
-    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="caption"></p><p class="tags"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
+    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
     const img = el.querySelector("img") as HTMLImageElement;
     img.alt = data.title;
     img.loading = "lazy";
     img.addEventListener("load", () => { firstPoster ??= performance.now(); startEngine(); }, { once: true });
     img.src = data.posterUrl;
     (el.querySelector(".title") as HTMLElement).textContent = data.title;
-    (el.querySelector(".caption") as HTMLElement).textContent = data.description;
-    (el.querySelector(".tags") as HTMLElement).append(...data.tags.map((t) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = `#${t}`;
-      b.addEventListener("click", () => window.dispatchEvent(new CustomEvent("trigram:search", { detail: `#${t}` })));
-      return b;
-    }));
     (el.querySelector(".author") as HTMLElement).textContent = data.author;
     (el.querySelector(".avatar") as HTMLElement).innerHTML = `<img src="/avatar.svg" alt="" />`;
     const lic = el.querySelector(".license") as HTMLElement;
@@ -251,6 +243,22 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     void fetch(s.data.url, { priority: "low" } as RequestInit).then((r) => r.arrayBuffer()).catch(() => prefetched.delete(s.data.url));
   };
 
+  // Caption and tags are built when a slot is active or next to the active one, not for all 200 posts, to keep the DOM budget.
+  const fillMeta = (s?: Slot) => {
+    if (!s || s.el.querySelector(".caption")) return;
+    const cap = document.createElement("p");
+    cap.className = "caption";
+    cap.textContent = s.data.description;
+    const tags = document.createElement("p");
+    tags.className = "tags";
+    for (const t of s.data.tags) {
+      const b = tags.appendChild(document.createElement("button"));
+      b.textContent = `#${t}`;
+      b.onclick = () => window.dispatchEvent(new CustomEvent("trigram:search", { detail: `#${t}` }));
+    }
+    s.el.querySelector(".title")!.after(cap, tags);
+  };
+
   let active: Slot | null = null;
   async function setActive(next: Slot) {
     if (active === next || entered) return;
@@ -259,6 +267,8 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
       set(active, deactivate(active.item));
     }
     active = next;
+    const i = slots.indexOf(next);
+    for (const s of [slots[i - 1], next, slots[i + 1]]) fillMeta(s);
     const started = activate(next.item);
     set(next, started);
     next.abort = new AbortController();
