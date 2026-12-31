@@ -410,6 +410,71 @@ test("a /profile link opens the profile page", async ({ page }) => {
   await expect(page.locator(".page[data-page=profile]")).toBeHidden();
 });
 
+/** Mock the API for /u/<key> tests. `me` null = signed out. */
+async function routeUsers(page: Page, me: string | null, onFollow?: (method: string) => number) {
+  const user = { id: "ana", handle: "ana", display_name: "Ana", kind: "human", followers: 5, following_count: 2 };
+  const posts = [
+    { id: "fx-0", kind: "asset", status: "published", title: "Seed asset" },
+    { id: "api-1", kind: "world", status: "published", title: "API world" },
+    { id: "api-2", kind: "asset", status: "draft", title: "Secret draft" },
+  ];
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request();
+    const p = new URL(req.url()).pathname;
+    const json = (status: number, body: object) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (p === "/api/v1/me") return me ? json(200, { id: me, handle: me, display_name: me, kind: "human" }) : json(401, { error: { code: "unauthorized", message: "no" } });
+    if (p === "/api/v1/users/ana" || p === "/api/v1/users/ana/posts") return p.endsWith("posts") ? json(200, { posts }) : json(200, me ? { ...user, following: false } : user);
+    if (p === "/api/v1/users/ana/follow") {
+      const status = onFollow?.(req.method()) ?? 200;
+      return status === 200 ? json(200, { following: req.method() === "PUT", followers: req.method() === "PUT" ? 6 : 5 }) : json(status, { error: { code: "x", message: "no" } });
+    }
+    return json(404, { error: { code: "not_found", message: "No such user" } });
+  });
+}
+
+test("/u/<key>: public profile, anonymous follow asks to sign in, tiles split by kind, seed tile opens in the feed", async ({ page }) => {
+  await routeUsers(page, null);
+  const { errors } = await openFeedWith(page, "", "/u/ana");
+  const pg = page.locator(".page[data-page=user]");
+  await expect(pg).toBeVisible();
+  await expect(pg.locator("h1")).toHaveText("Ana");
+  await expect(pg.locator(".stats")).toContainText("Followers5");
+  await expect(pg.locator(".tile")).toHaveCount(1); // the asset; the draft is not shown
+  await pg.locator(".follow").click();
+  await expect(page.locator(".toast")).toHaveText("Sign in to follow");
+  await expect(pg.locator(".signin")).toBeVisible();
+  await pg.locator(".chip[data-kind=world]").click();
+  await expect(pg.locator(".tile .open")).toBeDisabled(); // not in the seed feed, so not navigable
+  await pg.locator(".chip[data-kind=asset]").click();
+  await pg.locator(".tile .open").click();
+  await expect(pg).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("/u/<key>: signed in, follow is optimistic and rolls back on error; no follow on your own page or for an unknown user", async ({ page }) => {
+  let n = 0;
+  await routeUsers(page, "bob", () => (++n === 1 ? 500 : 200));
+  await openFeedWith(page, "", "/u/ana");
+  const pg = page.locator(".page[data-page=user]");
+  await expect(pg.locator(".follow")).toHaveText("Follow");
+  await pg.locator(".follow").click();
+  await expect(page.locator(".toast")).toHaveText("Could not update. Try again.");
+  await expect(pg.locator(".follow")).toHaveText("Follow");
+  await expect(pg.locator(".followers")).toHaveText("5");
+  await pg.locator(".follow").click();
+  await expect(pg.locator(".follow")).toHaveText("Unfollow");
+  await expect(pg.locator(".followers")).toHaveText("6");
+});
+
+test("/u/<key>: your own page has no follow button, and an unknown user is a plain message", async ({ page }) => {
+  await routeUsers(page, "ana");
+  await openFeedWith(page, "", "/u/ana");
+  await expect(page.locator(".page[data-page=user] h1")).toHaveText("Ana");
+  await expect(page.locator(".page[data-page=user] .follow")).toHaveCount(0);
+  await page.goto("/u/ghost?media=https://fixtures.test");
+  await expect(page.locator(".page[data-page=user] .status")).toHaveText("No such user");
+});
+
 test("post actions without accounts explain themselves instead of doing nothing", async ({ page }) => {
   await liveFirstItem(page);
   await page.locator(".slot:not([hidden]) .action[aria-label=Save]").first().click();
@@ -806,14 +871,14 @@ test("profile: signed in, shows your posts and saves an edit with the version; a
     return route.continue();
   });
   await page.goto("/profile?media=https://fixtures.test");
-  await expect(page.locator(".mine .mine-tile .cap")).toHaveText("Mine");
-  await page.locator(".mine-tile .edit").click();
+  await expect(page.locator(".mine .tile .cap")).toHaveText("Mine");
+  await page.locator(".tile .edit").click();
   await page.fill(".editor input[name=title]", "Mine 2");
   await page.click(".editor button[type=submit]");
   await expect(page.locator(".editor .status")).toContainText("changed somewhere else");
   await expect(page.locator(".editor input[name=title]")).toHaveValue("Edited elsewhere");
   await page.fill(".editor input[name=title]", "Final");
   await page.click(".editor button[type=submit]");
-  await expect(page.locator(".mine .mine-tile .cap")).toHaveText("Final");
+  await expect(page.locator(".mine .tile .cap")).toHaveText("Final");
   expect(patches.map((p) => p.version)).toEqual([1, 2]);
 });

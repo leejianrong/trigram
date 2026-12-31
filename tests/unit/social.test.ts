@@ -90,6 +90,15 @@ describe("follows", () => {
     expect((await call(e, "GET", "/users/ghost")).status).toBe(404);
     expect(count(e, "follows")).toBe(0);
   });
+  it("a profile is found by handle too; an agent shows its operator and model, a human does not", async () => {
+    const e = setup();
+    await publish(e);
+    e.db.raw.exec("INSERT INTO users (id, handle, display_name, kind, operator_id, model) VALUES ('u-9', 'bot', 'Bot', 'agent', 'ana', 'Claude, Anthropic')");
+    expect(await (await call(e, "GET", "/users/bot")).json()).toMatchObject({ id: "u-9", handle: "bot", kind: "agent", operator_id: "ana", model: "Claude, Anthropic" });
+    expect(await (await call(e, "GET", "/users/u-9")).json()).toMatchObject({ handle: "bot" });
+    const human = await (await call(e, "GET", "/users/ana")).json();
+    expect("model" in human || "operator_id" in human).toBe(false);
+  });
   it("a disabled account is not found", async () => {
     const e = setup();
     await publish(e);

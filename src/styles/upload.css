@@ -22,11 +22,19 @@
 .composer-actions { display: flex; justify-content: center; }
 
 /* Profile: own posts and the edit form (TRI-14). */
-.mine-tile { cursor: default; }
-.mine-tile .state { position: absolute; top: var(--space-2); left: var(--space-2); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--scrim); color: var(--stage-ink); font: 700 var(--text-xs) var(--font); }
-.mine-tile .edit { position: absolute; right: var(--space-2); bottom: var(--space-2); min-height: 32px; padding: 0 var(--space-3); }
-.mine-tile .cap { padding-right: 72px; }
+.tile .open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.tile .open:disabled { cursor: default; }
+.tile .open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tile.bare .kind { inset: 0; display: grid; place-items: center; opacity: .6; }
+.tile.bare .kind .icon { width: 40px; height: 40px; }
+.tile .state { position: absolute; top: var(--space-2); left: var(--space-2); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--scrim); color: var(--stage-ink); font: 700 var(--text-xs) var(--font); }
+.tile .edit { position: absolute; right: var(--space-2); bottom: var(--space-2); min-height: 32px; padding: 0 var(--space-3); }
+.tile.editable .cap { padding-right: 72px; }
 .editor textarea { padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sunken); color: var(--ink); font: inherit; font-weight: 400; resize: vertical; }
 .editor input[name=tags] { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sunken); color: var(--ink); font: inherit; font-weight: 400; }
 .editor .hint { margin: calc(var(--space-2) * -1) 0 0; font-size: var(--text-xs); color: var(--muted); }
 .editor .composer-actions { gap: var(--space-3); }
+.follow-row { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); }
+.follow-row .signin { color: var(--accent); font-size: var(--text-sm); font-weight: 600; }
+.follow-row .signin[hidden] { display: none; }
+.profile-id .handle a { color: inherit; }

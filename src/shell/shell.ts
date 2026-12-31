@@ -1,9 +1,8 @@
 import type { SharedViewer } from "../feed/viewer";
-import { PAGES, pageFromPath, type Page, type Tab } from "../feed/tabs";
+import { PAGES, pageFromPath, userFromPath, type Page, type Tab } from "../feed/tabs";
 import { icon, logoMark, type IconName } from "../ui/icons";
 import { mountUpload } from "../upload/page";
 import { mountExplore } from "../explore/page";
-import { mountProfile } from "../profile/page";
 import type { FeedItem } from "../feed/manifest";
 
 interface FeedApi { viewerReady: Promise<SharedViewer>; showTab(tab: Tab): void; currentTab(): Tab; openPost(id: string): void }
@@ -37,10 +36,12 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
   }
   const pages = new Map<Page, HTMLElement>();
   const open = (id: string) => { go("home", false); feed.openPost(id); };
+  const canOpen = (id: string) => items.some((i) => i.id === id); // only seed posts can be shown in the feed today
   const mounts: Record<Page, (el: HTMLElement) => void> = {
     explore: (el) => mountExplore(el, items, open),
-    profile: (el) => mountProfile(el, items, open),
+    profile: () => undefined, // drawn on first visit, see go()
     upload: (el) => mountUpload(el),
+    user: (el) => { const key = userFromPath(location.pathname); if (key) void import("../profile/user").then((m) => m.mountUser(el, key, open, canOpen)); }, // lazy; only a direct visit to /u/<id> needs it
     login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it
   };
   for (const p of PAGES) {
@@ -75,7 +76,10 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
 
   function go(route: Route, writeUrl = true) {
     for (const [p, el] of pages) el.hidden = p !== route;
-    if (route === "profile") void import("../profile/mine").then((m) => m.showMine(pages.get("profile")!, open)); // signed in: your own posts replace the house view
+    if (route === "profile") { // the house profile on first visit; signed in, your own posts replace it
+      const el = pages.get("profile")!;
+      void (el.firstChild ? Promise.resolve() : import("../profile/page").then((m) => m.mountProfile(el, items, open))).then(() => import("../profile/mine")).then((m) => m.showMine(el, open, canOpen));
+    }
     for (const [r, b] of buttons) b.setAttribute("aria-current", String(r === route));
     document.body.classList.toggle("has-page", route !== "home");
     void feed.viewerReady.then((v) => v.setPaused(route !== "home"), () => undefined); // the pages do not wait for the 3D engine to load
