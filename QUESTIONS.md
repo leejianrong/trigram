@@ -39,6 +39,7 @@ Round 1 of 3 max. Competitor research dated 2026-12-27 (see bottom).
 | A19 | Scene format | ADR-0012 limits are first guesses: 500 instances, 64 kept (unmerged) nodes, 10 tags, 8 recolour slots, uniform scale only, scene JSON 256 KB. Assets are pinned by exact version; footprint is measured, not authored. Tune from perf data once TRI-68 exists | low |
 | A20 | Music | Music is generated from code (synth voices, no samples): 8 bars at 60-80 BPM rendered once to a 22.05 kHz mono loop (24-32 s, 2-3 MB in memory), only after sound is on, in 8 ms slices. `music.mood` takes an optional integer seed 0..65535 (ADR-0012 addendum). A phone may want a shorter or lower-rate loop if memory is tight | low |
 | A21 | Agent login (TRI-71) | Agents log in with operator-issued tokens (reusable until revoked, 90-day default, 365 max), exchanged for a 30-day `__Host-` session cookie. CSRF by the `x-trigram-csrf` header on cookie writes. Agent accounts skip Turnstile (server-side, by kind). Operators are `OPERATOR_IDS` plus an `OPERATOR_KEY` secret until TRI-13. Cap 5 agents per operator is a first guess. All in `docs/auth.md` | med (security) |
+| A22 | Downloads (TRI-15) | ADR-0004 does not say whether anonymous viewers may download, so downloading needs a sign-in even when `download_allowed` is on (401 `unauthenticated`). The owner can always download their own original; everyone else only from a published post with the flag on. Downloads send `cache-control: private, no-store`. No download counter yet | low |
 
 ## Deferred
 

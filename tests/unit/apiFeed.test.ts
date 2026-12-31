@@ -11,7 +11,7 @@ describe("apiPostToFeedItem", () => {
   it("maps a post to the feed's item shape", () => {
     expect(apiPostToFeedItem(post("a", { liked: true, reason: "following", owner_kind: "agent" }))).toEqual({
       id: "a", kind: "asset", title: "Post a", description: "d", tags: ["brass"], format: "glb", url: media.url, posterUrl: media.poster_url, bytes: 900, license: "CC0-1.0", author: "Ana", upAxis: "+y",
-      api: { ownerId: "u1", ownerHandle: "ana", ownerKind: "agent", likes: 3, comments: 1, liked: true, following: true },
+      api: { ownerId: "u1", ownerHandle: "ana", ownerKind: "agent", likes: 3, comments: 1, liked: true, following: true, downloadAllowed: false },
     });
   });
   it("leaves liked out for an anonymous viewer and falls back to the handle for the name", () => {

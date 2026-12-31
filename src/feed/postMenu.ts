@@ -1,0 +1,50 @@
+import "../styles/comments.css";
+import "../styles/report.css";
+import { apiHeaders } from "../auth/headers";
+import type { FeedItem } from "./manifest";
+
+let open: HTMLElement | null = null;
+
+/** Download needs a refusal we can explain, so ask with HEAD first (no bytes, no allowance spent), then let the browser save the file with a plain link. */
+async function download(id: string, toast: (m: string) => void): Promise<void> {
+  const url = `/api/v1/posts/${encodeURIComponent(id)}/download`;
+  const res = await fetch(url, { method: "HEAD", credentials: "include", headers: apiHeaders() }).catch(() => null);
+  if (!res) return toast("Could not reach the server");
+  if (res.status === 401) return toast("Sign in to download");
+  if (res.status === 403) return toast("The creator has turned off downloads");
+  if (res.status === 410) return toast("This post was removed");
+  if (!res.ok) return toast("Could not download this file");
+  const a = document.createElement("a");
+  a.href = url;
+  a.click();
+  toast("Download started");
+}
+
+/** The More sheet for an API post: Download original (when the creator allows it, or it is yours) and Report. Lazy chunk. */
+export function openPostMenu(post: FeedItem, toast: (m: string) => void): void {
+  open?.remove();
+  const root = document.createElement("div");
+  root.className = "sheet-backdrop";
+  root.innerHTML = `<section class="sheet post-menu" role="dialog" aria-modal="true" aria-label="Post options"><header><h2>Options</h2><button type="button" class="btn ghost close" aria-label="Close options">&times;</button></header><div class="menu-body"><button type="button" class="btn ghost" data-act="report">Report</button></div></section>`;
+  const trigger = document.activeElement as HTMLElement | null;
+  const close = () => { root.remove(); open = null; document.removeEventListener("keydown", onKey); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { close(); trigger?.focus?.(); } };
+  document.addEventListener("keydown", onKey);
+  root.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    if (t === root || t.closest(".close")) { close(); trigger?.focus?.(); return; }
+    const act = t.closest<HTMLElement>("[data-act]")?.dataset.act;
+    if (act === "report") { close(); void import("./report").then((m) => m.openReport(post, toast), () => toast("Could not open the report form")); }
+    if (act === "download") { close(); void download(post.id, toast); }
+  });
+  document.body.append(root);
+  open = root;
+  (root.querySelector(".close") as HTMLElement).focus();
+  const body = root.querySelector(".menu-body") as HTMLElement;
+  const add = () => body.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ghost" data-act="download">Download original</button>`);
+  // The owner always gets it; anyone else only when the creator allows it. Signed out, a tap explains why it needs an account.
+  if (post.api?.downloadAllowed) add();
+  void fetch("/api/v1/me", { credentials: "include", headers: apiHeaders() }).then((r) => (r.ok ? r.json() : null), () => null).then((me: { id?: string } | null) => {
+    if (open === root && me?.id === post.api?.ownerId && !post.api?.downloadAllowed) add();
+  });
+}

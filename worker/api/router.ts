@@ -11,6 +11,7 @@ import { RATE } from "../limits";
 import { fileReport, listReports, resolveReport, restorePost } from "./moderation";
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
 import { getFeed } from "./feed";
+import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access";
 import { createPost, getPost, listByOwner, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
 
 export interface ApiEnv extends TurnstileEnv, OperatorEnv {
@@ -169,6 +170,24 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
         if (!(await hit(env.DB, `r:${me.id}`, RATE.reportsPerHour, 3600, now))) throw new ApiError("rate_limited", `You can send at most ${RATE.reportsPerHour} reports an hour`);
       });
       return json({ id: report.id, post_id: report.post_id, reason: report.reason, note: report.note, status: report.status, created_at: report.created_at }, created ? 201 : 200);
+    }
+    // Download (TRI-15): the private original, streamed, only where canDownload says so. Every refusal is the same JSON shape; a draft of someone else is a plain 404.
+    const dl = /^\/posts\/([\w-]+)\/download$/.exec(path);
+    if (dl) {
+      if (method !== "GET" && method !== "HEAD") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const post = await getPost(env.DB, dl[1]!);
+      const access = post ? canDownload(auth, post) : ({ ok: false, reason: "not_found" } as const);
+      if (!access.ok) throw access.reason === "gone" ? goneError() : new ApiError(access.reason, { unauthenticated: "Sign in to download", forbidden: "Downloads are not allowed for this post", not_found: "No such post" }[access.reason]);
+      if (method === "GET" && !(await hit(env.DB, `d:${auth?.id ?? clientIp(req)}`, RATE.downloadsPerMinute, 60, now))) throw new ApiError("rate_limited", `Slow down: at most ${RATE.downloadsPerMinute} downloads a minute`);
+      const media = await originalFor(env.DB, post!);
+      const res = media && (await serveOriginal(env.UPLOADS, post!, media, method === "HEAD"));
+      if (!res) throw new ApiError("not_found", "This post has no file to download");
+      return res;
+    }
+    const lic = /^\/posts\/([\w-]+)\/license$/.exec(path);
+    if (lic) {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      return json(licenseNotice(await visiblePost(env.DB, lic[1]!, auth?.id)));
     }
     const cm = /^\/posts\/([\w-]+)\/comments$/.exec(path);
     if (cm) {
