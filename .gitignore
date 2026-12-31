@@ -21,3 +21,4 @@ __pycache__/
 .stack.env
 dist-server
 .claude/worktrees/
+dist-mcp

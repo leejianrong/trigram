@@ -23,6 +23,8 @@
     "deploy:dry": "npm run build && wrangler deploy --dry-run",
     "build:server": "esbuild server/main.ts server/garage-bootstrap.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outdir=dist-server",
     "build:optimizer": "esbuild optimizer/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outdir=dist-optimizer",
+    "build:mcp": "esbuild mcp/server.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist-mcp/server.js",
+    "mcp": "npm run --silent build:mcp && node dist-mcp/server.js",
     "start:server": "npm run build:server && node dist-server/main.js",
     "test:integration": "vitest run -c vitest.integration.config.ts"
   },
