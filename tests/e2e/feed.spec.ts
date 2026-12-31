@@ -719,3 +719,34 @@ test("upload page: pasting a file link imports it and shows a plain reason when 
   await page.click(".composer button[type=submit]");
   await expect(page.locator(".status")).toContainText("opens a web page, not a file");
 });
+
+test("profile: signed in, shows your posts and saves an edit with the version; a stale save reloads the post", async ({ page }) => {
+  await routeFixtures(page);
+  const post = { id: "p1", kind: "asset", status: "draft", title: "Mine", description: "", tags: [], license: "CC-BY-4.0", download_allowed: false, version: 1 };
+  const patches: Record<string, unknown>[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const json = (status: number, body: object) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (path === "/api/v1/me") return json(200, { id: "ana", handle: "ana", display_name: "Ana", kind: "human" });
+    if (path === "/api/v1/users/ana/posts") return json(200, { posts: [post] });
+    if (path === "/api/v1/posts/p1" && req.method() === "PATCH") {
+      patches.push(req.postDataJSON());
+      return patches.length === 1
+        ? json(409, { error: { code: "stale_version", message: "changed", current: { ...post, title: "Edited elsewhere", version: 2 } } })
+        : json(200, { ...post, title: "Final", version: 3 });
+    }
+    return route.continue();
+  });
+  await page.goto("/profile?media=https://fixtures.test");
+  await expect(page.locator(".mine .mine-tile .cap")).toHaveText("Mine");
+  await page.locator(".mine-tile .edit").click();
+  await page.fill(".editor input[name=title]", "Mine 2");
+  await page.click(".editor button[type=submit]");
+  await expect(page.locator(".editor .status")).toContainText("changed somewhere else");
+  await expect(page.locator(".editor input[name=title]")).toHaveValue("Edited elsewhere");
+  await page.fill(".editor input[name=title]", "Final");
+  await page.click(".editor button[type=submit]");
+  await expect(page.locator(".mine .mine-tile .cap")).toHaveText("Final");
+  expect(patches.map((p) => p.version)).toEqual([1, 2]);
+});

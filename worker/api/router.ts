@@ -8,7 +8,7 @@ import { checkQuota } from "./quota";
 import { hit } from "./ratelimit";
 import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
-import { createPost, getPost, listPublished, parseNewPost } from "./posts";
+import { createPost, getPost, listByOwner, listPublished, parseNewPost, updatePost } from "./posts";
 
 export interface ApiEnv extends TurnstileEnv, OperatorEnv {
   DB: Db;
@@ -96,10 +96,23 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       throw new ApiError("method_not_allowed", `${method} is not supported on /posts`);
     }
 
+    // A profile's posts. The owner sees their drafts too; everyone else only what is published.
+    const us = /^\/users\/([\w-]+)\/posts$/.exec(path);
+    if (us) {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      return json({ posts: await listByOwner(env.DB, us[1]!, auth?.id !== us[1]) });
+    }
+
     const m = /^\/posts\/([\w-]+)$/.exec(path);
     if (m) {
-      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported on /posts/:id`);
+      if (method !== "GET" && method !== "PATCH") throw new ApiError("method_not_allowed", `${method} is not supported on /posts/:id`);
       const post = await getPost(env.DB, m[1]!);
+      if (method === "PATCH") {
+        const me = mustAuth(auth);
+        if (!post || (post.status === "removed")) throw new ApiError("not_found", "No such post");
+        if (post.owner_id !== me.id) throw new ApiError("forbidden", "This is not your post");
+        return json(await updatePost(env.DB, post, await readJson(req)));
+      }
       // A draft is private to its owner; to everyone else it does not exist.
       const visible = post && (post.status === "published" || auth?.id === post.owner_id);
       if (!post || !visible) throw new ApiError("not_found", "No such post");

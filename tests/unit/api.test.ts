@@ -95,3 +95,58 @@ describe("errors are JSON with stable codes", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("editing posts and profile lists (TRI-14)", () => {
+  const make = async (e: ApiEnv, user = "ana", body: object = good) => (await (await call(e, "POST", "/posts", body, user)).json()) as { id: string; version: number };
+  it("patches the owner's fields, bumps the version and updated_at, keeps kind", async () => {
+    const e = env();
+    const p = await make(e);
+    const res = await call(e, "PATCH", `/posts/${p.id}`, { version: 1, title: " New ", tags: ["#A", "b"], license: "CC0-1.0", download_allowed: true, description: "d" }, "ana");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ title: "New", tags: ["a", "b"], license: "CC0-1.0", download_allowed: true, description: "d", version: 2, kind: "world", owner_id: "ana" });
+    const again = await call(e, "PATCH", `/posts/${p.id}`, { version: 2, title: "Newer" }, "ana");
+    expect(await again.json()).toMatchObject({ title: "Newer", license: "CC0-1.0", version: 3 });
+  });
+  it("is owner only", async () => {
+    const e = env();
+    const p = await make(e);
+    expect((await call(e, "PATCH", `/posts/${p.id}`, { version: 1, title: "x" }, "bob")).status).toBe(403);
+    expect((await call(e, "PATCH", `/posts/${p.id}`, { version: 1, title: "x" })).status).toBe(401);
+    expect((await call(e, "PATCH", "/posts/nope", { version: 1 }, "ana")).status).toBe(404);
+  });
+  it("rejects a stale write with the current post, and changes nothing", async () => {
+    const e = env();
+    const p = await make(e);
+    await call(e, "PATCH", `/posts/${p.id}`, { version: 1, title: "first" }, "ana");
+    const res = await call(e, "PATCH", `/posts/${p.id}`, { version: 1, title: "second" }, "ana");
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: { code: "stale_version", current: { title: "first", version: 2 } } });
+  });
+  it("validates like a new post and refuses kind, owner, price and a missing version", async () => {
+    const e = env();
+    const p = await make(e);
+    const patch = (b: object) => call(e, "PATCH", `/posts/${p.id}`, { version: 1, ...b }, "ana");
+    const code = async (b: object) => ((await (await patch(b)).json()) as { error: { code: string } }).error.code;
+    expect(await code({ license: "MIT" })).toBe("invalid_license");
+    expect(await code({ title: "" })).toBe("invalid_body");
+    expect(await code({ download_allowed: "yes" })).toBe("invalid_body");
+    expect(await code({ kind: "asset" })).toBe("invalid_body");
+    expect(await code({ owner_id: "bob" })).toBe("invalid_body");
+    expect(await code({ price_cents: 5 })).toBe("price_not_supported");
+    expect(((await (await call(e, "PATCH", `/posts/${p.id}`, { title: "x" }, "ana")).json()) as { error: { code: string } }).error.code).toBe("invalid_body");
+    expect(((await (await call(e, "GET", `/posts/${p.id}`, undefined, "ana")).json()) as { version: number }).version).toBe(1);
+  });
+  it("lists only the owner's posts; drafts only to the owner", async () => {
+    const e = env();
+    const a = await make(e, "ana");
+    await make(e, "ana");
+    await make(e, "bob");
+    e.db.raw.exec(`UPDATE posts SET status = 'published' WHERE id = '${a.id}'`);
+    const ids = async (user?: string) => ((await (await call(e, "GET", "/users/ana/posts", undefined, user)).json()) as { posts: { id: string; owner_id: string }[] }).posts;
+    const own = await ids("ana");
+    expect(own).toHaveLength(2);
+    expect(own.every((p) => p.owner_id === "ana")).toBe(true);
+    expect((await ids("bob")).map((p) => p.id)).toEqual([a.id]);
+    expect((await ids()).map((p) => p.id)).toEqual([a.id]);
+  });
+});
