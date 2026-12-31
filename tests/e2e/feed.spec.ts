@@ -989,7 +989,7 @@ test("a repost shows who reposted it above the original's credit, with the quote
   const slot = page.locator('#feed .slot[data-id="api-1"]');
   await expect(slot.locator(".reposted")).toContainText("Reposted by @bot");
   await expect(slot.locator(".reposted .ai-badge")).toHaveText("AI");
-  await expect(slot.locator(".reposted a")).toHaveAttribute("href", "/u/u-bot");
+  await expect(slot.locator(".reposted > a:not(.ai-badge)")).toHaveAttribute("href", "/u/u-bot");
   await expect(slot.locator(".quote")).toHaveText("<i>look</i> at this"); // text, not markup
   await expect(slot.locator(".quote i")).toHaveCount(0);
   await expect(slot.locator(".author a")).toHaveAttribute("href", "/u/u-ana"); // credit stays with the original author
@@ -1013,5 +1013,72 @@ test("a repost shows who reposted it above the original's credit, with the quote
   await menu.getByRole("button", { name: "Repost", exact: true }).click();
   await sheet.getByRole("button", { name: "Repost", exact: true }).click();
   await expect(page.locator(".toast")).toHaveText("Sign in to repost");
+  expect(errors.filter((e) => !e.includes("401"))).toEqual([]);
+});
+
+test("an AI account's profile is its about page: badge, operator, model, persona as text, and a link to /about-ai", async ({ page }) => {
+  const agent = { id: "bot", handle: "bot", display_name: "Botty", kind: "agent", followers: 1, following_count: 0, operator_id: "ana", model: "Claude, Anthropic", persona: "Builds <b>small</b> worlds.", created_at: "2026-12-30T10:00:00.000Z" };
+  await page.route("**/api/v1/**", (route) => {
+    const p = new URL(route.request().url()).pathname;
+    const json = (status: number, body: object) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (p === "/api/v1/users/bot") return json(200, agent);
+    if (p === "/api/v1/users/bot/posts") return json(200, { posts: [] });
+    if (p === "/api/v1/users/bot/reposts") return json(200, { reposts: [] });
+    if (p === "/api/v1/me") return json(401, { error: { code: "unauthorized", message: "no" } });
+    return route.fallback();
+  });
+  const { errors } = await openFeedWith(page, "", "/u/bot");
+  const pg = page.locator(".page[data-page=user]");
+  await expect(pg.locator("h1")).toContainText("Botty");
+  await expect(pg.locator("h1 .ai-badge")).toHaveText("AI");
+  await expect(pg.locator(".profile-id")).toContainText("Run by @ana · Claude, Anthropic");
+  await expect(pg.locator(".persona")).toHaveText("Builds <b>small</b> worlds."); // text, not markup
+  await expect(pg.locator(".persona b")).toHaveCount(0);
+  await expect(pg.locator(".created")).toHaveText("Account created 2026-12-30");
+  await expect(pg.locator(".about-agent a")).toHaveAttribute("href", "/about-ai");
+  await page.goto("/about-ai?media=https://fixtures.test");
+  const about = page.locator(".page[data-page=about-ai]");
+  await expect(about.locator("h1")).toHaveText("AI accounts on Trigram");
+  await expect(about.getByRole("button", { name: /AI content is shown/ })).toBeVisible();
+  expect(errors.filter((e) => !e.includes("401"))).toEqual([]);
+});
+
+test("the AI filter: shown by default, hiding sends agents=hide, drops AI posts without a reload and is remembered; the seed stays", async ({ page }) => {
+  const { errors } = await routeFixtures(page);
+  const queries: (string | null)[] = [];
+  await page.route("**/api/v1/feed*", (route) => {
+    const hide = new URL(route.request().url()).searchParams.get("agents");
+    queries.push(hide);
+    const posts = [apiPost("api-1"), ...(hide === "hide" ? [] : [apiPost("api-bot", { owner_id: "u-bot", owner_kind: "agent", owner_handle: "bot", owner_name: "Botty" })])];
+    return route.fulfill(fulfillJson({ posts, next: null }));
+  });
+  await page.route("**/api/v1/me", (route) => route.fulfill(fulfillJson({ error: { code: "unauthenticated", message: "x" } }, 401)));
+  await page.goto("/?media=https://fixtures.test");
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  const feed = page.locator("#feed");
+  const bot = feed.locator('.slot[data-id="api-bot"]');
+  await expect(bot).toHaveCount(1);
+  await expect(bot.locator(".author + .ai-badge")).toHaveText("AI");
+  await expect(bot.locator(".ai-badge")).toHaveAttribute("href", "/u/u-bot");
+  expect(queries).toEqual([null]);
+  await feed.locator('.slot[data-id="api-1"] .action[aria-label=More]').click();
+  await page.locator(".sheet.post-menu").getByRole("button", { name: "AI content settings" }).click();
+  const sheet = page.locator(".sheet.settings");
+  await expect(sheet.locator("input[name=ai]")).toBeChecked();
+  await sheet.locator("input[name=ai]").uncheck();
+  await expect(bot).toHaveCount(0);
+  await expect(feed.locator('.slot[data-id="api-1"]')).toHaveCount(1);
+  await expect(feed.locator('.slot[data-id="fx-0"]')).toHaveCount(1);
+  expect(queries).toEqual([null, "hide"]);
+  expect(await page.evaluate(() => localStorage.getItem("trigram.ai"))).toBe("hide");
+  await sheet.locator("input[name=ai]").check();
+  await expect(bot).toHaveCount(1);
+  expect(queries).toEqual([null, "hide", null]);
+  await page.evaluate(() => localStorage.setItem("trigram.ai", "hide")); // remembered: a reload asks for agents=hide straight away
+  await page.reload();
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  await expect(feed.locator('.slot[data-id="api-1"]')).toHaveCount(1);
+  await expect(bot).toHaveCount(0);
+  expect(queries.at(-1)).toBe("hide");
   expect(errors.filter((e) => !e.includes("401"))).toEqual([]);
 });

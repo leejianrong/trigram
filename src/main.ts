@@ -30,9 +30,9 @@ let items: FeedItem[] = [];
 try {
   items = await loadManifest(mediaBase());
   const deepLink = postIdFromPath(location.pathname); // before mountFeed: showing a tab rewrites the address
-  const { viewerReady, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab, openPost, addItems, watch } = mountFeed(root, items, () => import("./feed/viewer").then((m) => new m.SharedViewer()));
+  const { viewerReady, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab, openPost, addItems, removeItems, watch } = mountFeed(root, items, () => import("./feed/viewer").then((m) => new m.SharedViewer()));
   // API posts (TRI-90) join after the seed has rendered; the loader is its own lazy chunk and swallows every failure, so the seed feed never depends on it.
-  const apiHost = { slots, addItems, openPost, watch };
+  const apiHost = { slots, addItems, removeItems, openPost, watch };
   void import("./feed/apiFeed").then((m) => m.attachApiFeed(apiHost, deepLink)).catch(() => undefined);
   // A tile or link to a post the feed does not hold yet (an API post outside the first page) fetches it first.
   const openAny = (id: string) => { if (!openPost(id)) void import("./feed/apiFeed").then((m) => m.openMissing(apiHost, id)).catch(() => undefined); };

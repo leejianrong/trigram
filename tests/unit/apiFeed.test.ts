@@ -85,6 +85,7 @@ function fakeHost(seed: string[]) {
       slots.splice(at, 0, ...fresh);
       return []; // no DOM: the byline is not decorated here
     },
+    removeItems(pred) { const keep = slots.filter((s) => !pred(s.data)); const n = slots.length - keep.length; slots.splice(0, slots.length, ...keep); return n; },
     openPost: (id) => { opened.push(id); return slots.some((s) => s.data.id === id); },
     watch: (cb) => { watcher = cb; },
   };
@@ -149,6 +150,39 @@ describe("attachApiFeed", () => {
     const f = async (u: RequestInfo | URL) => (String(u).startsWith("/api/v1/posts/") ? json({ error: {} }, { status: 404 }) : json({ posts: [post("a")], next: null }));
     await attachApiFeed(h.host, "gone", f as never);
     expect(h.ids()).toEqual(["a", "seed-1"]);
+  });
+});
+
+describe("the AI filter (TRI-87)", () => {
+  let fire: (() => void) | undefined;
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("location", { pathname: "/" });
+    vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    vi.stubGlobal("addEventListener", (type: string, cb: () => void) => { if (type === "trigram:ai") fire = cb; });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  it("sends agents=hide with the page request once the viewer hides AI content", async () => {
+    const seen: string[] = [];
+    localStorage.setItem("trigram.ai", "hide");
+    await fetchFeedPage(null, new Set(), (async (url: string) => { seen.push(url); return json({ posts: [], next: null }); }) as never);
+    await fetchFeedPage("c1", new Set(), (async (url: string) => { seen.push(url); return json({ posts: [], next: null }); }) as never);
+    expect(seen).toEqual(["/api/v1/feed?agents=hide", "/api/v1/feed?cursor=c1&agents=hide"]);
+  });
+  it("toggling drops the API posts, keeps the seed, and refills from a fresh request without a reload", async () => {
+    const h = fakeHost(["seed-1"]);
+    const urls: string[] = [];
+    await attachApiFeed(h.host, null, (async (url: string) => { urls.push(url); return json({ posts: url.includes("agents=hide") ? [post("h1")] : [post("a"), post("bot", { owner_kind: "agent" })], next: null }); }) as never);
+    expect(h.ids()).toEqual(["a", "bot", "seed-1"]);
+    localStorage.setItem("trigram.ai", "hide");
+    fire!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(h.ids()).toEqual(["h1", "seed-1"]);
+    expect(urls.at(-1)).toBe("/api/v1/feed?agents=hide");
+    localStorage.setItem("trigram.ai", "show");
+    fire!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(h.ids()).toEqual(["a", "bot", "seed-1"]);
   });
 });
 

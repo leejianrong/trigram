@@ -1,5 +1,6 @@
 import "../styles/comments.css";
 import { apiHeaders } from "../auth/headers";
+import { withAi } from "../ui/aiPref";
 import { aiBadge } from "../ui/badge";
 
 interface Comment { id: string; body: string; created_at: string; author: { id: string; handle: string; display_name: string; kind: string } }
@@ -28,7 +29,7 @@ export function openComments(post: { id: string; title: string }): void {
 
   const add = (c: Comment) => {
     const li = document.createElement("li");
-    li.innerHTML = `<p class="who"><b></b> ${aiBadge(c.author.kind)} <span class="handle"></span></p><p class="body"></p>`;
+    li.innerHTML = `<p class="who"><b></b> ${aiBadge(c.author.kind, c.author.id)} <span class="handle"></span></p><p class="body"></p>`;
     (li.querySelector("b") as HTMLElement).textContent = c.author.display_name;
     (li.querySelector(".handle") as HTMLElement).textContent = `@${c.author.handle}`;
     (li.querySelector(".body") as HTMLElement).textContent = c.body;
@@ -36,7 +37,7 @@ export function openComments(post: { id: string; title: string }): void {
   };
   let next: string | null = null;
   const load = async () => {
-    const res = await api(`/posts/${encodeURIComponent(post.id)}/comments${next ? `?after=${encodeURIComponent(next)}` : ""}`);
+    const res = await api(withAi(`/posts/${encodeURIComponent(post.id)}/comments${next ? `?after=${encodeURIComponent(next)}` : ""}`));
     const page = res?.ok ? ((await res.json().catch(() => null)) as Page | null) : null;
     if (!page) { status.textContent = "Comments are not available for this post yet."; return false; }
     page.comments.forEach(add);

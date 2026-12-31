@@ -51,17 +51,18 @@ async function sharePost(item: FeedItem): Promise<void> {
  * `loadViewer` brings in the 3D engine (three.js + Spark, about 1 MB gzipped). It starts after the first poster has loaded (or 800 ms),
  * so the poster path is just the small app shell, the manifest and one image.
  */
-export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () => Promise<SharedViewer>): { viewerReady: Promise<SharedViewer>; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void; showTab: (tab: Tab) => void; currentTab: () => Tab; openPost: (id: string, keepUrl?: boolean) => boolean; addItems: (more: FeedItem[], at: number) => Slot[]; watch: (cb: (item: FeedItem) => void) => void } {
+export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () => Promise<SharedViewer>): { viewerReady: Promise<SharedViewer>; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void; showTab: (tab: Tab) => void; currentTab: () => Tab; openPost: (id: string, keepUrl?: boolean) => boolean; addItems: (more: FeedItem[], at: number) => Slot[]; removeItems: (pred: (d: FeedItem) => boolean) => number; watch: (cb: (item: FeedItem) => void) => void } {
   const loads: LoadRecord[] = [];
   let firstPoster: number | null = null;
   let viewer!: SharedViewer;
+  let viewerUp = false;
   let startEngine!: () => void;
   const viewerReady = new Promise<SharedViewer>((resolve, reject) => {
     let started = false;
     startEngine = () => {
       if (started) return;
       started = true;
-      loadViewer().then((v) => { viewer = v; resolve(v); }, reject);
+      loadViewer().then((v) => { viewer = v; viewerUp = true; resolve(v); }, reject);
     };
   });
   viewerReady.catch(() => {}); // failures surface per item (setActive), not as an unhandled rejection
@@ -286,7 +287,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     q(".caption").textContent = s.data.description;
     const rp = s.data.api?.repost; // a repost: the reposter above the original's credit, their quote under the caption; textContent only
     if (rp) {
-      q(".byline").insertAdjacentHTML("beforebegin", `<p class="reposted">Reposted by <a></a>${aiBadge(rp.by.kind)}</p>`);
+      q(".byline").insertAdjacentHTML("beforebegin", `<p class="reposted">Reposted by <a></a>${aiBadge(rp.by.kind, rp.by.id)}</p>`);
       const a = q(".reposted a") as HTMLAnchorElement;
       a.href = `/u/${encodeURIComponent(rp.by.id)}`;
       a.textContent = `@${rp.by.handle || rp.by.name}`;
@@ -364,6 +365,22 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     syncPager();
     return fresh;
   };
+  /** Removes the slots whose item matches (the AI filter, TRI-87). Not while a world is entered. The viewer is released first when the active slot goes: its canvas lives inside that slot. */
+  const removeItems = (pred: (d: FeedItem) => boolean): number => {
+    if (entered) return 0;
+    const gone = slots.filter((s) => pred(s.data));
+    if (!gone.length) return 0;
+    if (active && gone.includes(active)) {
+      active.abort?.abort();
+      if (viewerUp) viewer.clear();
+      active = null;
+    }
+    for (const s of gone) { io.unobserve(s.el); s.el.remove(); slots.splice(slots.indexOf(s), 1); }
+    lit = lit.filter((s) => !gone.includes(s));
+    empty.hidden = shownSlots().length > 0;
+    syncPager();
+    return gone.length;
+  };
   const enterActive = () => {
     if (!active || active.data.kind !== "world") return false;
     enter(active);
@@ -380,5 +397,6 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
       return true;
     },
     addItems,
+    removeItems,
     watch: (cb: (item: FeedItem) => void) => { onActive = cb; } };
 }

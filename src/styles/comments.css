@@ -17,3 +17,6 @@
 .sheet .signin { margin: 0; font-size: var(--text-sm); }
 .sheet .signin a { color: var(--accent); font-weight: 600; }
 .sheet .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.settings .menu-body { display: flex; flex-direction: column; gap: var(--space-2); }
+.settings .check { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; }
+.settings .note { margin: 0; color: var(--muted); font-size: var(--text-sm); }

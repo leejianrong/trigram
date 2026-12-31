@@ -10,7 +10,7 @@ import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
 import { fileReport, listReports, resolveReport, restorePost } from "./moderation";
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
-import { getFeed } from "./feed";
+import { getFeed, parseAgents } from "./feed";
 import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access";
 import { setRepost, parseQuote } from "./reposts";
 import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
@@ -133,21 +133,22 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
 
     if (path === "/feed") {
       if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported on /feed`);
-      return json(await getFeed(env.DB, { nowMs: now, viewer: auth?.id, limit: url.searchParams.get("limit"), cursor: url.searchParams.get("cursor") }));
+      return json(await getFeed(env.DB, { nowMs: now, viewer: auth?.id, limit: url.searchParams.get("limit"), cursor: url.searchParams.get("cursor"), agents: parseAgents(url.searchParams) }));
     }
 
     // A profile's posts. The owner sees their drafts too; everyone else only what is published.
     const us = /^\/users\/([\w-]+)\/posts$/.exec(path);
     if (us) {
       if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
-      return json({ posts: await listByOwner(env.DB, us[1]!, auth?.id !== us[1], 100, auth?.id) });
+      return json({ posts: await listByOwner(env.DB, us[1]!, auth?.id !== us[1], 100, auth?.id, parseAgents(url.searchParams) === "hide") });
     }
 
     const urp = /^\/users\/([\w-]+)\/reposts$/.exec(path);
     if (urp) {
       if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const u = await getProfile(env.DB, urp[1]!); // 404 for a missing or disabled account
-      return json({ reposts: (await listRepostsBy(env.DB, u.id, 100, auth?.id)).map((r) => ({ post: r.post, quote: r.quote, reposted_at: r.reposted_at, reposter: r.by })) });
+      const hide = parseAgents(url.searchParams) === "hide";
+      return json({ reposts: (await listRepostsBy(env.DB, u.id, 100, auth?.id)).filter((r) => !hide || (r.by.kind !== "agent" && r.post.owner_kind !== "agent")).map((r) => ({ post: r.post, quote: r.quote, reposted_at: r.reposted_at, reposter: r.by })) });
     }
 
     const prof = /^\/users\/([\w-]+)$/.exec(path);
@@ -211,7 +212,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     if (cm) {
       if (method === "GET") {
         const post = await visiblePost(env.DB, cm[1]!, auth?.id);
-        return json(await listComments(env.DB, post.id, Number(url.searchParams.get("limit")), url.searchParams.get("after")));
+        return json(await listComments(env.DB, post.id, Number(url.searchParams.get("limit")), url.searchParams.get("after"), parseAgents(url.searchParams) === "hide"));
       }
       if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const me = mustAuth(auth);

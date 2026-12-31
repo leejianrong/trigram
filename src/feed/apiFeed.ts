@@ -1,6 +1,7 @@
 import { apiHeaders } from "../auth/headers";
 import { follow, type FollowState } from "../profile/follow";
 import { aiBadge } from "../ui/badge";
+import { withAi } from "../ui/aiPref";
 import { parseTags } from "./tags";
 import type { FeedItem } from "./manifest";
 
@@ -77,7 +78,7 @@ const get = async (path: string, fetcher: typeof fetch, ms = 4000): Promise<unkn
 
 /** One page of the ranked feed, or null when the API cannot be reached or answers something else. */
 export async function fetchFeedPage(cursor: string | null, have: ReadonlySet<string>, fetcher: typeof fetch = fetch): Promise<{ items: FeedItem[]; next: string | null } | null> {
-  const body = (await get(`/feed${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, fetcher)) as { posts?: unknown; next?: unknown } | null;
+  const body = (await get(withAi(`/feed${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`), fetcher)) as { posts?: unknown; next?: unknown } | null;
   if (!body || !Array.isArray(body.posts)) return null;
   return { items: newItems(body.posts, have), next: typeof body.next === "string" ? body.next : null };
 }
@@ -85,6 +86,7 @@ export async function fetchFeedPage(cursor: string | null, have: ReadonlySet<str
 type Slot = { data: FeedItem; el: HTMLElement };
 export interface FeedHost {
   addItems(items: FeedItem[], at: number): Slot[];
+  removeItems(pred: (d: FeedItem) => boolean): number;
   openPost(id: string, keepUrl?: boolean): boolean;
   watch(cb: (item: FeedItem) => void): void;
   slots: Slot[];
@@ -102,7 +104,7 @@ function decorate(s: Slot): void {
   link.href = `/u/${encodeURIComponent(a.ownerId)}`;
   link.textContent = s.data.author;
   author.replaceChildren(link);
-  author.insertAdjacentHTML("afterend", aiBadge(a.ownerKind));
+  author.insertAdjacentHTML("afterend", aiBadge(a.ownerKind, a.ownerId));
   const btn = s.el.querySelector<HTMLButtonElement>(".follow")!;
   btn.removeAttribute("data-soon");
   if (a.ownerId === meId) { btn.hidden = true; return; }
@@ -150,12 +152,20 @@ export async function attachApiFeed(feed: FeedHost, deepLink: string | null = nu
     const shown = feed.openPost(linked, true) || (await openMissing(feed, linked, true, fetcher));
     if (shown) globalThis.history?.replaceState(globalThis.history.state, "", `/p/${encodeURIComponent(linked)}${globalThis.location?.search ?? ""}`);
   }
+  let gen = 0; // bumped when the AI filter changes, so a page that was in flight is dropped
+  globalThis.addEventListener?.("trigram:ai", () => {
+    const g = ++gen;
+    feed.removeItems((d) => !!d.api); // the seed posts stay; the API part is fetched again with the new choice
+    next = null;
+    void fetchFeedPage(null, ids(), fetcher).then((page) => { if (page && g === gen) { next = page.next; add(page.items); } });
+  });
   feed.watch((item) => {
     if (!next || busy || !item.api) return;
     const i = feed.slots.findIndex((s) => s.data.id === item.id);
     if (i < apiCount() - NEAR_END) return;
     busy = true;
-    void fetchFeedPage(next, ids(), fetcher).then((page) => { if (page) { next = page.next; add(page.items); } }).finally(() => { busy = false; });
+    const g = gen;
+    void fetchFeedPage(next, ids(), fetcher).then((page) => { if (page && g === gen) { next = page.next; add(page.items); } }).finally(() => { busy = false; });
   });
 }
 
