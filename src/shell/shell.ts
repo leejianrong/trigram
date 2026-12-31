@@ -9,10 +9,10 @@ type Route = "home" | Page;
 const ITEMS: { route: Route; label: string; icon: IconName }[] = [
   { route: "home", label: "Home", icon: "asset" },
   { route: "explore", label: "Explore", icon: "explore" },
-  { route: "upload", label: "Upload", icon: "upload" },
+  { route: "upload", label: "Create", icon: "plus" },
   { route: "profile", label: "Profile", icon: "profile" },
 ];
-/** Bottom tab bar, the Explore, Upload and Profile pages and the "needs an account" toast. Home is the feed; Assets and Worlds are its own tabs. */
+/** Bottom tab bar, the Explore, Upload and Profile pages, the Create sheet and the "needs an account" toast. Home is the feed; Assets and Worlds are its own tabs. */
 export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
   const bar = document.createElement("nav");
   bar.className = "bar";
@@ -28,7 +28,11 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     b.dataset.route = it.route;
     b.setAttribute("aria-label", it.label);
     b.innerHTML = `${icon(it.icon)}<span class="label">${it.label}</span>`;
-    b.addEventListener("click", () => go(it.route));
+    if (it.route === "upload") { // Create: a sheet of ways to make a post (lazy), not a page of its own
+      b.className = "create";
+      b.setAttribute("aria-haspopup", "dialog");
+      b.addEventListener("click", () => void import("../ui/create").then((m) => m.openCreate(navigate), () => go("upload")));
+    } else b.addEventListener("click", () => go(it.route));
     bar.append(b);
     buttons.set(it.route, b);
   }
@@ -94,6 +98,14 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     const what = (e.target as Element).closest<HTMLElement>("[data-soon]")?.dataset.soon;
     if (what) showToast(`${what} needs an account, coming soon`);
   });
+
+  /** Go to an in-app path from the Create sheet; a #hash (e.g. /upload#link) is kept and announced to the already-mounted page. */
+  function navigate(path: string) {
+    const u = new URL(path, location.origin);
+    go(pageFromPath(u.pathname) ?? "home");
+    if (u.hash) history.replaceState(history.state, "", `${location.pathname}${location.search}${u.hash}`);
+    window.dispatchEvent(new Event("trigram:upload-mode"));
+  }
 
   function go(route: Route, writeUrl = true) {
     for (const [p, el] of pages) el.hidden = p !== route;
