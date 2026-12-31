@@ -1243,7 +1243,9 @@ test("More -> Remix on a world makes a copy and opens it in the studio with the 
   await page.route("**/api/v1/**", (route) => {
     const req = route.request();
     const { pathname } = new URL(req.url());
-    if (pathname === "/api/v1/feed") return route.fulfill(fulfillJson({ posts: [apiPost("w-1", { kind: "world", title: "Yard", remix_allowed: true, remixes: 2 })], next: null }));
+    const w1 = apiPost("w-1", { kind: "world", title: "Yard", remix_allowed: true, remixes: 2 });
+    if (pathname === "/api/v1/feed") return route.fulfill(fulfillJson({ posts: [], next: null }));
+    if (pathname === "/api/v1/posts/w-1" && req.method() === "GET") return route.fulfill(fulfillJson(w1)); // the deep link fetches it
     if (pathname === "/api/v1/me") return route.fulfill(fulfillJson({ id: "u-bob", kind: "human" }));
     if (pathname === "/api/v1/posts/w-1/remix" && req.method() === "POST") { remixed.push(pathname); return route.fulfill(fulfillJson({ id: "new-1", status: "draft" }, 201)); }
     if (pathname === "/api/v1/posts/new-1/scene") return route.fulfill(fulfillJson(req.method() === "PUT" ? { version: 2 } : { version: 1, scene: { v: 1, title: "Remix of Yard", instances: [] } }, req.method() === "PUT" ? 201 : 200));
@@ -1251,9 +1253,11 @@ test("More -> Remix on a world makes a copy and opens it in the studio with the 
     unmocked.push(pathname);
     return route.fulfill(fulfillJson({ error: { code: "not_found", message: "x" } }, 404));
   });
-  await page.goto("/?media=https://fixtures.test");
+  await page.goto("/p/w-1?media=https://fixtures.test"); // a deep link makes the world the active slot, so its actions exist
   await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
-  await page.locator('#feed .slot[data-id="w-1"] .action[aria-label=More]').click();
+  const slot = page.locator('#feed .slot[data-id="w-1"]');
+  await expect(slot).toBeInViewport({ ratio: 0.6 });
+  await slot.locator(".action[aria-label=More]").click();
   const menu = page.locator(".sheet.post-menu");
   await expect(menu.locator("[data-act=chain]")).toHaveText(/2 remixes/);
   await menu.locator("[data-act=remix]").click();
@@ -1269,7 +1273,8 @@ test("More -> Remix on a world makes a copy and opens it in the studio with the 
 
 test("the Remix chain sheet lists the ancestors root first, with links, the AI badge and a removed placeholder", async ({ page }) => {
   const { errors } = await routeFixtures(page);
-  await page.route("**/api/v1/feed*", (route) => route.fulfill(fulfillJson({ posts: [apiPost("w-3", { kind: "world", title: "Third", remix_allowed: true, remixes: 1 })], next: null })));
+  await page.route("**/api/v1/feed*", (route) => route.fulfill(fulfillJson({ posts: [], next: null })));
+  await page.route("**/api/v1/posts/w-3", (route) => route.fulfill(fulfillJson(apiPost("w-3", { kind: "world", title: "Third", remix_allowed: true, remixes: 1 }))));
   await page.route("**/api/v1/me", (route) => route.fulfill(fulfillJson({ id: "u-bob", kind: "human" })));
   await page.route("**/api/v1/posts/w-3/lineage", (route) => route.fulfill(fulfillJson({ post_id: "w-3", depth: 2, chain: [
     { id: "w-0", removed: true },
@@ -1277,9 +1282,11 @@ test("the Remix chain sheet lists the ancestors root first, with links, the AI b
     { id: "w-3", title: "Third", license: "CC-BY-4.0", owner: ana },
   ] })));
   await page.route("**/api/v1/posts/w-3/remixes", (route) => route.fulfill(fulfillJson({ remixes: [{ id: "w-4", title: "Fourth", license: "CC-BY-4.0", owner: { ...ana, id: "u-cy", display_name: "Cy" } }], next: null })));
-  await page.goto("/?media=https://fixtures.test");
+  await page.goto("/p/w-3?media=https://fixtures.test");
   await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
-  await page.locator('#feed .slot[data-id="w-3"] .action[aria-label=More]').click();
+  const slot = page.locator('#feed .slot[data-id="w-3"]');
+  await expect(slot).toBeInViewport({ ratio: 0.6 });
+  await slot.locator(".action[aria-label=More]").click();
   await page.locator(".sheet.post-menu [data-act=chain]").click();
   const sheet = page.locator(".sheet.chain-sheet");
   const items = sheet.locator("ol.chain > li");
