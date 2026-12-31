@@ -2,9 +2,10 @@ import "../styles/pages.css";
 import { parseTags } from "../feed/tags";
 import { LICENSES } from "../upload/page";
 import { aiBadge } from "../ui/badge";
+import { libraryFieldset, wireLibrary } from "../library/choice";
 import { apiHeaders } from "../auth/headers";
 
-export interface EditablePost { id: string; title: string; description: string; tags: string[]; license: string; download_allowed: boolean; version: number; status?: string; publish_at?: string | null }
+export interface EditablePost { id: string; title: string; description: string; tags: string[]; license: string; download_allowed: boolean; version: number; kind?: "asset" | "world"; library?: { add: boolean; in_feed: boolean }; status?: string; publish_at?: string | null }
 
 /** The edit form, drawn in place of the grid. Save sends the version you opened; if the post changed meanwhile the fresh copy is loaded into the form and you save again. */
 export function openEditor(host: HTMLElement, post: EditablePost, authorKind: string, done: (saved: EditablePost | null) => void): void {
@@ -17,6 +18,7 @@ export function openEditor(host: HTMLElement, post: EditablePost, authorKind: st
       <label>Tags<input name="tags" autocomplete="off" placeholder="#lowpoly #cozy" /></label>
       <label>Licence<select name="license">${LICENSES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
       <label class="check"><input type="checkbox" name="download" /> Let people download it</label>
+      ${libraryFieldset()}
       <p class="hint">Turning download off hides the button and blocks the download link, but it is not copy protection: anyone who can view a 3D model in their browser can capture it (no DRM).</p>
       <div class="sched" hidden></div>
       <p class="status" role="status"></p>
@@ -35,6 +37,7 @@ export function openEditor(host: HTMLElement, post: EditablePost, authorKind: st
     f("license").value = p.license;
     f("download").checked = p.download_allowed;
   };
+  const libraryChoice = wireLibrary(form, () => cur.kind ?? "", () => f("license").value, post.library);
   fill(post);
   f("title").focus();
   let scheduled = false; // the schedule saves on its own; Cancel then still hands back the new time
@@ -45,7 +48,7 @@ export function openEditor(host: HTMLElement, post: EditablePost, authorKind: st
     if (!f("title").value.trim()) return say("Give it a title", "error");
     submit.disabled = true;
     say("Saving…");
-    const body = { version: cur.version, title: f("title").value, description: f("description").value, tags: parseTags(f("tags").value), license: f("license").value, download_allowed: f("download").checked };
+    const body = { version: cur.version, title: f("title").value, description: f("description").value, tags: parseTags(f("tags").value), license: f("license").value, download_allowed: f("download").checked, ...(libraryChoice() ? { library: libraryChoice() } : {}) };
     const res = await fetch(`/api/v1/posts/${encodeURIComponent(cur.id)}`, { method: "PATCH", headers: { "content-type": "application/json", ...apiHeaders() }, body: JSON.stringify(body) }).catch(() => null);
     const json = (await res?.json().catch(() => null)) as (EditablePost & { error?: { code: string; message: string; current?: EditablePost } }) | null;
     if (res?.ok && json) {

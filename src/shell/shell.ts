@@ -42,6 +42,8 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     user: (el) => { const key = userFromPath(location.pathname); if (key) void import("../profile/user").then((m) => m.mountUser(el, key, open, canOpen)); }, // lazy; only a direct visit to /u/<id> needs it
     admin: (el) => { if (pageFromPath(location.pathname) === "admin") void (location.pathname.startsWith("/admin/schedule") ? import("../admin/schedule").then((m) => m.mountAdminSchedule(el)) : import("../admin/reports").then((m) => m.mountAdminReports(el))); }, // lazy; operators open /admin/reports or /admin/schedule directly
     "about-ai": (el) => { if (pageFromPath(location.pathname) === "about-ai") void import("../about/ai").then((m) => m.mountAboutAi(el)); }, // lazy; linked from AI profiles and the settings sheet
+    library: (el) => { if (pageFromPath(location.pathname) === "library") void import("../library/page").then((m) => m.mountLibrary(el)); }, // lazy; linked from Explore and Upload
+    "library-terms": (el) => { if (pageFromPath(location.pathname) === "library-terms") void import("../library/terms").then((m) => m.mountLibraryTerms(el)); },
     login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it
   };
   for (const p of PAGES) {

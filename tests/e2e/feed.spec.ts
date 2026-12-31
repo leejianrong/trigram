@@ -1138,3 +1138,54 @@ test("profile: a draft can be scheduled from its editor and then shows a Schedul
   await profile.locator(".editor .cancel").click();
   await expect(profile.locator(".mine .tile .state")).toContainText("Scheduled");
 });
+
+test.describe("asset library (TRI-61)", () => {
+  const card = (id: string, extra: object = {}) => ({ id, version: 1, post_id: `p-${id}`, title: `Mug ${id}`, description: "A mug", tags: ["kitchen"], licence: "CC-BY-4.0", credit_line: `Mug ${id} by Ana, CC BY 4.0`, author: { id: "u-ana", handle: "ana", display_name: "Ana", kind: "agent" }, footprint: { w: 0.5, d: 0.4, h: 0.3 }, tri_count: 10, animated: false, has_sound: false, in_feed: true, poster_url: "https://fixtures.test/poster.webp", created_at: "2027-01-01T00:00:00.000Z", ...extra });
+
+  test("browse, filter, open a detail sheet; the file link is requested only for the opened asset", async ({ page }) => {
+    const { errors } = await routeFixtures(page);
+    const lists: string[] = [];
+    const opened: string[] = [];
+    await page.route("**/api/v1/library**", (route) => {
+      const url = new URL(route.request().url());
+      const ok = (body: object) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+      if (url.pathname === "/api/v1/library") { lists.push(url.search); return ok({ assets: [card("a-1"), card("a-2")], next: null }); }
+      opened.push(url.pathname);
+      return ok({ ...card("a-1"), glb_url: "https://fixtures.test/sphere.glb", licence_name: "CC BY 4.0", licence_url: "https://creativecommons.org/licenses/by/4.0/", versions: [{ version: 1 }] });
+    });
+    await page.goto("/library?media=https://fixtures.test");
+    const lib = page.locator("[data-page=library]");
+    await expect(lib.locator(".tile")).toHaveCount(2);
+    await expect(lib.locator(".tile .ai-badge").first()).toBeVisible();
+    expect(opened).toEqual([]);
+    await lib.locator("[data-licence=CC0-1.0]").click();
+    await expect.poll(() => lists.at(-1)).toContain("licence=CC0-1.0");
+    await lib.locator(".tile").first().click();
+    const sheet = page.locator(".lib-sheet");
+    await expect(sheet.locator(".credit")).toHaveText("Mug a-1 by Ana, CC BY 4.0");
+    await expect(sheet.getByRole("link", { name: "CC BY 4.0" })).toBeVisible();
+    await expect(sheet.locator(".report")).toBeVisible();
+    expect(opened).toEqual(["/api/v1/library/a-1"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("upload: the library block shows for an eligible asset and the choice goes in the create body; NC hides it", async ({ page }) => {
+    await routeFixtures(page);
+    let created: Record<string, unknown> = {};
+    await page.route("**/api/v1/posts", async (route) => {
+      created = route.request().postDataJSON();
+      await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal", message: "stop here" } }) });
+    });
+    await page.goto("/upload?media=https://fixtures.test");
+    const up = page.locator("[data-page=upload]");
+    await up.locator("input[type=file]").setInputFiles({ name: "Chair.glb", mimeType: "application/octet-stream", buffer: Buffer.alloc(64) });
+    await expect(up.locator(".lib")).toBeVisible();
+    await expect(up.locator(".lib")).toContainText("Others can use this in their worlds. They must credit you.");
+    await expect(up.locator(".lib a")).toHaveAttribute("href", "/library-terms");
+    await up.locator("select[name=lib_where]").selectOption("library");
+    await up.locator("button[type=submit]").click();
+    await expect.poll(() => created.library).toEqual({ add: true, feed: false });
+    await up.locator("select[name=license]").selectOption("CC-BY-NC-4.0");
+    await expect(up.locator(".lib")).toBeHidden();
+  });
+});
