@@ -882,14 +882,15 @@ test.describe("create sheet", () => {
     await openSheet(page);
     await sheet(page).locator("[data-choice=upload]").click();
     await expect(page.locator("[data-page=upload] .composer")).toBeVisible();
-    await expect(page).toHaveURL(/\/upload$/);
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/upload");
     await expect(page.locator(".bar [data-route=upload]")).toHaveAttribute("aria-current", "true");
   });
   test("Import from a link lands on /upload with the link field focused", async ({ page }) => {
     await openSheet(page);
     await sheet(page).locator("[data-choice=link]").click();
     await expect(page.locator("[data-page=upload] input[name=link]")).toBeFocused();
-    await expect(page).toHaveURL(/\/upload#link$/);
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/upload");
+    await expect.poll(() => new URL(page.url()).hash).toBe("#link");
   });
 });
 
