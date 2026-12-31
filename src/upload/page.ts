@@ -111,7 +111,7 @@ export function mountUpload(host: HTMLElement): void {
     } catch (err) {
       meter.hidden = true;
       resetHuman?.(); // a Turnstile token works once
-      say(reasonFor(err instanceof UploadError ? err.code : "network"), "error");
+      say(err instanceof UploadError ? reasonFor(err.code, err.message) : reasonFor("network"), "error");
       submit.disabled = false;
     }
   });
