@@ -4,7 +4,7 @@ import { follow, type FollowState } from "./follow";
 import { mountGrid, type Kind } from "./grid";
 
 interface User { id: string; handle: string; display_name: string; kind: string; followers: number; following_count: number; following?: boolean; operator_id?: string; model?: string }
-interface Post { id: string; kind: Kind; title: string; status: string }
+interface Post { id: string; kind: Kind; title: string; status: string; media?: { poster_url: string } | null }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const toast = (detail: string) => window.dispatchEvent(new CustomEvent("trigram:toast", { detail }));
 const call = async <T>(path: string, method = "GET"): Promise<T | null> => {
@@ -48,5 +48,5 @@ export async function mountUser(host: HTMLElement, key: string, open: (id: strin
     btn.disabled = false;
     if (r === "error") toast("Could not update. Try again.");
   });
-  mountGrid(host.querySelector<HTMLElement>(".tiles")!, (t) => open(t.id)).set(posts.map((p) => ({ id: p.id, kind: p.kind, title: p.title, openable: canOpen(p.id) })));
+  mountGrid(host.querySelector<HTMLElement>(".tiles")!, (t) => open(t.id)).set(posts.map((p) => ({ id: p.id, kind: p.kind, title: p.title, ...(p.media ? { posterUrl: p.media.poster_url } : {}), openable: canOpen(p.id) || !!p.media })));
 }

@@ -5,7 +5,7 @@ import { testDb } from "../helpers/d1";
 
 const setup = () => {
   const db = testDb();
-  const env: ApiEnv = { DB: db, UPLOADS: memoryBucket(), DEV_AUTH: "1" };
+  const env: ApiEnv = { DB: db, UPLOADS: memoryBucket(), DEV_AUTH: "1", MEDIA_PUBLIC_BASE: "https://media.test" };
   return { db, env };
 };
 type E = ReturnType<typeof setup>;
@@ -13,7 +13,9 @@ const call = (e: E, method: string, path: string, body?: unknown, user?: string)
   handleApi(new Request(`https://t.example/api/v1${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: user ? { "x-dev-user": user } : {} }), e.env);
 const publish = async (e: E, owner = "ana", status = "published") => {
   const p = await (await call(e, "POST", "/posts", { kind: "asset", title: "Pyramid", license: "CC0-1.0" }, owner)).json();
-  e.db.raw.exec(`UPDATE posts SET status = '${status}' WHERE id = '${p.id}'`);
+  // What the optimizer leaves behind, so a published post is one the feed can show (TRI-90).
+  e.db.raw.prepare("INSERT INTO media (id, post_id, original_key, bytes_original, optimized_key, poster_key, format, bytes_optimized) VALUES (?, ?, 'uploads/o', 1, 'media/m/model.glb', 'media/m/poster.webp', 'glb', 1)").run(`m-${p.id}`, p.id);
+  e.db.raw.exec(`UPDATE posts SET status = '${status}', media_id = 'm-${p.id}' WHERE id = '${p.id}'`);
   return p.id as string;
 };
 const count = (e: E, table: string) => (e.db.raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;

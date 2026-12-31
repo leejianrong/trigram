@@ -7,6 +7,7 @@ import "./styles/explore.css";
 import { mediaBase } from "./config";
 import { mountFeed } from "./feed/feed";
 import { loadManifest, type FeedItem } from "./feed/manifest";
+import { postIdFromPath } from "./share";
 import { mountShell } from "./shell/shell";
 import { reloadWhenUpdated } from "./updates";
 
@@ -30,8 +31,14 @@ function showBootError(err: unknown): void {
 let items: FeedItem[] = [];
 try {
   items = await loadManifest(mediaBase());
-  const { viewerReady, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab, openPost } = mountFeed(root, items, () => import("./feed/viewer").then((m) => new m.SharedViewer()));
-  mountShell({ viewerReady, showTab, currentTab, openPost }, items); // pages and forms mount before the engine finishes loading
+  const deepLink = postIdFromPath(location.pathname); // before mountFeed: showing a tab rewrites the address
+  const { viewerReady, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab, openPost, addItems, watch } = mountFeed(root, items, () => import("./feed/viewer").then((m) => new m.SharedViewer()));
+  // API posts (TRI-90) join after the seed has rendered; the loader is its own lazy chunk and swallows every failure, so the seed feed never depends on it.
+  const apiHost = { slots, addItems, openPost, watch };
+  void import("./feed/apiFeed").then((m) => m.attachApiFeed(apiHost, deepLink)).catch(() => undefined);
+  // A tile or link to a post the feed does not hold yet (an API post outside the first page) fetches it first.
+  const openAny = (id: string) => { if (!openPost(id)) void import("./feed/apiFeed").then((m) => m.openMissing(apiHost, id)).catch(() => undefined); };
+  mountShell({ viewerReady, showTab, currentTab, openPost: openAny }, items); // pages and forms mount before the engine finishes loading
   const viewer = await viewerReady;
   const { createTour, mountHud } = await import("./feed/viewer"); // the debug HUD and tour ride in the viewer chunk: off the entry budget
   const tour = createTour(viewer, slots, loads, firstPosterMs, reveal);

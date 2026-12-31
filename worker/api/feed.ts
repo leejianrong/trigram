@@ -23,7 +23,7 @@ function decode(cursor: string | null): number {
 export async function getFeed(db: Db, o: { nowMs: number; viewer?: string; limit: string | null; cursor: string | null }): Promise<{ posts: FeedItem[]; next: string | null }> {
   const offset = decode(o.cursor);
   const limit = Math.min(FEED.maxLimit, Math.max(1, Math.floor(Number(o.limit)) || FEED.defaultLimit));
-  const window = await listFeedWindow(db, FEED.window, o.viewer);
+  const window = (await listFeedWindow(db, FEED.window, o.viewer)).filter((p) => p.media !== null); // no public media base configured: nothing to show
   const following = new Set<string>();
   if (o.viewer) {
     const { results } = await db.prepare("SELECT followee_id FROM follows WHERE follower_id = ?").bind(o.viewer).all<{ followee_id: string }>();

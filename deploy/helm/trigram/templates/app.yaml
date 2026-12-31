@@ -39,6 +39,9 @@ spec:
             {{- with .Values.mediaBase }}
             - { name: MEDIA_BASE, value: {{ . | quote }} }
             {{- end }}
+            {{- with .Values.mediaPublicBase }}
+            - { name: MEDIA_PUBLIC_BASE, value: {{ . | quote }} }
+            {{- end }}
             # The optimizer pod runs uploads; the app hands it presigned URLs and keeps the database writes.
             - { name: OPTIMIZER_URL, value: "http://{{ include "trigram.optimizerName" . }}:8081" }
             - { name: MEDIA_BUCKET, value: {{ .Values.mediaBucket | quote }} }

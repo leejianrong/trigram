@@ -36,7 +36,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
   }
   const pages = new Map<Page, HTMLElement>();
   const open = (id: string) => { go("home", false); feed.openPost(id); };
-  const canOpen = (id: string) => items.some((i) => i.id === id); // only seed posts can be shown in the feed today
+  const canOpen = (id: string) => items.some((i) => i.id === id); // seed posts; API posts with delivered media are openable too (the profile pages check `media`)
   const mounts: Record<Page, (el: HTMLElement) => void> = {
     explore: (el) => mountExplore(el, items, open),
     profile: () => undefined, // drawn on first visit, see go()

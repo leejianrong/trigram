@@ -5,11 +5,11 @@ export interface Tile {
   id: string;
   kind: Kind;
   title: string;
-  /** Poster image. The posts API has none yet, so API-backed tiles show the kind icon instead. */
+  /** Poster image: the seed's, or the delivered poster of an API post. Without one the tile shows the kind icon. */
   posterUrl?: string;
   draft?: boolean;
   editable?: boolean;
-  /** Tapping opens the post in the feed. False for posts the feed cannot show (anything not in the seed manifest). */
+  /** Tapping opens the post in the feed. False for posts the feed cannot show yet (still processing, so no delivered media). */
   openable: boolean;
 }
 

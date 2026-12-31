@@ -50,7 +50,7 @@ async function sharePost(item: FeedItem): Promise<void> {
  * `loadViewer` brings in the 3D engine (three.js + Spark, about 1 MB gzipped). It starts after the first poster has loaded (or 800 ms),
  * so the poster path is just the small app shell, the manifest and one image.
  */
-export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () => Promise<SharedViewer>): { viewerReady: Promise<SharedViewer>; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void; showTab: (tab: Tab) => void; currentTab: () => Tab; openPost: (id: string) => void } {
+export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () => Promise<SharedViewer>): { viewerReady: Promise<SharedViewer>; slots: Slot[]; loads: LoadRecord[]; firstPosterMs: () => number | null; enterActive: () => boolean; leaveActive: () => void; reveal: (el: HTMLElement) => void; showTab: (tab: Tab) => void; currentTab: () => Tab; openPost: (id: string, keepUrl?: boolean) => boolean; addItems: (more: FeedItem[], at: number) => Slot[]; watch: (cb: (item: FeedItem) => void) => void } {
   const loads: LoadRecord[] = [];
   let firstPoster: number | null = null;
   let viewer!: SharedViewer;
@@ -65,7 +65,9 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
   });
   viewerReady.catch(() => {}); // failures surface per item (setActive), not as an unhandled rejection
   setTimeout(() => startEngine(), 800);
-  const slots: Slot[] = items.map((data) => {
+  const likes = new Map<string, LikeState>();
+  const slots: Slot[] = [];
+  const makeSlot = (data: FeedItem): Slot => {
     const el = document.createElement("section");
     el.className = "slot";
     el.dataset.id = data.id;
@@ -87,9 +89,10 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
       if (host) { const a = document.createElement("a"); a.href = data.credit.source!; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = host; lic.append(" · ", a); }
       lic.append(` · ${data.license}`);
     } else lic.textContent = `${data.kind} · ${data.license}`;
-    root.append(el);
+    if (data.api) likes.set(data.id, { server: data.api.liked === true, liked: data.api.liked === true, count: data.api.likes, busy: false }); // counts and liked come with the feed item
     return { data, el, item: initial(), abort: null };
-  });
+  };
+  for (const data of items) { const s = makeSlot(data); slots.push(s); root.append(s.el); }
 
   // A short controls hint when a world is entered; it fades by itself and goes away on exit.
   const showFlyHint = (el: HTMLElement) => {
@@ -149,10 +152,11 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     clearFlyHint(entered.el);
     entered = null;
   };
-  for (const s of slots) {
+  const wire = (s: Slot) => {
     s.el.querySelector(".enter")?.addEventListener("click", () => enter(s));
     s.el.querySelector(".exit")?.addEventListener("click", () => { if (!entered) return; leave(); history.back(); });
-  }
+  };
+  slots.forEach(wire);
   window.addEventListener("popstate", leave);
 
   // Assets and Worlds are separate tabs over the same slots: the other tab's slots are hidden, and each tab remembers its scroll position.
@@ -247,7 +251,6 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
 
   // Caption, tags and the action column are built only for the active slot and its neighbours and removed elsewhere, so 200 posts keep the DOM budget.
   let lit: Slot[] = [];
-  const likes = new Map<string, LikeState>();
   const paintLike = (s: Slot) => {
     const b = s.el.querySelector<HTMLElement>("[aria-label=Like]");
     const st = likes.get(s.data.id);
@@ -289,6 +292,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
   };
 
   let active: Slot | null = null;
+  let onActive: ((item: FeedItem) => void) | undefined;
   async function setActive(next: Slot) {
     if (active === next || entered) return;
     if (active) {
@@ -296,6 +300,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
       set(active, deactivate(active.item));
     }
     active = next;
+    onActive?.(next.data);
     const i = slots.indexOf(next);
     for (const s of lit) s.el.querySelectorAll(".caption, .tags, .actions").forEach((n) => n.remove());
     lit = slots.slice(Math.max(i - 1, 0), i + 2);
@@ -329,6 +334,22 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     { root, threshold: 0.6 },
   );
   for (const s of slots) io.observe(s.el);
+  /** Adds posts at position `at` (0 = before everything). Ids already in the feed are skipped. Same slot code as the seed, so the lazy DOM, single viewer and prefetch rules apply. */
+  const addItems = (more: FeedItem[], at: number): Slot[] => {
+    const fresh = more.filter((d) => !slots.some((s) => s.data.id === d.id)).map(makeSlot);
+    if (!fresh.length) return [];
+    const ref = slots[at]?.el ?? empty;
+    const anchor = active?.el, top = anchor?.offsetTop ?? 0, atTop = root.scrollTop === 0;
+    root.style.overflowAnchor = "none"; // the browser would otherwise keep the old first post in view (scroll anchoring and snap both do); positions are set below
+    slots.splice(at, 0, ...fresh);
+    ref.before(...fresh.map((s) => s.el));
+    for (const s of fresh) { s.el.hidden = tabForKind(s.data.kind) !== tab; wire(s); io.observe(s.el); }
+    if (at === 0 && anchor && !atTop) root.scrollTop += anchor.offsetTop - top; // someone has scrolled: keep what they are looking at in place
+    else if (at === 0 && atTop) root.scrollTop = 0; // still at the top: show the new first post, not the one the snap point stayed on
+    empty.hidden = shownSlots().length > 0;
+    syncPager();
+    return fresh;
+  };
   const enterActive = () => {
     if (!active || active.data.kind !== "world") return false;
     enter(active);
@@ -336,11 +357,14 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
   };
   const leaveActive = () => { if (entered) { leave(); history.back(); } };
   return { viewerReady, slots, loads, firstPosterMs: () => firstPoster, enterActive, leaveActive, reveal, showTab: (t: Tab) => showTab(t), currentTab: () => tab,
-    /** Show a post in the feed: its tab first, then scroll to it. */
-    openPost: (id: string) => {
+    /** Show a post in the feed: its tab first, then scroll to it. False when the feed does not have it. `keepUrl` leaves the address alone (a /p/<id> link). */
+    openPost: (id: string, keepUrl = false) => {
       const s = slots.find((x) => x.data.id === id);
-      if (!s) return;
-      showTab(tabForKind(s.data.kind));
+      if (!s) return false;
+      showTab(tabForKind(s.data.kind), !keepUrl);
       s.el.scrollIntoView({ block: "start" });
-    } };
+      return true;
+    },
+    addItems,
+    watch: (cb: (item: FeedItem) => void) => { onActive = cb; } };
 }

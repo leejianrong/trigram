@@ -30,6 +30,7 @@ async function routeFixtures(page: Page) {
       headers: { "content-type": types[path.extname(file)] ?? "application/octet-stream", "access-control-allow-origin": "*" },
     });
   });
+  await page.route("**/api/v1/feed*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ posts: [], next: null }) })); // no API posts unless a test mocks some (registered later, so it wins)
   return { errors, requests };
 }
 
@@ -882,4 +883,44 @@ test("profile: signed in, shows your posts and saves an edit with the version; a
   await page.click(".editor button[type=submit]");
   await expect(page.locator(".mine .tile .cap")).toHaveText("Final");
   expect(patches.map((p) => p.version)).toEqual([1, 2]);
+});
+
+const apiPost = (id: string, over: Record<string, unknown> = {}) => ({
+  id, owner_id: "u-ana", owner_kind: "human", owner_handle: "ana", owner_name: "Ana", kind: "asset", title: `API ${id}`, description: "", tags: [], license: "CC0-1.0", likes: 2, comments: 0, reason: "ranked",
+  media: { format: "glb", url: "https://fixtures.test/sphere.glb", bytes: 100, poster_url: "https://fixtures.test/poster.webp" }, ...over,
+});
+const fulfillJson = (body: unknown, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
+
+test("an API post from /feed comes first, ahead of the seed, and its Like calls PUT /like", async ({ page }) => {
+  const { errors } = await routeFixtures(page);
+  const likes: string[] = [];
+  await page.route("**/api/v1/feed*", (route) => route.fulfill(fulfillJson({ posts: [apiPost("api-1", { liked: false })], next: null })));
+  await page.route("**/api/v1/me", (route) => route.fulfill(fulfillJson({ id: "u-bob", handle: "bob", display_name: "Bob", kind: "human" })));
+  await page.route("**/api/v1/posts/api-1/like", (route) => { likes.push(route.request().method()); return route.fulfill(fulfillJson({ liked: true, likes: 3 })); });
+  await page.goto("/?media=https://fixtures.test");
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  await expect(page.locator("#feed .slot").first()).toHaveAttribute("data-id", "api-1");
+  const slot = page.locator('#feed .slot[data-id="api-1"]');
+  await expect(slot.locator(".author a")).toHaveAttribute("href", "/u/u-ana");
+  const like = slot.locator(".action[aria-label=Like]");
+  await expect(like.locator(".count")).toHaveText("2"); // the count came with the feed item
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like.locator(".count")).toHaveText("3");
+  expect(likes).toEqual(["PUT"]);
+  await expect(page.locator('#feed .slot[data-id="fx-0"]')).toHaveCount(1); // seed posts are still there, after it
+  expect(errors).toEqual([]);
+});
+
+test("a /p/<id> link to an API post outside the first page fetches it and opens it", async ({ page }) => {
+  const { errors } = await routeFixtures(page);
+  await page.route("**/api/v1/feed*", (route) => route.fulfill(fulfillJson({ posts: [apiPost("api-1")], next: null })));
+  await page.route("**/api/v1/posts/api-9", (route) => route.fulfill(fulfillJson(apiPost("api-9", { kind: "world", title: "Deep linked" }))));
+  await page.goto("/p/api-9?media=https://fixtures.test");
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  const slot = page.locator('#feed .slot[data-id="api-9"]');
+  await expect(slot).toBeInViewport({ ratio: 0.6 });
+  await expect(slot.locator(".title")).toHaveText("Deep linked");
+  expect(new URL(page.url()).pathname).toBe("/p/api-9");
+  expect(errors).toEqual([]);
 });
