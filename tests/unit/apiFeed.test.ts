@@ -77,13 +77,13 @@ describe("attachApiFeed", () => {
 
   it("puts API posts first in server order, seed after, deduped by id", async () => {
     const h = fakeHost(["seed-1", "seed-2"]);
-    await attachApiFeed(h.host, (async () => json({ posts: [post("a"), post("seed-2"), post("b")], next: null })) as never);
+    await attachApiFeed(h.host, null, (async () => json({ posts: [post("a"), post("seed-2"), post("b")], next: null })) as never);
     expect(h.ids()).toEqual(["a", "b", "seed-1", "seed-2"]);
   });
   it("leaves the seed feed alone when the API fails, is empty or answers 401", async () => {
     for (const f of [async () => { throw new Error("offline"); }, async () => json({ posts: [], next: null }), async () => json({}, { status: 401 })]) {
       const h = fakeHost(["seed-1"]);
-      await attachApiFeed(h.host, f as never);
+      await attachApiFeed(h.host, null, f as never);
       expect(h.ids()).toEqual(["seed-1"]);
     }
   });
@@ -94,7 +94,7 @@ describe("attachApiFeed", () => {
       urls.push(String(u));
       return String(u).includes("cursor=c2") ? json({ posts: [post("d"), post("e")], next: null }) : json({ posts: [post("a"), post("b"), post("c")], next: "c2" });
     };
-    await attachApiFeed(h.host, f as never);
+    await attachApiFeed(h.host, null, f as never);
     h.activate("seed-1"); // not an API post: no request
     h.activate("a"); // three API posts, near the end already
     await vi.waitFor(() => expect(h.ids()).toEqual(["a", "b", "c", "d", "e", "seed-1"]));
@@ -106,20 +106,29 @@ describe("attachApiFeed", () => {
     const h = fakeHost([]);
     const urls: string[] = [];
     const first = Array.from({ length: 8 }, (_, i) => post(`p${i}`));
-    await attachApiFeed(h.host, (async (u: string) => (urls.push(u), json({ posts: first, next: "c2" }))) as never);
+    await attachApiFeed(h.host, null, (async (u: string) => (urls.push(u), json({ posts: first, next: "c2" }))) as never);
     h.activate("p0");
     h.activate("p4");
     expect(urls).toHaveLength(1);
     h.activate("p5");
     await vi.waitFor(() => expect(urls).toHaveLength(2));
   });
-  it("a /p/<id> link to a post outside the first page fetches it and puts it first", async () => {
-    vi.stubGlobal("location", { pathname: "/p/zzz" });
+  it("a deep link to a post outside the first page fetches it, puts it first and opens it, then restores the permalink", async () => {
+    const replaced: unknown[][] = [];
+    vi.stubGlobal("location", { pathname: "/assets", search: "?x=1" }); // the feed already rewrote the address
+    vi.stubGlobal("history", { state: null, replaceState: (...a: unknown[]) => replaced.push(a) });
     const h = fakeHost(["seed-1"]);
     const f = async (u: RequestInfo | URL) => (String(u) === "/api/v1/posts/zzz" ? json(post("zzz")) : json({ posts: [post("a")], next: null }));
-    await attachApiFeed(h.host, f as never);
+    await attachApiFeed(h.host, "zzz", f as never);
     expect(h.ids()).toEqual(["zzz", "a", "seed-1"]);
     expect(h.opened.at(-1)).toBe("zzz");
+    expect(replaced).toEqual([[null, "", "/p/zzz?x=1"]]);
+  });
+  it("a deep link that cannot be found (404) neither throws nor adds anything", async () => {
+    const h = fakeHost(["seed-1"]);
+    const f = async (u: RequestInfo | URL) => (String(u).startsWith("/api/v1/posts/") ? json({ error: {} }, { status: 404 }) : json({ posts: [post("a")], next: null }));
+    await attachApiFeed(h.host, "gone", f as never);
+    expect(h.ids()).toEqual(["a", "seed-1"]);
   });
 });
 

@@ -2,7 +2,6 @@ import { apiHeaders } from "../auth/headers";
 import { follow, type FollowState } from "../profile/follow";
 import { aiBadge } from "../ui/badge";
 import { parseTags } from "./tags";
-import { postIdFromPath } from "../share";
 import type { FeedItem } from "./manifest";
 
 /** A post as `GET /feed` and `GET /posts/:id` return it (docs/api.md). Only what the feed reads. */
@@ -121,11 +120,11 @@ const NEAR_END = 3;
  * Runs after the seed feed has rendered: fetches the ranked feed, puts API posts before the seed posts and pages on with `next` as the viewer nears the end.
  * Every failure is swallowed (seed content keeps working); nothing here may throw into the page.
  */
-export async function attachApiFeed(feed: FeedHost, fetcher: typeof fetch = fetch): Promise<void> {
+export async function attachApiFeed(feed: FeedHost, deepLink: string | null = null, fetcher: typeof fetch = fetch): Promise<void> {
   const ids = () => new Set(feed.slots.map((s) => s.data.id));
   const apiCount = () => feed.slots.filter((s) => s.data.api).length; // API posts always sit in front of the seed posts
   const add = (items: FeedItem[]) => { for (const s of feed.addItems(items, apiCount())) decorate(s); };
-  const linked = postIdFromPath(globalThis.location?.pathname ?? "");
+  const linked = deepLink; // read before the feed mounted: showing a tab rewrites the address
   const mounted = linked !== null && ids().has(linked); // a seed post: the feed already scrolled to it
   const first = await fetchFeedPage(null, ids(), fetcher);
   let next = first?.next ?? null, busy = false;
@@ -136,7 +135,10 @@ export async function attachApiFeed(feed: FeedHost, fetcher: typeof fetch = fetc
     }
     add(first.items);
   }
-  if (linked && !mounted && !feed.openPost(linked, true)) await openMissing(feed, linked, true, fetcher); // a /p/<id> link to a post outside the first page
+  if (linked && !mounted) { // a /p/<id> link to an API post: open it (fetching it if it is outside the first page), then put the permalink back in the address bar
+    const shown = feed.openPost(linked, true) || (await openMissing(feed, linked, true, fetcher));
+    if (shown) globalThis.history?.replaceState(globalThis.history.state, "", `/p/${encodeURIComponent(linked)}${globalThis.location?.search ?? ""}`);
+  }
   feed.watch((item) => {
     if (!next || busy || !item.api) return;
     const i = feed.slots.findIndex((s) => s.data.id === item.id);
