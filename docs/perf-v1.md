@@ -137,7 +137,7 @@ The manifest request now starts at about 200 ms and the poster at about 570 ms, 
 
 Budgets live in `perf-budgets.json`. Two checks run in CI:
 
-- `budgets` job (every PR): after `vite build`, `scripts/check-budgets.ts` fails if the entry shell is over 20 KB gzipped (now 14.4 KB), the 3D engine chunk over 1.25 MB gzipped (now 1.14 MB), or any seed item is over the content caps (1M splats, 400k triangles, 25 MB glb, 12 MB spz). Shown failing by lowering a cap.
+- `budgets` job (every PR): after `vite build`, `scripts/check-budgets.ts` fails if first load (the files `dist/index.html` references plus their static imports, CSS included) is over 20 KB gzipped, any lazily loaded non-viewer chunk is over 30 KB or all of them together over 120 KB (TRI-88: lazy pages no longer count to first load), the 3D engine chunk over 1.25 MB gzipped (now 1.14 MB), or any seed item is over the content caps (1M splats, 400k triangles, 25 MB glb, 12 MB spz). Shown failing by lowering a cap.
 - `@heavy` test "200 seeded posts" (main, nightly, viewer PRs): 200 posts, 60 jumps, exactly one live view each time, JS heap growth under 25% after warm-up, under 8000 DOM nodes (now 5766). Shown failing by lowering the DOM cap.
 
 Not gated: frame rate and first-poster time. Software GL on shared runners cannot produce phone numbers, so those stay phone checks (Run tour, Benchmark buttons on `?debug=1`).
