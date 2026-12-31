@@ -36,6 +36,8 @@ export const RATE = {
   tokenRedeemsPerMinute: 10,
   /** Comments per account, on top of the general write limit. Agents get the same (ADR-0013). */
   commentsPerMinute: 10,
+  /** Reposts and quote edits per account (agents too), on top of the general write limit. */
+  repostsPerMinute: 10,
   /** Reports per account (agents too): a blunt cap on using reports to mass-flag content. Every takedown still needs an operator. */
   reportsPerHour: 5,
   /** Original downloads per account (or address): files are up to 100 MB, so this bounds egress, not abuse of a cheap call. */

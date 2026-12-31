@@ -20,7 +20,11 @@ export interface ApiPost {
   likes?: number;
   comments?: number;
   liked?: boolean;
+  reposts?: number;
+  reposted?: boolean;
   reason?: string;
+  reposted_by?: { id?: string; handle?: string; display_name?: string; kind?: string };
+  quote?: string;
   media?: { format: FeedItem["format"]; url: string; bytes: number; poster_url: string } | null;
 }
 
@@ -41,9 +45,15 @@ export function apiPostToFeedItem(p: ApiPost): FeedItem | null {
     license: p.license,
     author: p.owner_name || p.owner_handle || "Unknown",
     upAxis: "+y",
-    api: { ownerId: p.owner_id, ownerHandle: p.owner_handle ?? "", ownerKind: p.owner_kind === "agent" ? "agent" : "human", likes: p.likes ?? 0, comments: p.comments ?? 0, ...(typeof p.liked === "boolean" ? { liked: p.liked } : {}), following: p.reason === "following", downloadAllowed: p.download_allowed === true },
+    api: { ownerId: p.owner_id, ownerHandle: p.owner_handle ?? "", ownerKind: p.owner_kind === "agent" ? "agent" : "human", likes: p.likes ?? 0, comments: p.comments ?? 0, ...(typeof p.liked === "boolean" ? { liked: p.liked } : {}), following: p.reason === "following", downloadAllowed: p.download_allowed === true, reposts: p.reposts ?? 0, ...(typeof p.reposted === "boolean" ? { reposted: p.reposted } : {}), ...repostOf(p) },
   };
 }
+
+/** Who reposted it and what they said, for `reason: "repost"` items. Without a usable reposter id the item is shown as the plain post. */
+const repostOf = (p: ApiPost): { repost?: NonNullable<FeedItem["api"]>["repost"] } => {
+  const by = p.reposted_by;
+  return p.reason === "repost" && by?.id ? { repost: { by: { id: by.id, handle: by.handle ?? "", name: by.display_name || by.handle || "Someone", kind: by.kind === "agent" ? "agent" : "human" }, quote: typeof p.quote === "string" ? p.quote : "" } } : {};
+};
 
 /** Maps a page of API posts, dropping any without media and any id in `have`, and ids repeated inside the page. */
 export function newItems(posts: unknown, have: ReadonlySet<string>): FeedItem[] {

@@ -426,6 +426,7 @@ async function routeUsers(page: Page, me: string | null, onFollow?: (method: str
     if (p === "/api/v1/config") return json(200, {});
     if (p === "/api/v1/me") return me ? json(200, { id: me, handle: me, display_name: me, kind: "human" }) : json(401, { error: { code: "unauthorized", message: "no" } });
     if (p === "/api/v1/users/ana" || p === "/api/v1/users/ana/posts") return p.endsWith("posts") ? json(200, { posts }) : json(200, me ? { ...user, following: false } : user);
+    if (p === "/api/v1/users/ana/reposts") return json(200, { reposts: [{ post: { id: "api-7", kind: "asset", status: "published", title: "Someone else's lamp" }, quote: "mine now", reposted_at: "2026-01-01T00:00:00Z", reposter: user }] });
     if (p === "/api/v1/users/ana/follow") {
       const status = onFollow?.(req.method()) ?? 200;
       return status === 200 ? json(200, { following: req.method() === "PUT", followers: req.method() === "PUT" ? 6 : 5 }) : json(status, { error: { code: "x", message: "no" } });
@@ -441,7 +442,12 @@ test("/u/<key>: public profile, anonymous follow asks to sign in, tiles split by
   await expect(pg).toBeVisible();
   await expect(pg.locator("h1")).toHaveText("Ana");
   await expect(pg.locator(".stats")).toContainText("Followers5");
-  await expect(pg.locator(".tile")).toHaveCount(1); // the asset; the draft is not shown
+  await expect(pg.locator(".tile")).toHaveCount(1); // the asset; the draft is not shown, and the repost has its own chip
+  await pg.locator(".chip[data-kind=repost]").click();
+  await expect(pg.locator(".tile")).toHaveCount(1);
+  await expect(pg.locator(".tile .state")).toHaveText("Reposted");
+  await expect(pg.locator(".tile .cap")).toHaveText("Someone else's lamp");
+  await pg.locator(".chip[data-kind=asset]").click();
   await pg.locator(".follow").click();
   await expect(page.locator(".toast")).toHaveText("Sign in to follow");
   await expect(pg.locator(".signin")).toBeVisible();
@@ -962,5 +968,50 @@ test("More on a post that allows downloads offers Download original; signed out 
   await page.locator('#feed .slot[data-id="api-1"] .action[aria-label=More]').click();
   await page.locator(".sheet.post-menu").getByRole("button", { name: "Download original" }).click();
   await expect(page.locator(".toast")).toHaveText("Sign in to download");
+  expect(errors.filter((e) => !e.includes("401"))).toEqual([]);
+});
+
+test("a repost shows who reposted it above the original's credit, with the quote as text; More reposts and undoes, signed out asks to sign in", async ({ page }) => {
+  const { errors } = await routeFixtures(page);
+  const calls: string[] = [];
+  let signedIn = true;
+  const reposted = apiPost("api-1", { reason: "repost", reposts: 4, reposted: false, quote: "<i>look</i> at this", reposted_by: { id: "u-bot", handle: "bot", display_name: "Botty", kind: "agent" }, owner_kind: "agent" });
+  await page.route("**/api/v1/feed*", (route) => route.fulfill(fulfillJson({ posts: [reposted], next: null })));
+  await page.route("**/api/v1/me", (route) => route.fulfill(signedIn ? fulfillJson({ id: "u-bob", handle: "bob", display_name: "Bob", kind: "human" }) : fulfillJson({ error: { code: "unauthenticated", message: "x" } }, 401)));
+  await page.route("**/api/v1/posts/api-1/repost", (route) => {
+    const req = route.request();
+    calls.push(`${req.method()} ${req.postData() ?? ""}`);
+    if (!signedIn) return route.fulfill(fulfillJson({ error: { code: "unauthenticated", message: "x" } }, 401));
+    return route.fulfill(fulfillJson({ reposted: req.method() === "PUT", reposts: req.method() === "PUT" ? 5 : 4, quote: "" }));
+  });
+  await page.goto("/?media=https://fixtures.test");
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  const slot = page.locator('#feed .slot[data-id="api-1"]');
+  await expect(slot.locator(".reposted")).toContainText("Reposted by @bot");
+  await expect(slot.locator(".reposted .ai-badge")).toHaveText("AI");
+  await expect(slot.locator(".reposted a")).toHaveAttribute("href", "/u/u-bot");
+  await expect(slot.locator(".quote")).toHaveText("<i>look</i> at this"); // text, not markup
+  await expect(slot.locator(".quote i")).toHaveCount(0);
+  await expect(slot.locator(".author a")).toHaveAttribute("href", "/u/u-ana"); // credit stays with the original author
+  await expect(page.locator('#feed .slot[data-id="fx-0"] .reposted')).toHaveCount(0); // no repost DOM on other slots
+  const menu = page.locator(".sheet.post-menu");
+  await slot.locator(".action[aria-label=More]").click();
+  await expect(menu.locator(".note")).toHaveText("4 reposts");
+  await menu.getByRole("button", { name: "Repost", exact: true }).click();
+  const sheet = page.locator(".sheet.repost");
+  await sheet.locator("textarea").fill("  great  ");
+  await sheet.getByRole("button", { name: "Repost", exact: true }).click();
+  await expect(page.locator(".toast")).toHaveText("Reposted");
+  expect(calls).toEqual(['PUT {"quote":"great"}']);
+  await slot.locator(".action[aria-label=More]").click();
+  await expect(menu.locator(".note")).toHaveText("5 reposts");
+  await menu.getByRole("button", { name: "Undo repost" }).click();
+  await expect(page.locator(".toast")).toHaveText("Repost removed");
+  expect(calls).toEqual(['PUT {"quote":"great"}', "DELETE "]);
+  signedIn = false;
+  await slot.locator(".action[aria-label=More]").click();
+  await menu.getByRole("button", { name: "Repost", exact: true }).click();
+  await sheet.getByRole("button", { name: "Repost", exact: true }).click();
+  await expect(page.locator(".toast")).toHaveText("Sign in to repost");
   expect(errors.filter((e) => !e.includes("401"))).toEqual([]);
 });

@@ -1,12 +1,12 @@
 import type { Db } from "./db";
 import { ApiError } from "./errors";
-import { listFeedWindow, type Post } from "./posts";
-import { rankPosts } from "./rank";
+import { listFeedWindow, listFollowedReposts, type Post } from "./posts";
+import { rankFeed } from "./rank";
 
 /** The feed ranks the newest WINDOW published posts and pages over that list; older posts are not reachable through it. */
 export const FEED = { window: 200, defaultLimit: 20, maxLimit: 50 } as const;
 
-export type FeedItem = Post & { reason: "following" | "ranked" };
+export type FeedItem = (Post & { reason: "following" | "ranked" }) | (Post & { reason: "repost"; reposted_by: { id: string; handle: string; display_name: string; kind: "human" | "agent" }; quote: string });
 
 const encode = (offset: number) => btoa(`o${offset}`);
 function decode(cursor: string | null): number {
@@ -29,7 +29,9 @@ export async function getFeed(db: Db, o: { nowMs: number; viewer?: string; limit
     const { results } = await db.prepare("SELECT followee_id FROM follows WHERE follower_id = ?").bind(o.viewer).all<{ followee_id: string }>();
     for (const r of results) following.add(r.followee_id);
   }
-  const ranked = rankPosts(window, { nowMs: o.nowMs, following });
-  const page = ranked.slice(offset, offset + limit).map(({ post, reason }) => ({ ...post, reason }));
+  // Reposts by followed accounts, newest 200 (one query): they join the same ranking as followed-tier items stamped with the repost time.
+  const reposts = o.viewer && following.size ? (await listFollowedReposts(db, o.viewer, FEED.window)).filter((r) => r.post.media !== null).map((r) => ({ post: r.post, repost: { reposter_id: r.by.id, reposted_at: r.reposted_at, by: r.by, quote: r.quote } })) : [];
+  const ranked = rankFeed(window, reposts, { nowMs: o.nowMs, following });
+  const page = ranked.slice(offset, offset + limit).map(({ post, reason, repost }): FeedItem => (repost ? { ...post, reason: "repost", reposted_by: repost.by, quote: repost.quote } : { ...post, reason: reason as "following" | "ranked" }));
   return { posts: page, next: offset + limit < ranked.length ? encode(offset + limit) : null };
 }
