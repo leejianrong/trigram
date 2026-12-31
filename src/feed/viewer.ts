@@ -15,6 +15,9 @@ import { Soundscape } from "../audio/soundscape";
 import { musicLoop } from "../audio/music";
 import { sampleBuffer } from "../audio/samples";
 export { createTour, mountHud } from "../debug/hud";
+// What the studio chunk builds its scene from. The studio imports three.js only through here, so there is one copy, in this chunk (TRI-65).
+export { Box3, BoxGeometry, Color, DirectionalLight, DoubleSide, EdgesGeometry, Fog, GridHelper, Group, LineBasicMaterial, LineSegments, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3 } from "three";
+export type { Texture, Material, BufferGeometry } from "three";
 import { FlyControls } from "./flyControls";
 import { cameraDirection, OrbitState } from "./orbit";
 
@@ -31,6 +34,19 @@ export interface ViewerStats {
   displayedSplats: number;
   /** Sprite particles the current scene can have in flight (all emitters, after the caps). */
   particles: number;
+}
+
+/** The shared renderer lent to the studio (TRI-65): its own scene and camera, drawn only when `invalidate()` was called. `release()` hands the canvas back to the feed. */
+export interface StudioLease {
+  readonly canvas: HTMLCanvasElement;
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.PerspectiveCamera;
+  readonly loader: GLTFLoader;
+  /** Called just before each draw; set by the studio to place its camera. */
+  beforeRender: (() => void) | null;
+  invalidate(): void;
+  stats(): ViewerStats;
+  release(): void;
 }
 
 /** One WebGL context for the whole feed. Attaches to the active item, frees GPU memory on detach. */
@@ -74,6 +90,7 @@ export class SharedViewer {
 
   /** Move the canvas into `host` (the active feed slot). */
   attach(host: HTMLElement): void {
+    if (this.lent) { this.lent.home = host; return; } // the studio has the canvas; it goes to `host` on release
     if (this.canvas.parentElement !== host) host.append(this.canvas, this.gizmo.el, this.flyControls.el);
     this.resize();
   }
@@ -169,6 +186,41 @@ export class SharedViewer {
     return f && { x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: f.pitch };
   }
 
+  private lent: { lease: StudioLease; dirty: boolean; home: HTMLElement | null; before: { parent: Node | null; next: Node | null }; last: number } | null = null;
+
+  /**
+   * Lend the renderer to the studio: the canvas moves into `host`, the feed's scene stays untouched (and undrawn), and frames are drawn on demand.
+   * One lease at a time; `release()` puts the canvas back where the feed had it.
+   */
+  lend(host: HTMLElement): StudioLease {
+    if (this.lent) throw new Error("the viewer is already lent out");
+    this.setEntered(false);
+    const scene = new THREE.Scene();
+    scene.environment = this.scene.environment; // shared, never disposed by the studio
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 500);
+    const before = { parent: this.canvas.parentNode, next: this.canvas.nextSibling };
+    host.prepend(this.canvas); // under the studio's overlays
+    this.canvas.classList.add("studio-canvas");
+    const lease: StudioLease = {
+      canvas: this.canvas, scene, camera, loader: this.loader, beforeRender: null,
+      invalidate: () => { if (this.lent) this.lent.dirty = true; },
+      stats: () => this.stats(),
+      release: () => {
+        if (this.lent?.lease !== lease) return;
+        const { home, before: b } = this.lent;
+        this.lent = null;
+        this.canvas.classList.remove("studio-canvas");
+        if (home) this.attach(home);
+        else if (b.parent) b.parent.insertBefore(this.canvas, b.next);
+        this.setPixelRatio(this.current instanceof SplatMesh);
+      },
+    };
+    this.lent = { lease, dirty: true, home: null, before, last: 0 };
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.resize();
+    return lease;
+  }
+
   clear(): void {
     if (this.current) {
       this.scene.remove(this.current);
@@ -233,6 +285,11 @@ export class SharedViewer {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    if (this.lent) {
+      this.lent.lease.camera.aspect = w / h;
+      this.lent.lease.camera.updateProjectionMatrix();
+      this.lent.dirty = true;
+    }
   }
 
   private paused = false;
@@ -242,7 +299,19 @@ export class SharedViewer {
     this.paused = on;
   }
 
+  /** The studio's frame: draw only when something asked for it. Gaps over 250 ms (idle) do not count towards the HUD's frame time. */
+  private frameLent(l: NonNullable<SharedViewer["lent"]>): void {
+    if (!l.dirty) return;
+    l.dirty = false;
+    const now = performance.now();
+    if (l.last && now - l.last < 250) this.frames.push(now - l.last);
+    l.last = now;
+    l.lease.beforeRender?.();
+    this.renderer.render(l.lease.scene, l.lease.camera);
+  }
+
   private frame(): void {
+    if (this.lent) return this.frameLent(this.lent);
     if (this.paused) return;
     const now = performance.now();
     const elapsed = now - this.last;
@@ -390,7 +459,7 @@ function splatBox(obj: SplatMesh): THREE.Box3 {
   return new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(obj.quaternion));
 }
 
-function dispose(obj: THREE.Object3D): void {
+export function dispose(obj: THREE.Object3D): void {
   if (obj instanceof SplatMesh) {
     obj.dispose();
     return;

@@ -21,6 +21,9 @@ describe("tabs", () => {
     expect(pageFromPath("/profile/")).toBe("profile");
     expect(pageFromPath("/upload")).toBe("upload");
     expect(pageFromPath("/login")).toBe("login");
+    expect(pageFromPath("/studio")).toBe("studio");
+    expect(pageFromPath("/studio/p1")).toBe("studio");
+    expect(pageFromPath("/studios")).toBeNull();
     expect(pageFromPath("/")).toBeNull();
     expect(pageFromPath("/worlds")).toBeNull();
     expect(pageFromPath("/profiles")).toBeNull();

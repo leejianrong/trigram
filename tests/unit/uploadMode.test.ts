@@ -11,9 +11,9 @@ describe("upload mode", () => {
   });
 });
 describe("create choices", () => {
-  it("has the studio not built yet (no route) and the two upload paths routed", () => {
+  it("routes the studio and the two upload paths", () => {
     const by = Object.fromEntries(CHOICES.map((c) => [c.id, c]));
-    expect(by.studio!.href).toBeUndefined();
+    expect(by.studio!.href).toBe("/studio");
     expect(by.upload!.href).toBe("/upload");
     expect(by.link!.href).toBe("/upload#link");
   });

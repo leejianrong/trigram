@@ -1,6 +1,6 @@
 # Scenes and the compile step (TRI-68)
 
-A world made in the studio, by an agent or by remix is a **scene**: JSON that places library assets. Publishing compiles it in the optimizer pod into one delivered glb. Decisions: ADR-0012 (format, compile rules), ADR-0010 (the extras it writes), ADR-0014 (library licences). Code: `worker/validate/scene.ts` (document and typed errors, shared by the API and the pod), `optimizer/compile.ts` (the pure compile), `optimizer/sceneProcess.ts` (pod side), `optimizer/sceneJob.ts` (server side), `worker/api/scenes.ts` (API). Limits: `SCENE` in `worker/limits.ts`.
+A world made in the studio, by an agent or by remix is a **scene**: JSON that places library assets. Publishing compiles it in the optimizer pod into one delivered glb. Decisions: ADR-0012 (format, compile rules), ADR-0010 (the extras it writes), ADR-0014 (library licences). Code: `worker/validate/scene.ts` (document and typed errors, shared by the API and the pod), `optimizer/compile.ts` (the pure compile), `optimizer/sceneProcess.ts` (pod side), `optimizer/sceneJob.ts` (server side), `worker/api/scenes.ts` (API). Limits: `SCENE` in `worker/limits.ts`. The editor that writes these documents is the studio: `docs/studio.md`.
 
 ## The document
 Units are metres, Y up, angles in degrees, colours `#rrggbb`. At most 256 KB. Unknown fields are dropped; numbers are clamped to their range; NaN, Infinity and wrong types are rejected with the field path (`instances[3].pos`).

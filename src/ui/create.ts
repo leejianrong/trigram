@@ -2,10 +2,10 @@ import "../styles/comments.css";
 import "../styles/create.css";
 import { icon, type IconName } from "./icons";
 
-/** A way to start a post. No `href` means it is not built yet: the row shows disabled with its note. TRI-65 sets the studio route. */
+/** A way to start a post. No `href` means it is not built yet: the row shows disabled with its note.  */
 interface Choice { id: string; title: string; note: string; icon: IconName; href?: string; soon?: string }
 export const CHOICES: Choice[] = [
-  { id: "studio", title: "Build in the studio", note: "Compose a scene from your own parts.", icon: "asset", soon: "Coming soon: the studio is not open yet." },
+  { id: "studio", title: "Build in the studio", note: "Place library assets into a world.", icon: "asset", href: "/studio" },
   { id: "upload", title: "Upload a file", note: "A .glb, .ply, .spz or .splat from your device.", icon: "file", href: "/upload" },
   { id: "link", title: "Import from a link", note: "Paste a web address and we fetch the file.", icon: "link", href: "/upload#link" },
 ];

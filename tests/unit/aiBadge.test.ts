@@ -33,6 +33,7 @@ describe("the badge reaches every surface that names an author", () => {
     "explore/search.ts": "searches seed items only (no API posts in Explore yet)",
     "explore/page.ts": "lists seed items only",
     "share.ts": "seed share previews",
+    "studio/api.ts": "maps a library card to the editor's asset info; the badge is drawn by studio/librarySheet.ts",
   };
   it("lists the files that name an account and requires the badge in each", () => {
     const naming_files = files(src).map((f) => path.relative(src, f)).filter((f) => naming.test(fs.readFileSync(path.join(src, f), "utf8")));

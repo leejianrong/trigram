@@ -868,15 +868,23 @@ test.describe("create sheet", () => {
     await expect(sheet(page)).toBeVisible();
     return errors;
   }
-  test("the Create button opens three choices; the studio one is disabled and explained", async ({ page }) => {
+  test("the Create button opens three choices, all enabled", async ({ page }) => {
     const errors = await openSheet(page);
     await expect(page.locator(".bar [data-route=upload]")).toHaveAccessibleName("Create");
     await expect(sheet(page).locator("[data-choice]")).toHaveCount(3);
-    await expect(sheet(page).locator("[data-choice=studio]")).toBeDisabled();
-    await expect(sheet(page).locator("[data-choice=studio]")).toContainText("Coming soon");
+    await expect(sheet(page).locator("[data-choice=studio]")).toBeEnabled();
+    await expect(sheet(page).locator("[data-choice=studio]")).not.toContainText("Coming soon");
     await page.keyboard.press("Escape");
     await expect(sheet(page)).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+  test("Build in the studio opens the studio page at /studio", async ({ page }) => {
+    await page.route("**/api/v1/me", (route) => route.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+    await openSheet(page);
+    await sheet(page).locator("[data-choice=studio]").click();
+    await expect(page.locator("[data-page=studio] .dock")).toBeVisible();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/studio");
+    await expect(page.locator(".bar [data-route=upload]")).toHaveAttribute("aria-current", "true");
   });
   test("Upload a file goes to /upload and the bar keeps Create highlighted", async ({ page }) => {
     await openSheet(page);

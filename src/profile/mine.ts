@@ -37,7 +37,8 @@ export async function showMine(host: HTMLElement, open: (id: string) => void, ca
         <dl class="stats"><div><dt>Posts</dt><dd>${posts.length}</dd></div>${social ? `<div><dt>Followers</dt><dd>${social.followers}</dd></div><div><dt>Following</dt><dd>${social.following_count}</dd></div>` : ""}</dl>
       </header>
       ${posts.length ? "" : `<p class="status">Nothing here yet. Upload something to get started.</p>`}
-      <div class="tiles"></div>`;
+      <div class="tiles"></div>
+      ${posts.some((p) => p.kind === "world" && p.status !== "published") ? `<p class="scene-drafts">${posts.filter((p) => p.kind === "world" && p.status !== "published").map((p) => `<a class="btn secondary" href="/studio/${encodeURIComponent(p.id)}">Edit scene: ${esc(p.title)}</a>`).join(" ")}</p>` : ""}`;
     view.querySelector(".settings-open")!.addEventListener("click", () => void import("../ui/settings").then((m) => m.openSettings()));
     const grid = mountGrid(
       view.querySelector<HTMLElement>(".tiles")!,
