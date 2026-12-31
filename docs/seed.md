@@ -33,9 +33,9 @@ The full 2.67M-splat street (23.6 MB) ran at 20 fps on the reference phone, so t
 
 Until accounts exist every post is posted by the Trigram account (avatar `public/avatar.svg`, profile page at `/profile`). In `manifest.json`, `author` is the **original creator**; the app shows it as a credit line ("asset by Fran Calvente · polyhaven.com · CC0-1.0") with a link to `source`, and the byline is always Trigram. When real posting arrives the upload form needs the same three fields: original creator, source link, licence.
 
-## Pending upload: emitter worlds (TRI-77)
+## Pending upload: sound sheet worlds (TRI-57)
 
-`seed/manifest.json` already points at new stems whose files are not in R2 yet (R2 needs Jian's OK): `winter-cabin-5`, `lofi-room-3`, `coral-reef-4`. Until the upload the live manifest is unchanged and the feed keeps serving the old stems. Steps:
+`seed/manifest.json` already points at new stems whose files are not in R2 yet (R2 needs Jian's OK): `island-6`, `lofi-room-4`, `winter-cabin-6`, `desert-ruins-4`, `coral-reef-5`, `asteroid-garden-4`. They replace the emitter-world stems of TRI-77 (`winter-cabin-5`, `lofi-room-3`, `coral-reef-4`), which were never uploaded. Until the upload the live manifest is unchanged and the feed keeps serving the old stems. Steps:
 
-1. `node --experimental-strip-types scripts/worlds/add-to-seed.ts winter-cabin "Winter cabin clearing" winter-cabin-5` (likewise `lofi-room "Lofi room at night" lofi-room-3`, `coral-reef "Coral reef garden" coral-reef-4`) to write `seed/out/<stem>.glb` and `.poster.webp`. It drops `description` and `tags` from the manifest entry: run `node scripts/seed/describe.mjs` afterwards, or skip this step and use `git`'s manifest, which already has them.
-2. Upload `seed/out/{winter-cabin-5,lofi-room-3,coral-reef-4}.glb` and `.poster.webp` to `trigram-seed`, then `seed/manifest.json`.
+1. `node --experimental-strip-types scripts/worlds/add-to-seed.ts <id> "<Title>" <stem>` for each (titles as in `seed/manifest.json`) to write `seed/out/<stem>.glb` and `.poster.webp`. It drops `description` and `tags` from the manifest entry: skip the manifest change it makes and use `git`'s manifest, which already has them.
+2. Upload `seed/out/<stem>.glb` and `.poster.webp` for the six stems to `trigram-seed`, then `seed/manifest.json`.

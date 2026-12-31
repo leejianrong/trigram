@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { parseAmbient, parseMusic, parseNear, type Ambient, type Music, type Near, type SampleName } from "./declare";
+import { nodeBox } from "../feed/bounds";
 import { distanceGain, nearInside, pickVoices } from "./mix";
 import type { SoundName } from "../feed/tap";
 
@@ -25,7 +26,7 @@ export class Soundscape {
       const ambient = parseAmbient(node.userData?.ambient), near = parseNear(node.userData?.near);
       if (!ambient && !near) return;
       // the box centre, not the node origin: the optimizer moves origins
-      this.sources.push({ at: box.setFromObject(node).getCenter(new THREE.Vector3()), ambient, near, inside: false, voice: null });
+      this.sources.push({ at: nodeBox(node, box).getCenter(new THREE.Vector3()), ambient, near, inside: false, voice: null });
     });
     this.player.setMusic(music);
   }
