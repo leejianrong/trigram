@@ -20,7 +20,7 @@ async function main(): Promise<void> {
   } finally {
     client.release();
   }
-  const env = { DB: pgDb(pool), UPLOADS: s3Bucket(cfg.s3), ASSETS: staticAssets(cfg.distDir), fetch: safeFetch, DEV_AUTH: cfg.devAuth ? "1" : undefined, MEDIA_BASE: cfg.mediaBase ?? undefined };
+  const env = { DB: pgDb(pool), UPLOADS: s3Bucket(cfg.s3), ASSETS: staticAssets(cfg.distDir), fetch: safeFetch, DEV_AUTH: cfg.devAuth ? "1" : undefined, TURNSTILE_SECRET: cfg.turnstileSecret ?? undefined, TURNSTILE_SITE_KEY: cfg.turnstileSiteKey ?? undefined, MEDIA_BASE: cfg.mediaBase ?? undefined };
   const server = createHttpServer({ handler: (req) => handleRequest(req, env), ready: async () => void (await pool.query("SELECT 1")), publicOrigin: cfg.publicOrigin });
   server.listen(cfg.port, () => console.log(`trigram listening on :${cfg.port}`));
   const stop = () => server.close(() => void pool.end().then(() => process.exit(0)));

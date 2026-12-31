@@ -1,0 +1,35 @@
+/** Every number a creator can hit, in one place (TRI-53). The validator, the API, the optimizer and docs/api.md read this file; nothing else restates them. */
+
+/** Caps on what a creator uploads (ADR-0007). Looser than delivery: the optimizer shrinks accepted files. */
+export const LIMITS = {
+  /** Hard ceiling per original, equal to the free plan's request body limit. */
+  maxOriginalBytes: 100 * 1024 * 1024,
+  maxTriangles: 1_000_000,
+  maxTextureDim: 4096,
+  maxTextures: 64,
+  /** A hostile splat file is capped here; accepted worlds are decimated to the delivered cap (TRI-26). */
+  maxSplats: 8_000_000,
+  /** The glTF JSON chunk: bigger than this is rejected outright. */
+  maxJsonBytes: 16 * 1024 * 1024,
+  /** In the Worker only the first part of the JSON is checked, to stay inside CPU limits; bigger JSON is left to the optimizer. */
+  earlyJsonBytes: 2 * 1024 * 1024,
+} as const;
+
+/** Caps on what the optimizer publishes, so the feed stays smooth on a phone. perf-budgets.json (CI gate for seed content) must stay at or under these. */
+export const DELIVERED = {
+  world: { maxBytes: 25_000_000, maxTriangles: 300_000 },
+  asset: { maxBytes: 10_000_000, maxTriangles: 100_000 },
+  splat: { maxBytes: 40_000_000, maxSplats: 1_000_000 },
+  maxTextureDim: 2048,
+} as const;
+
+/** Per account, computed from the database. */
+export const ACCOUNT = {
+  storageBytes: 500_000_000,
+  uploadsPerDay: 10,
+} as const;
+
+/** Fixed windows per user (or per address when signed out), counted in the database so every pod and the Worker share them. */
+export const RATE = {
+  writesPerMinute: 60,
+} as const;

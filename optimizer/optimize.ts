@@ -4,9 +4,10 @@ import { dedup, meshopt, prune, textureCompress } from "@gltf-transform/function
 import { transcodeSpz } from "@sparkjsdev/spark";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import sharp from "sharp";
+import { DELIVERED } from "../worker/limits";
 
 /** Textures are capped at 2048 px and stored as WebP: phones decode them fast and the file stays small. */
-export const TEXTURE_MAX = 2048;
+export const TEXTURE_MAX = DELIVERED.maxTextureDim;
 
 let io: NodeIO | undefined;
 async function nodeIo(): Promise<NodeIO> {

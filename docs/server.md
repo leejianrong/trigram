@@ -12,6 +12,8 @@
 | `MEDIA_BASE` | no | Where `manifest.json` lives, for share previews. |
 | `DIST_DIR`, `MIGRATIONS_DIR` | no | Default `dist`, `migrations/pg`. |
 | `DEV_AUTH` | no | `1` lets requests act as any user (`x-dev-user`). Refused when `NODE_ENV=production`. |
+| `TURNSTILE_SECRET` | for uploads | Cloudflare Turnstile secret key (Siteverify). Secret: set via `dopbase`. Without it uploads are refused unless `DEV_AUTH=1`. |
+| `TURNSTILE_SITE_KEY` | for the widget | Turnstile public site key; the upload page shows the widget only when set. |
 
 Secrets are never in the repo: they come from the cluster's secrets (TRI-49) or your shell.
 

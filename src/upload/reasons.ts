@@ -28,7 +28,8 @@ export const REASONS: Record<RejectCode | "network" | "unauthenticated" | "forbi
   invalid_body: "Check the title and file, then try again.",
 };
 
-export const reasonFor = (code: string): string => (REASONS as Record<string, string>)[code] ?? "Something went wrong. Try again.";
+/** Codes without an entry (quota, rate limit, human check) carry a plain-words message from the server. */
+export const reasonFor = (code: string, serverMessage?: string): string => (REASONS as Record<string, string>)[code] ?? serverMessage ?? "Something went wrong. Try again.";
 
 export const kindForFile = (name: string): "asset" | "world" => (name.toLowerCase().endsWith(".glb") ? "asset" : "world");
 

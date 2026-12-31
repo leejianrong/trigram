@@ -28,7 +28,7 @@ describe.skipIf(!PG)("postgres", () => {
     const runs = await Promise.all([migrate(a, "migrations/pg"), migrate(b, "migrations/pg")]);
     a.release();
     b.release();
-    expect(runs.flat().sort()).toEqual(["0001_init.sql", "0002_media_upload.sql", "0003_tags.sql"]); // each file applied exactly once
+    expect(runs.flat().sort()).toEqual(["0001_init.sql", "0002_media_upload.sql", "0003_tags.sql", "0004_rate_limits.sql"]); // each file applied exactly once
     const c = await pool.connect();
     expect(await migrate(c, "migrations/pg")).toEqual([]);
     c.release();
