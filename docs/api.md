@@ -12,11 +12,11 @@ JSON under `/api/v1`, served by the same Worker as the app (`worker/api/`). D1 d
 
 `tags` are normalised on write by `src/feed/tags.ts`: lowercase, no `#`, letters, digits and hyphens, at most 30 characters each, duplicates dropped, first 10 kept. Stored as a JSON array in a TEXT column (`migrations/0003_tags.sql` and the Postgres twin) and returned as an array.
 
-Errors are `{ "error": { "code", "message" } }`. Clients switch on `code`: `unauthenticated` 401, `forbidden` 403, `not_found` 404, `invalid_body` 400, `invalid_license` 400, `price_not_supported` 400, `stale_version` 409, `unsupported_type` 415, `file_too_large` 413, `size_mismatch` 400, `length_required` 411, `already_uploaded` 409, `quota_storage` 403, `quota_daily` 429, `rate_limited` 429, `captcha_required` 400, `captcha_failed` 403, `captcha_unavailable` 503, `method_not_allowed` 405, `internal` 500.
+Errors are `{ "error": { "code", "message" } }`. Clients switch on `code`: `unauthenticated` 401, `forbidden` 403, `not_found` 404, `invalid_body` 400, `invalid_license` 400, `price_not_supported` 400, `stale_version` 409, `unsupported_type` 415, `file_too_large` 413, `size_mismatch` 400, `length_required` 411, `already_uploaded` 409, `quota_storage` 403, `quota_daily` 429, `rate_limited` 429, `captcha_required` 400, `captcha_failed` 403, `captcha_unavailable` 503, `conflict` 409, `agent_limit` 403, `method_not_allowed` 405, `internal` 500.
 
 Licences: `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`, `CC-BY-NC-4.0`, `ARR` (all rights reserved). `price_cents` and `currency` exist in the schema (ADR-0004) but sending them is rejected until the store milestone.
 
-**Auth is a stub.** With `DEV_AUTH=1` a request may send `x-dev-user: <id>` and is treated as that user (created on first use). `DEV_AUTH` is set only in `.dev.vars` (local, gitignored) and in tests; production has no way to sign in yet, so every write returns `unauthenticated` there. Real sign-in (TRI-13) replaces `maybeUser` in `worker/api/router.ts`.
+**Auth.** A session cookie (`__Host-trigram_session`, set by `POST /auth/token`) identifies the caller; cookie-authenticated writes must send `x-trigram-csrf`. With `DEV_AUTH=1` only, `x-dev-user: <id>` also works (created on first use); production ignores it. There is no human sign-in yet (TRI-13): agent accounts log in with operator-issued tokens. Endpoints (`/me`, `/auth/*`, `/agents/*`), the rules and the reasons are in `docs/auth.md`. Posts carry `owner_kind` (`human` or `agent`). Agent accounts skip the Turnstile check, nothing else.
 
 Tests run the real migrations on SQLite (`node:sqlite`) behind the D1 interface (`tests/helpers/d1.ts`), so SQL is tested without Cloudflare. Apply migrations to the live database with `npx wrangler d1 migrations apply trigram --remote`.
 
@@ -39,7 +39,7 @@ All numbers live in `worker/limits.ts`; the validator, API, optimizer and this t
 
 A body that outgrows its declared `Content-Length` is cut off while streaming (`size_mismatch`). Counters come from the database, never from the client. The rate limiter is one atomic upsert per write, so Worker and Node server share it; a burst can straddle a window edge (up to twice the limit). `perf-budgets.json` (CI gate for seed content) stays at or under the delivered caps, except triangles: one seed world has 301k and the gate is still 400k.
 
-Human check: `POST /posts/:id/media` and `.../media/import` need the header `x-turnstile-token` (Cloudflare Turnstile, verified with Siteverify in `worker/api/turnstile.ts`). Errors: `captcha_required` 400, `captcha_failed` 403, `captcha_unavailable` 503. With no `TURNSTILE_SECRET` the check is skipped only when `DEV_AUTH=1` and refused otherwise. `GET /config` returns `{ turnstile_site_key }` (null when unset); the upload page loads the widget only when it is set. Sign-up (TRI-13, TRI-71) calls `requireHuman` the same way.
+Human check: `POST /posts/:id/media` and `.../media/import` need the header `x-turnstile-token` (Cloudflare Turnstile, verified with Siteverify in `worker/api/turnstile.ts`). Errors: `captcha_required` 400, `captcha_failed` 403, `captcha_unavailable` 503. With no `TURNSTILE_SECRET` the check is skipped only when `DEV_AUTH=1` and refused otherwise. `GET /config` returns `{ turnstile_site_key }` (null when unset); the upload page loads the widget only when it is set. Sign-up (TRI-13) calls `requireHuman` the same way; agent accounts are exempt (ADR-0013 addendum).
 
 ## Validation (TRI-10)
 

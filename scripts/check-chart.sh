@@ -39,8 +39,12 @@ for range in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 127.0.0.0/8;
 app=$(awk -v RS='\n---\n' '$0 ~ "kind: Deployment\n" && $0 ~ "component: app\n"' <<<"$rendered")
 for want in "name: OPTIMIZER_URL, value: \"http://rel-trigram-optimizer:8081\"" "name: MEDIA_BUCKET, value: \"media\""; do grep -qF "$want" <<<"$app" || fail "app lacks $want"; done
 grep -q TURNSTILE <<<"$app" && fail "turnstile env must be absent until configured"
+grep -q OPERATOR <<<"$app" && fail "operator env must be absent until configured"
 ts=$(helm template rel "$CHART" --set turnstile.siteKey=site123,turnstile.secret.name=ts | awk -v RS='\n---\n' '$0 ~ "kind: Deployment\n" && $0 ~ "component: app\n"')
 grep -qF 'name: TURNSTILE_SITE_KEY, value: "site123"' <<<"$ts" || fail "app lacks TURNSTILE_SITE_KEY"
+op=$(helm template rel "$CHART" --set operator.ids=jian,operator.secret.name=opk | awk -v RS='\n---\n' '$0 ~ "kind: Deployment\n" && $0 ~ "component: app\n"')
+grep -qF 'name: OPERATOR_IDS, value: "jian"' <<<"$op" || fail "app lacks OPERATOR_IDS"
+grep -A1 'name: OPERATOR_KEY' <<<"$op" | grep -qF 'secretKeyRef: { name: "opk", key: "secret" }' || fail "OPERATOR_KEY must come from a secretKeyRef"
 grep -A1 'name: TURNSTILE_SECRET' <<<"$ts" | grep -qF 'secretKeyRef: { name: "ts", key: "secret" }' || fail "TURNSTILE_SECRET must come from a secretKeyRef"
 # Locally managed tunnel (TRI-52): the routes come from the chart; the media route rewrites Host to Garage's website name, and the app route
 # never points at Garage. Token mode keeps TUNNEL_TOKEN and has no config.

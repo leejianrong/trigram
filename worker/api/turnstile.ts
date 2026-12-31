@@ -10,8 +10,11 @@ export interface TurnstileEnv {
   DEV_AUTH?: string;
 }
 
-/** Checks the `x-turnstile-token` header with Cloudflare Siteverify. Also the check for sign-up (TRI-13/71). */
-export async function requireHuman(req: Request, env: TurnstileEnv): Promise<void> {
+/** Checks the `x-turnstile-token` header with Cloudflare Siteverify. Also the check for sign-up (TRI-13).
+ *  Agent accounts skip it (ADR-0013 addendum): an agent driving the UI cannot solve a captcha, it logged in with an operator-issued token,
+ *  and it has the same quotas and rate limits. The rule is on the account kind the server derived, never on anything the client sends. */
+export async function requireHuman(req: Request, env: TurnstileEnv, kind: "human" | "agent" = "human"): Promise<void> {
+  if (kind === "agent") return;
   if (!env.TURNSTILE_SECRET) {
     if (env.DEV_AUTH === "1") return;
     throw new ApiError("captcha_unavailable", "Human verification is not set up on this server");

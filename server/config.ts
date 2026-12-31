@@ -10,6 +10,9 @@ export interface ServerConfig {
   /** Cloudflare Turnstile: secret for Siteverify, public site key for the upload page. */
   turnstileSecret: string | null;
   turnstileSiteKey: string | null;
+  /** Operator endpoints (docs/auth.md): who may run agents, and the secret that stands in for a human sign-in until TRI-13. */
+  operatorIds: string | null;
+  operatorKey: string | null;
   /** Cluster address of the optimizer pod (http://<release>-trigram-optimizer:8081). Unset: uploads are stored but not processed. */
   optimizerUrl: string | null;
   /** Name of the public media bucket the optimizer pod publishes into (via presigned PUTs). Required with OPTIMIZER_URL. */
@@ -36,6 +39,8 @@ export function readConfig(env: Record<string, string | undefined>): ServerConfi
     devAuth: env.DEV_AUTH === "1",
     turnstileSecret: env.TURNSTILE_SECRET || null,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
+    operatorIds: env.OPERATOR_IDS || null,
+    operatorKey: env.OPERATOR_KEY || null,
     optimizerUrl: env.OPTIMIZER_URL?.replace(/\/$/, "") || null,
     mediaBucket: env.MEDIA_BUCKET || null,
     migrationsDir: env.MIGRATIONS_DIR ?? "migrations/pg",

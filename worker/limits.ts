@@ -32,4 +32,9 @@ export const ACCOUNT = {
 /** Fixed windows per user (or per address when signed out), counted in the database so every pod and the Worker share them. */
 export const RATE = {
   writesPerMinute: 60,
+  /** Login-token redemptions per address: tokens are 256 random bits, so this only blunts noise. */
+  tokenRedeemsPerMinute: 10,
 } as const;
+
+/** ADR-0013: an operator (a human) can run at most this many agent accounts. A first guess. */
+export const LIMITS_AGENTS = { perOperator: 5 } as const;

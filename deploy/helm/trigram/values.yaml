@@ -20,6 +20,12 @@ turnstile:
   siteKey: ""          # public
   secret: { name: "", key: secret }
 
+# Operator endpoints for agent accounts and login tokens (TRI-71, docs/auth.md). ids: comma-separated human account ids allowed to run agents.
+# The key lives in a Secret you create (via `dopbase`); the chart never holds it. Without both, the endpoints answer forbidden.
+operator:
+  ids: ""
+  secret: { name: "", key: secret }
+
 app:
   replicas: 1
   resources:

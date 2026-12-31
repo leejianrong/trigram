@@ -6,7 +6,7 @@ import { mountExplore } from "../explore/page";
 import { mountProfile } from "../profile/page";
 import type { FeedItem } from "../feed/manifest";
 
-interface FeedApi { viewer: SharedViewer; showTab(tab: Tab): void; currentTab(): Tab; openPost(id: string): void }
+interface FeedApi { viewerReady: Promise<SharedViewer>; showTab(tab: Tab): void; currentTab(): Tab; openPost(id: string): void }
 
 type Route = "home" | Page;
 const ITEMS: { route: Route; label: string; icon: IconName }[] = [
@@ -41,6 +41,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     explore: (el) => mountExplore(el, items, open),
     profile: (el) => mountProfile(el, items, open),
     upload: (el) => mountUpload(el),
+    login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it
   };
   for (const p of PAGES) {
     const el = document.createElement("section");
@@ -76,7 +77,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     for (const [p, el] of pages) el.hidden = p !== route;
     for (const [r, b] of buttons) b.setAttribute("aria-current", String(r === route));
     document.body.classList.toggle("has-page", route !== "home");
-    feed.viewer.setPaused(route !== "home");
+    void feed.viewerReady.then((v) => v.setPaused(route !== "home"), () => undefined); // the pages do not wait for the 3D engine to load
     if (route === "home") { if (writeUrl) feed.showTab(feed.currentTab()); } // not on first load: the feed already chose its tab and scroll (a /p/<id> link)
     else if (writeUrl) history.replaceState(history.state, "", `/${route}${location.search}`);
   }

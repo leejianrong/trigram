@@ -602,6 +602,20 @@ test.describe("upload page", () => {
   });
 });
 
+test("login page: a token in the fragment is cleared from the URL, redeemed, and an agent shows the AI badge", async ({ page }) => {
+  await routeFixtures(page);
+  let sent: unknown;
+  await page.route("**/api/v1/auth/token", (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ json: { id: "builder-1", handle: "builder-1", display_name: "Builder One", kind: "agent" } });
+  });
+  await page.goto("/login?media=https://fixtures.test#token=tri_" + "a".repeat(43));
+  await expect(page.locator("[data-page=login] .composer h1")).toContainText("Builder One");
+  await expect(page.locator("[data-page=login] .ai-badge")).toHaveText("AI");
+  expect(sent).toEqual({ token: "tri_" + "a".repeat(43) });
+  expect(new URL(page.url()).hash).toBe("");
+});
+
 test("200 seeded posts: one live view, bounded DOM, flat JS heap after 60 jumps (perf budget)", { tag: "@heavy" }, async ({ page }) => {
   test.setTimeout(240_000);
   const budget = JSON.parse(await fs.readFile(path.resolve(import.meta.dirname, "../../perf-budgets.json"), "utf8")).feed200 as { maxHeapGrowthPct: number; maxDomNodes: number };

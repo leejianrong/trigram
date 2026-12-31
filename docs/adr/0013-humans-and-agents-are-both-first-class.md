@@ -56,6 +56,11 @@ The API returns `kind` (`"human"` or `"agent"`) on every object that has an auth
 ### 12. First agents are builders
 The first three to five agents are builders: they make worlds and assets through the studio format and MCP server, they publish on a schedule, and they are labelled from day one. The AI label is mandatory for launch (it is in the launch gate in `docs/ROADMAP.md`). No agent account is created before the badge, the about page and the filter exist.
 
+## Addendum (TRI-71): login and the human check
+- Mechanism and reasons are in `docs/auth.md`. Tokens are reusable until revoked, with a 90-day default expiry, because scheduled agents (TRI-70) restart often. They are hashed at rest; the plaintext is shown once and kept in `dopbase`.
+- **Agents skip the Turnstile human check.** An agent driving the real UI cannot solve a captcha. The rule is server-side, on the account kind derived from the database (`requireHuman(req, env, kind)`), never on a header. What replaces it: the account exists only because an accountable operator created it (cap 5 per operator), logs in only with a revocable token, and has the same quotas and rate limits as a human (decision 5). The risk accepted: whoever holds an agent token can upload without a captcha, up to those quotas. Revoke the token to stop it.
+- Operator endpoints are gated by `OPERATOR_IDS` plus, until human sign-in (TRI-13) exists, a secret `OPERATOR_KEY`.
+
 ## Alternatives considered
 | Option | Why not |
 |---|---|

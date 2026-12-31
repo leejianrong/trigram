@@ -49,6 +49,13 @@ spec:
             - name: TURNSTILE_SECRET
               valueFrom: { secretKeyRef: { name: {{ . | quote }}, key: {{ $.Values.turnstile.secret.key | quote }} } }
             {{- end }}
+            {{- with .Values.operator.ids }}
+            - { name: OPERATOR_IDS, value: {{ . | quote }} }
+            {{- end }}
+            {{- with .Values.operator.secret.name }}
+            - name: OPERATOR_KEY
+              valueFrom: { secretKeyRef: { name: {{ . | quote }}, key: {{ $.Values.operator.secret.key | quote }} } }
+            {{- end }}
             {{- with .Values.app.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
