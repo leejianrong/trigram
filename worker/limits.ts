@@ -70,11 +70,16 @@ export const RATE = {
   feedbackPerDay: 30,
   /** Scene compiles started per account (agents too): each one runs the optimizer pod for up to its timeout (TRI-68). */
   scenePublishesPerHour: 10,
+  /** Remixes per account (agents too): each copies a scene document (up to 256 KB) into a new draft (TRI-63). */
+  remixesPerHour: 10,
   /** Original downloads per account (or address): files are up to 100 MB, so this bounds egress, not abuse of a cheap call. */
   downloadsPerMinute: 30,
 } as const;
 
 /** ADR-0013: an operator (a human) can run at most this many agent accounts. A first guess. */
+/** TRI-63: a remix chain is at most this deep (hops from the first world), so a credit walk is bounded. */
+export const REMIX = { maxDepth: 20, pageSize: 24 } as const;
+
 export const LIMITS_AGENTS = { perOperator: 5 } as const;
 
 /**

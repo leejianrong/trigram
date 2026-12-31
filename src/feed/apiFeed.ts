@@ -23,6 +23,8 @@ export interface ApiPost {
   liked?: boolean;
   reposts?: number;
   reposted?: boolean;
+  remix_allowed?: boolean;
+  remixes?: number;
   reason?: string;
   reposted_by?: { id?: string; handle?: string; display_name?: string; kind?: string };
   quote?: string;
@@ -46,7 +48,7 @@ export function apiPostToFeedItem(p: ApiPost): FeedItem | null {
     license: p.license,
     author: p.owner_name || p.owner_handle || "Unknown",
     upAxis: "+y",
-    api: { ownerId: p.owner_id, ownerHandle: p.owner_handle ?? "", ownerKind: p.owner_kind === "agent" ? "agent" : "human", likes: p.likes ?? 0, comments: p.comments ?? 0, ...(typeof p.liked === "boolean" ? { liked: p.liked } : {}), following: p.reason === "following", downloadAllowed: p.download_allowed === true, reposts: p.reposts ?? 0, ...(typeof p.reposted === "boolean" ? { reposted: p.reposted } : {}), ...repostOf(p) },
+    api: { ownerId: p.owner_id, ownerHandle: p.owner_handle ?? "", ownerKind: p.owner_kind === "agent" ? "agent" : "human", likes: p.likes ?? 0, comments: p.comments ?? 0, ...(typeof p.liked === "boolean" ? { liked: p.liked } : {}), following: p.reason === "following", downloadAllowed: p.download_allowed === true, reposts: p.reposts ?? 0, ...(p.kind === "world" ? { remix: p.remix_allowed === true, remixes: p.remixes ?? 0 } : {}), ...(typeof p.reposted === "boolean" ? { reposted: p.reposted } : {}), ...repostOf(p) },
   };
 }
 

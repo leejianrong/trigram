@@ -16,6 +16,7 @@ import { countFetch, countList, getAsset, listLibrary, parseListQuery, syncLibra
 import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access";
 import { setRepost, parseQuote } from "./reposts";
 import { approvePost, adminSchedule, clearSchedule, mySchedule, parsePublishAt, reschedulePost, setDailyCap, setPaused, setPublishing, setSchedule } from "./schedule";
+import { lineage, listRemixes, remixFields, remixWorld } from "./remix";
 import { getScene, publishScene, putScene, sceneFields } from "./scenes";
 import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
 
@@ -262,6 +263,23 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       return json(licenseNotice(await visiblePost(env.DB, lic[1]!, auth?.id)));
     }
+    // Remix (TRI-63): fork a world into a draft of your own; the chain and the direct forks are public reads.
+    const rx = /^\/posts\/([\w-]+)\/remix$/.exec(path);
+    if (rx) {
+      if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      await ensureDevUser(env.DB, me);
+      const made = await remixWorld(env.DB, me, rx[1]!, now);
+      const post = (await getPost(env.DB, made.id, me.id))!;
+      return json({ ...post, ...(await sceneFields(env.DB, post, me.id)), ...(await remixFields(env.DB, post)) }, 201);
+    }
+    const rl = /^\/posts\/([\w-]+)\/(lineage|remixes)$/.exec(path);
+    if (rl) {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const post = await visiblePost(env.DB, rl[1]!, auth?.id);
+      if (post.kind !== "world") throw new ApiError("not_found", "Only a world has a remix chain");
+      return json(rl[2] === "lineage" ? await lineage(env.DB, post) : await listRemixes(env.DB, post.id, Number(url.searchParams.get("limit")), url.searchParams.get("after"), auth?.id));
+    }
     const cm = /^\/posts\/([\w-]+)\/comments$/.exec(path);
     if (cm) {
       if (method === "GET") {
@@ -320,7 +338,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       // A draft is private to its owner; to everyone else it does not exist.
       const visible = post && (post.status === "published" || auth?.id === post.owner_id);
       if (!post || !visible) throw new ApiError("not_found", "No such post");
-      return json({ ...post, ...(await sceneFields(env.DB, post, auth?.id)) });
+      return json({ ...post, ...(await sceneFields(env.DB, post, auth?.id)), ...(await remixFields(env.DB, post)) });
     }
 
     // Start an upload: the owner declares the file, gets a media id and the URL to PUT the bytes to.

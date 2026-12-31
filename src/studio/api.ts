@@ -1,6 +1,7 @@
 // The studio's calls to the API, with fetch injected so they are unit-tested without a network. Every failure is an ApiError with words a person can act on.
 import { apiHeaders } from "../auth/headers";
 import type { AssetInfo } from "./model";
+import type { ForkedFrom } from "./remixBanner";
 
 export class ApiError extends Error {
   constructor(readonly status: number | null, readonly code: string, message: string, readonly detail: Record<string, unknown> = {}, readonly retryAfter?: number) {
@@ -64,6 +65,10 @@ export class StudioApi {
   }
   async compileStatus(id: string): Promise<Compile | null> {
     return (await this.call<{ compile?: Compile }>("load", "GET", `/posts/${encodeURIComponent(id)}`)).compile ?? null;
+  }
+  /** The world this draft was remixed from, or null (not a remix, or the call failed: the banner is a courtesy, never a blocker). */
+  async forkedFrom(id: string): Promise<ForkedFrom | null> {
+    try { return (await this.call<{ remix?: { forked_from?: ForkedFrom | null } }>("load", "GET", `/posts/${encodeURIComponent(id)}`)).remix?.forked_from ?? null; } catch { return null; }
   }
   async library(query: string): Promise<{ assets: Card[]; next: string | null }> {
     return this.call("library", "GET", `/library${query}`);

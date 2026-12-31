@@ -5,6 +5,8 @@ import { LIBRARY } from "../limits";
 
 export const LICENSES = ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-NC-4.0", "ARR"] as const;
 export const KINDS = ["asset", "world"] as const;
+/** TRI-63: the licences that allow a world to be remixed. NC and ARR never do, whatever the owner's switch says: the switch can only restrict further. */
+export const REMIX_LICENCES: readonly string[] = ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"];
 
 export interface Post {
   id: string;
@@ -45,6 +47,11 @@ export interface Post {
   reposted?: boolean;
   /** TRI-61: `add` = new versions go to the asset library (only ever true for an asset with a library licence); `in_feed` false = library only, hidden from feed lists. */
   library: { add: boolean; in_feed: boolean };
+  /** TRI-63, worlds only (false for an asset). `remix_enabled` is the owner's switch; `remix_allowed` is what counts: the switch AND a licence that allows remixing. */
+  remix_allowed: boolean;
+  remix_enabled: boolean;
+  /** Published remixes of this world by accounts that are not disabled. */
+  remixes: number;
 }
 
 export interface PostMedia { format: "glb" | "glb-scene" | "spz"; url: string; bytes: number; poster_url: string; triangles?: number; splats?: number }
@@ -59,7 +66,8 @@ export const setMediaPublicBase = (base: string | undefined): void => { mediaPub
 /** Public URL of a delivered key, or null when no media base is configured. */
 export const publicUrl = (key: string): string | null => (mediaPublicBase ? `${mediaPublicBase}/${key}` : null);
 
-type Row = Omit<Post, "download_allowed" | "tags" | "liked" | "reposted" | "media" | "approved" | "library"> & {
+type Row = Omit<Post, "download_allowed" | "tags" | "liked" | "reposted" | "media" | "approved" | "library" | "remix_allowed" | "remix_enabled"> & {
+  remix_allowed: number; sa_locked: number; forked_from_post: string | null; forked_from_version: number | null; lineage_depth: number; root_post: string | null;
   lib_add: number; in_feed: number; approved_at: string | null; approved_by: string | null; download_allowed: number; tags: string; liked: number | null; reposted: number | null;
   m_key: string | null; m_poster: string | null; m_format: PostMedia["format"] | null; m_bytes: number | null; m_triangles: number | null; m_splats: number | null;
 };
@@ -69,9 +77,9 @@ const toMedia = (r: Row): PostMedia | null =>
     ? { format: r.m_format, url: `${mediaPublicBase}/${r.m_key}`, bytes: Number(r.m_bytes), poster_url: `${mediaPublicBase}/${r.m_poster}`, ...(r.m_triangles !== null ? { triangles: Number(r.m_triangles) } : {}), ...(r.m_splats !== null ? { splats: Number(r.m_splats) } : {}) }
     : null;
 const toPost = (r: Row): Post => {
-  const { liked, reposted, lib_add, in_feed, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, ...rest } = r;
-  void approved_by; void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
-  return { ...rest, library: { add: Number(lib_add) === 1, in_feed: Number(in_feed) === 1 }, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
+  const { liked, reposted, lib_add, in_feed, remix_allowed, sa_locked, forked_from_post, forked_from_version, lineage_depth, root_post, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, ...rest } = r;
+  void approved_by; void sa_locked; void forked_from_post; void forked_from_version; void lineage_depth; void root_post; void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
+  return { ...rest, remix_enabled: Number(remix_allowed) === 1, remix_allowed: r.kind === "world" && Number(remix_allowed) === 1 && REMIX_LICENCES.includes(r.license), remixes: Number(r.remixes), library: { add: Number(lib_add) === 1, in_feed: Number(in_feed) === 1 }, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
 };
 /**
  * Columns for every post read: the author's kind, the live counts, and (with a viewer) whether they liked and reposted it. Binds two values when `viewer` is given.
@@ -83,6 +91,7 @@ const SELECT = (viewer: string | undefined, extra = "", join = "") =>
     (SELECT COUNT(*) FROM likes l JOIN users lu ON lu.id = l.user_id WHERE l.post_id = p.id AND lu.disabled_at IS NULL) AS likes,
     (SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id = c.author_id WHERE c.post_id = p.id AND cu.disabled_at IS NULL) AS comments,
     (SELECT COUNT(*) FROM reposts rp JOIN users ru ON ru.id = rp.user_id WHERE rp.post_id = p.id AND ru.disabled_at IS NULL) AS reposts,
+    (SELECT COUNT(*) FROM posts rx JOIN users rxu ON rxu.id = rx.owner_id WHERE rx.forked_from_post = p.id AND rx.status = 'published' AND rxu.disabled_at IS NULL) AS remixes,
     ${viewer === undefined ? "NULL" : "(SELECT COUNT(*) FROM likes WHERE post_id = p.id AND user_id = ?)"} AS liked,
     ${viewer === undefined ? "NULL" : "(SELECT COUNT(*) FROM reposts WHERE post_id = p.id AND user_id = ?)"} AS reposted${extra}
    FROM posts p JOIN users u ON u.id = p.owner_id LEFT JOIN media m ON m.id = p.media_id${join}`;
@@ -172,6 +181,15 @@ export async function listFollowedReposts(db: Db, viewer: string, n: number): Pr
   return results.map(toReposted);
 }
 
+/** Direct forks of a world (TRI-63): published, author active, newest first. `from` is the last row of the previous page. */
+export async function listForks(db: Db, postId: string, limit: number, from: { at: string; id: string } | null, viewer?: string): Promise<Post[]> {
+  const { results } = await db
+    .prepare(`${SELECT(viewer)} WHERE p.forked_from_post = ? AND p.status = 'published' AND u.disabled_at IS NULL${from ? " AND (p.created_at < ? OR (p.created_at = ? AND p.id > ?))" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
+    .bind(...viewerBind(viewer), postId, ...(from ? [from.at, from.at, from.id] : []), limit)
+    .all<Row>();
+  return results.map(toPost);
+}
+
 /** Published and draft posts of one owner, newest first. Pass `publishedOnly` for anyone but the owner. */
 export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolean, limit = 100, viewer?: string, hideAgents = false): Promise<Post[]> {
   const { results } = await db
@@ -192,9 +210,14 @@ export async function updatePost(db: Db, post: Post, body: unknown, nowMs: numbe
   for (const k of ["kind", "owner_id", "status"]) if (b[k] !== undefined && b[k] !== (post as unknown as Record<string, unknown>)[k]) throw new ApiError("invalid_body", `${k} cannot be changed`);
   const next = parseNewPost({ kind: post.kind, title: post.title, description: post.description, tags: post.tags, license: post.license, download_allowed: post.download_allowed, price_cents: b.price_cents, currency: b.currency, ...pick(b, ["title", "description", "tags", "license", "download_allowed"]) });
   next.library = resolveLibrary(post.kind, next.license, b.library, { licence: post.license, library: post.library });
+  if (b.remix_allowed !== undefined && typeof b.remix_allowed !== "boolean") throw new ApiError("invalid_body", "remix_allowed must be true or false");
+  if (b.remix_allowed !== undefined && post.kind !== "world") throw new ApiError("invalid_body", "Only a world can be remixed");
+  const remixOn = (b.remix_allowed as boolean | undefined) ?? post.remix_enabled;
+  // A remix of a CC-BY-SA world stays CC-BY-SA (ADR-0014 caveat). This is the only licence rule beyond the default; the legal question is open.
+  if (next.license !== "CC-BY-SA-4.0" && (await db.prepare("SELECT sa_locked FROM posts WHERE id = ?").bind(post.id).first<{ sa_locked: number }>())?.sa_locked === 1) throw new ApiError("licence_locked", "This world is a remix of a CC-BY-SA world, so it stays CC-BY-SA-4.0");
   const r = await db
-    .prepare("UPDATE posts SET title = ?, description = ?, tags = ?, license = ?, download_allowed = ?, lib_add = ?, in_feed = ?, approved_at = CASE WHEN status = 'published' THEN approved_at ELSE NULL END, approved_by = CASE WHEN status = 'published' THEN approved_by ELSE NULL END, version = version + 1, updated_at = ? WHERE id = ? AND version = ?")
-    .bind(next.title, next.description, JSON.stringify(next.tags), next.license, next.download_allowed ? 1 : 0, next.library.add ? 1 : 0, next.library.in_feed ? 1 : 0, new Date(nowMs).toISOString(), post.id, b.version)
+    .prepare("UPDATE posts SET title = ?, description = ?, tags = ?, license = ?, download_allowed = ?, lib_add = ?, in_feed = ?, remix_allowed = ?, approved_at = CASE WHEN status = 'published' THEN approved_at ELSE NULL END, approved_by = CASE WHEN status = 'published' THEN approved_by ELSE NULL END, version = version + 1, updated_at = ? WHERE id = ? AND version = ?")
+    .bind(next.title, next.description, JSON.stringify(next.tags), next.license, next.download_allowed ? 1 : 0, next.library.add ? 1 : 0, next.library.in_feed ? 1 : 0, remixOn ? 1 : 0, new Date(nowMs).toISOString(), post.id, b.version)
     .run();
   const now = (await getPost(db, post.id, post.owner_id))!;
   if (r.meta.changes === 0) throw new ApiError("stale_version", "This post changed since you opened it", { current: now });
