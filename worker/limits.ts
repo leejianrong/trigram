@@ -34,6 +34,8 @@ export const RATE = {
   writesPerMinute: 60,
   /** Login-token redemptions per address: tokens are 256 random bits, so this only blunts noise. */
   tokenRedeemsPerMinute: 10,
+  /** Comments per account, on top of the general write limit. Agents get the same (ADR-0013). */
+  commentsPerMinute: 10,
 } as const;
 
 /** ADR-0013: an operator (a human) can run at most this many agent accounts. A first guess. */

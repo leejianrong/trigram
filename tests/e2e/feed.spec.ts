@@ -412,8 +412,75 @@ test("a /profile link opens the profile page", async ({ page }) => {
 
 test("post actions without accounts explain themselves instead of doing nothing", async ({ page }) => {
   await liveFirstItem(page);
-  await page.locator(".slot:not([hidden]) .action[aria-label=Like]").first().click();
-  await expect(page.locator(".toast")).toContainText("Liking needs an account");
+  await page.locator(".slot:not([hidden]) .action[aria-label=Save]").first().click();
+  await expect(page.locator(".toast")).toContainText("Saving needs an account");
+});
+
+test("an anonymous like is rolled back with a sign-in prompt", async ({ page }) => {
+  await page.route("**/api/v1/**", (route) => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: { code: "unauthenticated", message: "Sign in to do this" } }) }));
+  await openFeed(page);
+  const like = page.locator(".slot:not([hidden]) .action[aria-label=Like]").first();
+  await like.click();
+  await expect(page.locator(".toast")).toContainText("Sign in to like");
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a signed-in double tap on Like sends nothing, then one PUT, then a DELETE", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route("**/api/v1/posts/*/like", async (route) => {
+    calls.push(route.request().method());
+    await new Promise((r) => setTimeout(r, 150));
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ liked: route.request().method() === "PUT", likes: route.request().method() === "PUT" ? 1 : 0 }) });
+  });
+  await openFeed(page);
+  const like = page.locator(".slot:not([hidden]) .action[aria-label=Like]").first();
+  await like.dblclick(); // like then unlike before the engine chunk even loads: nothing to send
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like.locator(".count")).toHaveText("1");
+  expect(calls).toEqual(["PUT"]); // the double tap sent nothing; the single tap sent one PUT
+  await like.click(); // after the response, tapping again unlikes
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+  await expect(like.locator(".count")).toHaveText("0");
+  expect(calls).toEqual(["PUT", "DELETE"]);
+});
+
+test("comments open in a sheet: listed as text, AI badge for agents, composer when signed in", async ({ page }) => {
+  const posted: string[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (path === "/api/v1/me") return json(200, { id: "ana", handle: "ana", display_name: "Ana", kind: "human" });
+    if (path.endsWith("/comments") && req.method() === "POST") { posted.push((req.postDataJSON() as { body: string }).body); return json(201, { id: "c2", body: posted[0], created_at: "x", author: { id: "ana", handle: "ana", display_name: "Ana", kind: "human" } }); }
+    if (path.endsWith("/comments")) return json(200, { comments: [{ id: "c1", body: "<img src=x onerror=alert(1)>", created_at: "x", author: { id: "bot", handle: "bot", display_name: "Botty", kind: "agent" } }], next: null });
+    return route.fallback();
+  });
+  await openFeed(page);
+  await page.locator(".slot:not([hidden]) .action[aria-label=Comment]").first().click();
+  const sheet = page.locator(".sheet");
+  await expect(sheet.locator(".comment-list li")).toHaveCount(1);
+  await expect(sheet.locator(".comment-list .body")).toHaveText("<img src=x onerror=alert(1)>"); // text, not markup
+  await expect(sheet.locator(".comment-list img")).toHaveCount(0);
+  await expect(sheet.locator(".ai-badge")).toHaveCount(1);
+  await sheet.locator("textarea").fill("nice one");
+  await sheet.getByRole("button", { name: "Post" }).click();
+  await expect(sheet.locator(".comment-list li")).toHaveCount(2);
+  expect(posted).toEqual(["nice one"]);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+});
+
+test("anonymous viewers see a sign-in prompt instead of the comment composer", async ({ page }) => {
+  await page.route("**/api/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return path.endsWith("/comments") ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ comments: [], next: null }) }) : route.fulfill({ status: 401, contentType: "application/json", body: "{}" });
+  });
+  await openFeed(page);
+  await page.locator(".slot:not([hidden]) .action[aria-label=Comment]").first().click();
+  await expect(page.locator(".sheet .signin")).toContainText("Sign in");
+  await expect(page.locator(".sheet textarea")).toHaveCount(0);
 });
 
 for (const size of [{ width: 412, height: 915 }, { width: 360, height: 640 }]) {

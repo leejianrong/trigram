@@ -21,11 +21,14 @@ export interface LoadRecord {
   ms: number;
 }
 
-/** Right-hand action column. Without accounts these only explain themselves (see shell.ts toast). */
+/** Right-hand action column. Like and Comment call the API; the rest only explain themselves without accounts (see shell.ts toast). */
 const actions = () =>
-  [["like", "Like", "Liking"], ["comment", "Comment", "Commenting"], ["save", "Save", "Saving"], ["share", "Share", ""], ["more", "More", "More options"]]
+  [["like", "Like", ""], ["comment", "Comment", ""], ["save", "Save", "Saving"], ["share", "Share", ""], ["more", "More", "More options"]]
     .map(([name, label, soon]) => `<button type="button" class="action" aria-label="${label}"${soon ? ` data-soon="${soon}"` : ""}>${icon(name as Parameters<typeof icon>[0])}</button>`)
     .join("");
+
+/** What this session knows about a post's like: `server` is the last confirmed value, `liked` what the button shows. Counts are unknown until the API has answered once. */
+interface LikeState { server: boolean; liked: boolean; count: number | null; busy: boolean }
 
 const toast = (message: string) => window.dispatchEvent(new CustomEvent("trigram:toast", { detail: message }));
 
@@ -244,6 +247,35 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
 
   // Caption, tags and the action column are built only for the active slot and its neighbours and removed elsewhere, so 200 posts keep the DOM budget.
   let lit: Slot[] = [];
+  const likes = new Map<string, LikeState>();
+  const paintLike = (s: Slot) => {
+    const b = s.el.querySelector<HTMLElement>("[aria-label=Like]");
+    const st = likes.get(s.data.id);
+    if (!b || !st) return;
+    b.setAttribute("aria-pressed", String(st.liked));
+    b.querySelector(".count")?.remove();
+    if (st.count !== null) b.insertAdjacentHTML("beforeend", `<span class="count">${st.count}</span>`);
+  };
+  // Optimistic: the heart flips at once. Taps while a request is out only change the wanted state; the loop sends the latest one, so a double tap ends as one request pair at most and one row on the server.
+  const toggleLike = async (s: Slot) => {
+    const st = likes.get(s.data.id) ?? { server: false, liked: false, count: null, busy: false };
+    likes.set(s.data.id, st);
+    st.liked = !st.liked;
+    paintLike(s);
+    if (st.busy) return;
+    st.busy = true;
+    try {
+      const { sendLike } = await import("./social");
+      while (st.liked !== st.server) {
+        const r = await sendLike(s.data.id, st.liked);
+        if (typeof r === "string") { st.liked = st.server; toast(r === "signin" ? "Sign in to like" : "Could not save your like"); break; }
+        st.server = r.liked;
+        st.count = r.likes;
+      }
+    } catch { st.liked = st.server; toast("Could not save your like"); }
+    st.busy = false;
+    paintLike(s);
+  };
   const fillMeta = (s: Slot) => {
     const q = (c: string) => s.el.querySelector(c) as HTMLElement;
     q(".title").insertAdjacentHTML("afterend", `<p class="caption"></p><p class="tags">${s.data.tags.map((t) => `<button>#${t}</button>`).join("")}</p>`); // tags are normalised on the way in (parseTags)
@@ -251,6 +283,9 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     q(".tags").onclick = (e) => { const t = (e.target as HTMLElement).closest("button"); if (t) window.dispatchEvent(new CustomEvent("trigram:search", { detail: t.textContent })); };
     q(".meta").insertAdjacentHTML("afterend", `<div class="actions">${actions()}</div>`);
     q("[aria-label=Share]").addEventListener("click", () => void sharePost(s.data));
+    q("[aria-label=Like]").addEventListener("click", () => void toggleLike(s));
+    q("[aria-label=Comment]").addEventListener("click", () => void import("./comments").then((m) => m.openComments(s.data), () => toast("Could not open comments")));
+    paintLike(s);
   };
 
   let active: Slot | null = null;
