@@ -75,6 +75,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
 
   function go(route: Route, writeUrl = true) {
     for (const [p, el] of pages) el.hidden = p !== route;
+    if (route === "profile") void import("../profile/mine").then((m) => m.showMine(pages.get("profile")!, open)); // signed in: your own posts replace the house view
     for (const [r, b] of buttons) b.setAttribute("aria-current", String(r === route));
     document.body.classList.toggle("has-page", route !== "home");
     void feed.viewerReady.then((v) => v.setPaused(route !== "home"), () => undefined); // the pages do not wait for the 3D engine to load

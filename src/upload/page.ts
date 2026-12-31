@@ -1,7 +1,7 @@
 import { importFromLink, UploadError, uploadFile } from "./client";
 import { formatBytes, kindForFile, reasonFor } from "./reasons";
 
-const LICENSES: [string, string][] = [
+export const LICENSES: [string, string][] = [
   ["CC0-1.0", "CC0 (public domain)"],
   ["CC-BY-4.0", "CC BY (credit me)"],
   ["CC-BY-SA-4.0", "CC BY-SA"],
