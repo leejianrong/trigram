@@ -26,13 +26,13 @@ export interface ProcessDeps {
   allowedOrigin: string;
 }
 
-class Fail extends Error {
+export class Fail extends Error {
   constructor(readonly code: string) {
     super(code);
   }
 }
 
-async function readCapped(res: Response, max: number): Promise<Uint8Array> {
+export async function readCapped(res: Response, max: number): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (const reader = res.body!.getReader(); ; ) {

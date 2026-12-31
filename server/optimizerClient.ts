@@ -1,5 +1,6 @@
 import { AwsClient } from "aws4fetch";
 import type { PodJob, PodResult } from "../optimizer/process";
+import type { SceneJob, SceneResult } from "../optimizer/sceneProcess";
 import type { S3Config } from "./s3";
 
 /** Presigned URLs for the optimizer pod: it gets one object per URL for a limited time, never the bucket keys. */
@@ -9,7 +10,7 @@ export function presigner(cfg: S3Config, publicBucket: string, ttlSeconds = 3600
     const url = `${cfg.endpoint.replace(/\/$/, "")}/${encodeURIComponent(bucket)}/${key.split("/").map(encodeURIComponent).join("/")}?X-Amz-Expires=${ttlSeconds}`;
     return (await aws.sign(url, { method, aws: { signQuery: true } })).url;
   };
-  return { original: (key: string) => sign("GET", cfg.bucket, key), publish: (key: string) => sign("PUT", publicBucket, key) };
+  return { original: (key: string) => sign("GET", cfg.bucket, key), publish: (key: string) => sign("PUT", publicBucket, key), asset: (key: string) => sign("GET", publicBucket, key) };
 }
 
 export interface ClientOptions {
@@ -22,7 +23,11 @@ export interface ClientOptions {
 }
 
 /** Sends one job to the pod and waits for its result, queueing (retry with the pod's Retry-After) while it is busy. */
-export function remoteOptimize(o: ClientOptions): (job: PodJob) => Promise<PodResult> {
+export const remoteOptimize = (o: ClientOptions): ((job: PodJob) => Promise<PodResult>) => remoteJob<PodJob, PodResult>(o);
+/** The same channel for a scene compile (TRI-68). */
+export const remoteCompile = (o: ClientOptions): ((job: SceneJob) => Promise<SceneResult>) => remoteJob<SceneJob, SceneResult>(o);
+
+function remoteJob<J, R>(o: ClientOptions): (job: J) => Promise<R> {
   const doFetch = o.doFetch ?? fetch;
   const sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   return async (job) => {
@@ -34,7 +39,7 @@ export function remoteOptimize(o: ClientOptions): (job: PodJob) => Promise<PodRe
         continue;
       }
       if (!res.ok) throw new Error(`optimizer answered ${res.status}`);
-      return (await res.json()) as PodResult;
+      return (await res.json()) as R;
     }
     throw new Error("optimizer stayed busy");
   };

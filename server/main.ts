@@ -3,7 +3,7 @@ import { handleRequest } from "../worker/app";
 import { readConfig } from "./config";
 import { createHttpServer } from "./http";
 import { optimizeAfterUpload } from "./optimizeQueue";
-import { presigner, remoteOptimize } from "./optimizerClient";
+import { presigner, remoteCompile, remoteOptimize } from "./optimizerClient";
 import { migrate } from "./migrate";
 import { pgDb } from "./pg";
 import { startScheduler } from "./scheduler";
@@ -26,7 +26,7 @@ async function main(): Promise<void> {
   const db = pgDb(pool);
   let afterUpload: ((id: string) => void) | undefined;
   if (cfg.optimizerUrl && cfg.mediaBucket) {
-    const queue = optimizeAfterUpload({ db, optimize: remoteOptimize({ url: cfg.optimizerUrl }), presign: presigner(cfg.s3, cfg.mediaBucket) });
+    const queue = optimizeAfterUpload({ db, optimize: remoteOptimize({ url: cfg.optimizerUrl }), compile: remoteCompile({ url: cfg.optimizerUrl }), presign: presigner(cfg.s3, cfg.mediaBucket) });
     afterUpload = queue.enqueue;
   } else console.log("OPTIMIZER_URL is not set: uploads are stored but not processed");
   const env = { DB: db, afterUpload, UPLOADS: s3Bucket(cfg.s3), ASSETS: staticAssets(cfg.distDir), fetch: safeFetch, DEV_AUTH: cfg.devAuth ? "1" : undefined, TURNSTILE_SECRET: cfg.turnstileSecret ?? undefined, TURNSTILE_SITE_KEY: cfg.turnstileSiteKey ?? undefined, MEDIA_BASE: cfg.mediaBase ?? undefined, MEDIA_PUBLIC_BASE: cfg.mediaPublicBase ?? undefined, MEDIA_STORE: cfg.mediaBucket ? s3Bucket({ ...cfg.s3, bucket: cfg.mediaBucket }) : undefined, OPERATOR_IDS: cfg.operatorIds ?? undefined, OPERATOR_KEY: cfg.operatorKey ?? undefined };

@@ -107,3 +107,13 @@ Remix (TRI-63) copies a scene into a new draft owned by the remixer. Scene-level
 
 ## Addendum 2026-12-31: music seed (TRI-58)
 `music.mood` takes an optional integer `seed` (0..65535, clamped, default 0), so two worlds with the same mood get different tunes; the same seed always gives the same loop. In a glb it is `extras.music` = `<mood> [volume] [seed]` on any node (kit.py `music()` puts it on a marker), parsed by `parseMusic` in `src/audio/declare.ts`. The scene compile step writes that string from `music: { mood, volume, seed }`.
+
+## Implementation notes (TRI-68, 2026-12-31)
+Where the compile as built differs from the text above (details in `docs/scenes.md`):
+- Caps: 200 instances and 50 distinct assets per scene (the card's first guess; the ADR says 500 instances), 64 kept nodes, 150 draw calls. All in `SCENE` (`worker/limits.ts`).
+- Unknown fields are dropped (as section 1 says first) rather than failed (as it says later); wrong types and non-finite numbers fail with a path.
+- A scene instance's `colours` keys are checked against the glb's material names at compile time; the library has no `colours` slot list yet.
+- Overrides apply to the instance root. `""` removes nothing that an asset's own nodes carry.
+- `bounds` means x within `w/2`, z within `d/2`, y from 0 to `h`.
+- `derivedFrom` and `lineage` (section 6) are not built; remix (TRI-63) adds them. `compiledFrom` and the credit lines are.
+- A world whose assets include CC-BY-SA gets CC-BY-SA-4.0 as its licence on the first compile (ADR-0014 #1 default only).
