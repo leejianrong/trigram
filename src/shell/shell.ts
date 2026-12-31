@@ -41,6 +41,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     explore: (el) => mountExplore(el, items, open),
     profile: (el) => mountProfile(el, items, open),
     upload: (el) => mountUpload(el),
+    login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it
   };
   for (const p of PAGES) {
     const el = document.createElement("section");

@@ -9,12 +9,12 @@ const LICENSES: [string, string][] = [
   ["ARR", "All rights reserved"],
 ];
 
-/** Until accounts exist, a developer can set localStorage "trigram.devUser" to act as that user against a dev server. */
+/** The session cookie (set at /login) identifies you; writes carry x-trigram-csrf. A developer can still set localStorage "trigram.devUser" against a DEV_AUTH server. */
 let humanToken = "";
 let resetHuman: (() => void) | null = null;
 const authHeaders = (): Record<string, string> => {
   const dev = localStorage.getItem("trigram.devUser");
-  return { ...(dev ? { "x-dev-user": dev } : {}), ...(humanToken ? { "x-turnstile-token": humanToken } : {}) };
+  return { "x-trigram-csrf": "1", ...(dev ? { "x-dev-user": dev } : {}), ...(humanToken ? { "x-turnstile-token": humanToken } : {}) };
 };
 
 async function createDraft(body: object): Promise<string> {

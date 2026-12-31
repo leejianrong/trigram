@@ -9,8 +9,8 @@ export function tabFromPath(pathname: string): Tab {
   return /^\/worlds(\/|$)/.test(pathname) ? "worlds" : "assets";
 }
 
-export type Page = "explore" | "upload" | "profile";
-export const PAGES: Page[] = ["explore", "upload", "profile"];
+export type Page = "explore" | "upload" | "profile" | "login";
+export const PAGES: Page[] = ["explore", "upload", "profile", "login"];
 
 /** The non-feed page a URL path selects, or null for the feed (/, /assets, /worlds). */
 export function pageFromPath(pathname: string): Page | null {

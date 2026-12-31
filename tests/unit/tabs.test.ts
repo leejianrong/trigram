@@ -20,6 +20,7 @@ describe("tabs", () => {
     expect(pageFromPath("/explore")).toBe("explore");
     expect(pageFromPath("/profile/")).toBe("profile");
     expect(pageFromPath("/upload")).toBe("upload");
+    expect(pageFromPath("/login")).toBe("login");
     expect(pageFromPath("/")).toBeNull();
     expect(pageFromPath("/worlds")).toBeNull();
     expect(pageFromPath("/profiles")).toBeNull();
