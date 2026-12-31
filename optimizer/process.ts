@@ -1,7 +1,7 @@
 import { MEDIA_CACHE_CONTROL } from "../worker/cache";
 import { LIMITS, validateUpload } from "../worker/validate";
 import { checkDelivered } from "../worker/validate/delivered";
-import { optimizeGlb, toSpz, type Optimized } from "./optimize";
+import { optimizeGlb, toSpz, type Measured, type Optimized } from "./optimize";
 
 /** What the server hands the pod (ADR-0011, TRI-50): names and presigned URLs. No bucket credentials, no database access. */
 export interface PodJob {
@@ -15,7 +15,7 @@ export interface PodJob {
   posterUrl: string;
 }
 
-export type PodResult = { ok: true; format: "glb" | "spz"; bytes: number; triangles?: number; splats?: number } | { ok: false; code: string };
+export type PodResult = ({ ok: true; format: "glb" | "spz"; bytes: number; triangles?: number; splats?: number } & Partial<Measured>) | { ok: false; code: string };
 
 export interface ProcessDeps {
   /** The only way out of the process. Tests record what it is asked to reach. */
@@ -66,7 +66,7 @@ export async function processJob(deps: ProcessDeps, job: PodJob): Promise<PodRes
 
     const verdict = await validateUpload(job.filename, original.length, original);
     if (!verdict.ok) throw new Fail(verdict.code);
-    const optimized = verdict.info.format === "glb" ? await optimizeGlb(original) : await toSpz(original, job.filename, verdict.info.splats ?? 0);
+    const optimized = verdict.info.format === "glb" ? await optimizeGlb(original, { anchor: job.kind === "asset" }) : await toSpz(original, job.filename, verdict.info.splats ?? 0);
     const delivered = checkDelivered(job.kind, { ...optimized, bytes: optimized.bytes.length });
     if (!delivered.ok) throw new Fail(delivered.code);
     const poster = await deps.poster(optimized);
@@ -75,7 +75,7 @@ export async function processJob(deps: ProcessDeps, job: PodJob): Promise<PodRes
       const put = await deps.fetch(url, { method: "PUT", body: body as BodyInit, headers: { "content-type": type, "cache-control": MEDIA_CACHE_CONTROL }, redirect: "error" });
       if (!put.ok) throw new Fail("publish_failed");
     }
-    return { ok: true, format: optimized.format, bytes: optimized.bytes.length, triangles: optimized.triangles, splats: optimized.splats };
+    return { ok: true, format: optimized.format, bytes: optimized.bytes.length, triangles: optimized.triangles, splats: optimized.splats, footprint: optimized.footprint, animated: optimized.animated, has_sound: optimized.has_sound };
   } catch (e) {
     return { ok: false, code: e instanceof Fail ? e.code : "optimize_failed" };
   }

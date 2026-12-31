@@ -13,6 +13,8 @@ export interface Tile {
   scheduledAt?: string;
   /** A repost of someone else's post (TRI-62): listed under Reposts with a marker, never under Assets or Worlds. */
   repost?: boolean;
+  /** Library only (TRI-61): not in the feed, shown to its owner marked "Library". */
+  library?: boolean;
   editable?: boolean;
   /** Tapping opens the post in the feed. False for posts the feed cannot show yet (still processing, so no delivered media). */
   openable: boolean;
@@ -45,7 +47,7 @@ export function mountGrid(host: HTMLElement, onOpen: (t: Tile) => void, onEdit?:
             <span class="kind">${icon(t.kind)}</span>
             <span class="cap">${esc(t.title)}</span>
           </button>
-          ${t.scheduledAt ? `<span class="state">Scheduled · ${esc(new Date(t.scheduledAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}</span>` : t.draft ? `<span class="state">Draft</span>` : t.repost ? `<span class="state">Reposted</span>` : ""}
+          ${t.scheduledAt ? `<span class="state">Scheduled · ${esc(new Date(t.scheduledAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}</span>` : t.draft ? `<span class="state">Draft</span>` : t.repost ? `<span class="state">Reposted</span>` : t.library ? `<span class="state">Library</span>` : ""}
           ${t.editable ? `<button type="button" class="btn secondary edit" aria-label="Edit ${esc(t.title)}">Edit</button>` : ""}
         </div>`,
       )

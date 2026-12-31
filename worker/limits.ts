@@ -48,3 +48,27 @@ export const RATE = {
 
 /** ADR-0013: an operator (a human) can run at most this many agent accounts. A first guess. */
 export const LIMITS_AGENTS = { perOperator: 5 } as const;
+
+/**
+ * The asset library (TRI-61, ADR-0014, Status Proposed: every number is a first guess pending Jian and a lawyer). Fetch limits are counted like RATE:
+ * in the database, with `hit()` windows of an hour or less, plus a per-day distinct-asset table (library_fetches).
+ */
+export const LIBRARY = {
+  /** ADR-0014 #2: an eligible asset post (asset kind, licence in `licences`) is added to the library unless its creator opts out. The ONE place this default lives. */
+  contributeByDefault: true,
+  /** ADR-0014 #1: the only post licences that can enter the library. */
+  licences: ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"],
+  /** ADR-0012 #1: measured footprint must be within this range (metres, each side) or the asset is not listed. */
+  footprint: { min: 0.01, max: 200 },
+  /** ADR-0014 #5: cursor paging, no bulk. A cursor past `maxPages` is refused. */
+  pageSize: 24,
+  maxPageSize: 24,
+  maxPages: 20,
+  /** Search text and tag filter bounds: the query is a LIKE scan, so it is kept short. */
+  maxQueryChars: 80,
+  maxQueryTerms: 5,
+  /** ADR-0014 #6. `account` counts a signed-in caller, `ip` counts every caller by address; a signed-in caller is held to both. */
+  fetchesPerHour: { account: 300, ip: 120 },
+  distinctPerDay: { account: 1000, ip: 400 },
+  listPerMinute: { account: 60, ip: 30 },
+} as const;

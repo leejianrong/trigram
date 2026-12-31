@@ -1,5 +1,6 @@
 import type { Db } from "../worker/api/db";
 import type { PodJob, PodResult } from "./process";
+import { syncLibrary } from "../worker/api/library";
 
 export interface JobDeps {
   db: Db;
@@ -41,9 +42,10 @@ export async function runJob(deps: JobDeps, mediaId: string): Promise<JobResult>
     return { ok: false, code: result.code };
   }
   await deps.db
-    .prepare("UPDATE media SET optimized_key = ?, poster_key = ?, format = ?, bytes_optimized = ?, triangles = ?, splats = ?, error_code = NULL WHERE id = ?")
-    .bind(modelKey, posterKey, result.format, result.bytes, result.triangles ?? null, result.splats ?? null, row.id)
+    .prepare("UPDATE media SET optimized_key = ?, poster_key = ?, format = ?, bytes_optimized = ?, triangles = ?, splats = ?, footprint_w = ?, footprint_d = ?, footprint_h = ?, animated = ?, has_sound = ?, error_code = NULL WHERE id = ?")
+    .bind(modelKey, posterKey, result.format, result.bytes, result.triangles ?? null, result.splats ?? null, result.footprint?.w ?? null, result.footprint?.d ?? null, result.footprint?.h ?? null, result.animated === undefined ? null : result.animated ? 1 : 0, result.has_sound === undefined ? null : result.has_sound ? 1 : 0, row.id)
     .run();
   await deps.db.prepare("UPDATE posts SET status = CASE WHEN publish_at IS NULL THEN 'published' ELSE status END, approved_at = CASE WHEN media_id = ? THEN approved_at ELSE NULL END, approved_by = CASE WHEN media_id = ? THEN approved_by ELSE NULL END, media_id = ?, version = version + 1 WHERE id = ? AND status != 'removed'").bind(row.id, row.id, row.id, row.post_id).run();
+  await syncLibrary(deps.db, row.post_id); // an eligible asset post gets a new library version for this glb (scheduled posts: listed once published)
   return { ok: true, bytes: result.bytes };
 }

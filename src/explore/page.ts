@@ -18,6 +18,7 @@ export function mountExplore(host: HTMLElement, items: FeedItem[], open: (id: st
     <div class="explore-inner">
       <label class="search">${icon("explore")}<input type="search" placeholder="Search" aria-label="Search posts" autocomplete="off" enterkeyhint="search" /></label>
       <div class="chips" role="group" aria-label="Filter">${FILTERS.map((f) => `<button type="button" class="chip" data-filter="${f.id}" aria-pressed="${f.id === "all"}">${f.label}</button>`).join("")}</div>
+      <p class="lib-link"><a href="/library">Browse the asset library</a></p>
       <div class="grid"></div>
       <div class="none" hidden><p></p><button type="button" class="btn secondary">Clear search</button></div>
     </div>`;

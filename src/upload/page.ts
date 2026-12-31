@@ -1,5 +1,6 @@
 import "../styles/pages.css";
 import { importFromLink, UploadError, uploadFile } from "./client";
+import { libraryFieldset, wireLibrary } from "../library/choice";
 import { formatBytes, kindForFile, reasonFor } from "./reasons";
 
 export const LICENSES: [string, string][] = [
@@ -41,6 +42,7 @@ export function mountUpload(host: HTMLElement): void {
         <label>Title<input name="title" maxlength="120" autocomplete="off" required /></label>
         <label>Licence<select name="license">${LICENSES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
         <label class="check"><input type="checkbox" name="download" /> Let people download it</label>
+        ${libraryFieldset()}
       </div>
       <div class="human"></div>
       <progress class="meter" max="100" value="0" hidden></progress>
@@ -51,11 +53,16 @@ export function mountUpload(host: HTMLElement): void {
   const file = form.elements.namedItem("file") as HTMLInputElement;
   const title = form.elements.namedItem("title") as HTMLInputElement;
   const license = form.elements.namedItem("license") as HTMLSelectElement;
+  license.value = "CC-BY-4.0"; // ADR-0014 #2: the library default is selected, credit required
   const download = form.elements.namedItem("download") as HTMLInputElement;
   const fields = form.querySelector<HTMLElement>(".fields")!;
   const meter = form.querySelector<HTMLProgressElement>(".meter")!;
   const status = form.querySelector<HTMLElement>(".status")!;
   const submit = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  const link = form.elements.namedItem("link") as HTMLInputElement;
+  const kindNow = () => kindForFile(file.files?.[0]?.name ?? link.value.trim().split("?")[0]!);
+  const libraryChoice = wireLibrary(form, kindNow, () => license.value);
+  const syncLibrary = () => license.dispatchEvent(new Event("change"));
   const dropTitle = form.querySelector<HTMLElement>(".drop-title")!;
   const dropHint = form.querySelector<HTMLElement>(".drop-hint")!;
 
@@ -64,7 +71,6 @@ export function mountUpload(host: HTMLElement): void {
     status.textContent = text;
     status.dataset.tone = tone;
   };
-  const link = form.elements.namedItem("link") as HTMLInputElement;
   const ready = () => (submit.disabled = (!file.files?.[0] && !link.value.trim()) || title.value.trim() === "");
 
   file.addEventListener("change", () => {
@@ -72,6 +78,7 @@ export function mountUpload(host: HTMLElement): void {
     fields.hidden = !f;
     say("");
     if (!f) return;
+    syncLibrary();
     dropTitle.textContent = f.name;
     dropHint.textContent = `${formatBytes(f.size)} · ${kindForFile(f.name) === "asset" ? "3D asset" : "World"}`;
     if (!title.value) title.value = f.name.replace(/\.[^.]+$/, "");
@@ -81,6 +88,7 @@ export function mountUpload(host: HTMLElement): void {
   link.addEventListener("input", () => {
     const has = link.value.trim() !== "";
     fields.hidden = !has && !file.files?.[0];
+    syncLibrary();
     if (has && !title.value) title.value = decodeURIComponent(link.value.split("?")[0]!.split("/").pop() ?? "").replace(/\.[^.]+$/, "");
     ready();
   });
@@ -95,7 +103,7 @@ export function mountUpload(host: HTMLElement): void {
     meter.value = 0;
     say("Uploading…");
     try {
-      const postId = await createDraft({ kind: kindForFile(f?.name ?? url.split("?")[0]!), title: title.value.trim(), license: license.value, download_allowed: download.checked });
+      const postId = await createDraft({ kind: kindForFile(f?.name ?? url.split("?")[0]!), title: title.value.trim(), license: license.value, download_allowed: download.checked, ...(libraryChoice() ? { library: libraryChoice() } : {}) });
       if (f) {
         await uploadFile(postId, f, (sent, total) => {
           meter.value = Math.round((sent / total) * 100);

@@ -91,6 +91,7 @@ export async function resolveReport(db: Db, store: Bucket | undefined, actor: st
   }
   await db.prepare("UPDATE posts SET status = 'removed', version = version + 1, updated_at = ? WHERE id = ?").bind(at, r.post_id).run();
   await db.prepare("UPDATE reports SET status = 'actioned', resolved_at = ?, resolved_by = ?, resolution_note = ? WHERE post_id = ? AND status = 'open'").bind(at, actor, text, r.post_id).run();
+  await db.prepare("UPDATE assets SET removed_at = ? WHERE post_id = ? AND removed_at IS NULL").bind(at, r.post_id).run(); // ADR-0014 #9: the library entry goes with the post
   const revoked = await revokeDelivery(db, store, r.post_id);
   await log(db, actor, "takedown", "post", r.post_id, `${text}${text ? " " : ""}[report ${r.id}; objects deleted ${revoked.deleted}, failed ${revoked.failed}]`, at);
   return { report_id: r.id, status: "actioned" as const, post_id: r.post_id, post_status: "removed" as const, revoked };
@@ -103,6 +104,7 @@ export async function restorePost(db: Db, actor: string, postId: string, body: u
   if (p.status !== "removed") throw new ApiError("conflict", "This post is not removed");
   const at = new Date(nowMs).toISOString();
   await db.prepare("UPDATE posts SET status = 'published', version = version + 1, updated_at = ? WHERE id = ?").bind(at, postId).run();
+  await db.prepare("UPDATE assets SET removed_at = NULL WHERE post_id = ?").bind(postId).run();
   await log(db, actor, "restore", "post", postId, note((body as { note?: unknown } | null)?.note), at);
   return { post_id: postId, post_status: "published" as const };
 }

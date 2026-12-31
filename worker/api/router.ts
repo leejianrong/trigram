@@ -12,6 +12,7 @@ import { addFeedback, listFeedback, markCollected } from "./feedback";
 import { fileReport, listReports, resolveReport, restorePost } from "./moderation";
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
 import { getFeed, parseAgents } from "./feed";
+import { countFetch, countList, getAsset, listLibrary, parseListQuery, syncLibrary } from "./library";
 import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access";
 import { setRepost, parseQuote } from "./reposts";
 import { approvePost, adminSchedule, clearSchedule, mySchedule, parsePublishAt, reschedulePost, setDailyCap, setPaused, setPublishing, setSchedule } from "./schedule";
@@ -174,6 +175,20 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       return json(await getFeed(env.DB, { nowMs: now, viewer: auth?.id, limit: url.searchParams.get("limit"), cursor: url.searchParams.get("cursor"), agents: parseAgents(url.searchParams) }));
     }
 
+    // The asset library (TRI-61, ADR-0014). Read only, paged, one asset per request: there is deliberately no bulk, export or archive route.
+    if (path === "/library" || path.startsWith("/library/")) {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      if (path === "/library") {
+        await countList(env.DB, auth, clientIp(req), now);
+        return json(await listLibrary(env.DB, parseListQuery(url.searchParams)));
+      }
+      const lb = /^\/library\/([\w-]+)(?:\/versions\/(\d{1,6}))?$/.exec(path);
+      if (!lb) throw new ApiError("not_found", "No such endpoint");
+      const asset = await getAsset(env.DB, lb[1]!, lb[2] ? Number(lb[2]) : null, auth?.id);
+      await countFetch(env.DB, auth, clientIp(req), asset.id, now);
+      return json(asset);
+    }
+
     // A profile's posts. The owner sees their drafts too; everyone else only what is published.
     const us = /^\/users\/([\w-]+)\/posts$/.exec(path);
     if (us) {
@@ -277,7 +292,10 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
         if (post?.status === "removed") throw goneError();
         if (!post) throw new ApiError("not_found", "No such post");
         if (post.owner_id !== me.id) throw new ApiError("forbidden", "This is not your post");
-        return json(await updatePost(env.DB, post, await readJson(req)));
+        const patch = await readJson(req);
+        const updated = await updatePost(env.DB, post, patch);
+        await syncLibrary(env.DB, post.id, { withdraw: (patch as { library?: { add?: unknown } }).library?.add === false });
+        return json(updated);
       }
       if (post?.status === "removed") throw goneError(); // for everyone, owner and operator too: no content, no title
       // A draft is private to its owner; to everyone else it does not exist.

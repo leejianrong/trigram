@@ -52,6 +52,27 @@ describe("optimizeGlb", () => {
   });
 });
 
+describe("optimizeGlb measures the footprint (ADR-0012)", () => {
+  it("reports the extents of the delivered glb and, for assets, moves it to its anchor", async () => {
+    const plain = await optimizeGlb(fixture("sphere.glb"));
+    expect(plain.footprint!.w).toBeGreaterThan(0);
+    expect(plain.animated).toBe(false);
+    expect(plain.has_sound).toBe(false);
+    const out = await optimizeGlb(fixture("sphere.glb"), { anchor: true });
+    expect(out.footprint!.w).toBeCloseTo(plain.footprint!.w, 3);
+    const { NodeIO } = await import("@gltf-transform/core");
+    const { ALL_EXTENSIONS } = await import("@gltf-transform/extensions");
+    const { getBounds } = await import("@gltf-transform/functions");
+    const { MeshoptDecoder } = await import("meshoptimizer");
+    await MeshoptDecoder.ready;
+    const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder }).readBinary(out.bytes);
+    const { min, max } = getBounds(doc.getRoot().listScenes()[0]!);
+    expect(min[1]).toBeCloseTo(0, 3); // lowest point on y = 0
+    expect((min[0] + max[0]) / 2).toBeCloseTo(0, 3); // centred on x and z
+    expect((min[2] + max[2]) / 2).toBeCloseTo(0, 3);
+  });
+});
+
 describe("optimizeGlb with emitters", () => {
   it("keeps an empty marker node that carries extras.emit (prune drops other empty nodes) and the validator accepts it", async () => {
     const io = new NodeIO();
