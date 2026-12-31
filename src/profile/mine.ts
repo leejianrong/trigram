@@ -1,14 +1,11 @@
 import { aiBadge } from "../ui/badge";
+import { apiHeaders } from "../auth/headers";
 import { icon } from "../ui/icons";
 import { openEditor, type EditablePost } from "./edit";
 
 interface Me { id: string; handle: string; display_name: string; kind: string }
 interface Mine extends EditablePost { kind: "asset" | "world"; status: string }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-export const apiHeaders = (): Record<string, string> => {
-  const dev = localStorage.getItem("trigram.devUser");
-  return { "x-trigram-csrf": "1", ...(dev ? { "x-dev-user": dev } : {}) };
-};
 const get = async <T>(path: string): Promise<T | null> => {
   const res = await fetch(`/api/v1${path}`, { headers: apiHeaders() }).catch(() => null);
   return res?.ok ? ((await res.json().catch(() => null)) as T | null) : null;
@@ -19,6 +16,7 @@ export async function showMine(host: HTMLElement, open: (id: string) => void): P
   const me = await get<Me>("/me");
   const list = me && (await get<{ posts: Mine[] }>(`/users/${encodeURIComponent(me.id)}/posts`));
   if (!me || !list) return;
+  const social = await get<{ followers: number; following_count: number }>(`/users/${encodeURIComponent(me.id)}`);
   host.querySelector(".mine")?.remove();
   const house = host.querySelector<HTMLElement>(".profile-inner:not(.mine)")!;
   const view = document.createElement("div");
@@ -31,7 +29,7 @@ export async function showMine(host: HTMLElement, open: (id: string) => void): P
       <header class="profile-head">
         <img class="profile-avatar" src="/avatar.svg" alt="" width="96" height="96" />
         <div class="profile-id"><h1>${esc(me.display_name)} ${aiBadge(me.kind)}</h1><p class="handle">@${esc(me.handle)}</p></div>
-        <dl class="stats"><div><dt>Posts</dt><dd>${posts.length}</dd></div></dl>
+        <dl class="stats"><div><dt>Posts</dt><dd>${posts.length}</dd></div>${social ? `<div><dt>Followers</dt><dd>${social.followers}</dd></div><div><dt>Following</dt><dd>${social.following_count}</dd></div>` : ""}</dl>
       </header>
       ${posts.length ? "" : `<p class="status">Nothing here yet. Upload something to get started.</p>`}
       <div class="grid">${posts

@@ -23,10 +23,26 @@ export interface Post {
   version: number;
   created_at: string;
   updated_at: string;
+  /** Likes and comments from accounts that are not disabled (TRI-16). */
+  likes: number;
+  comments: number;
+  /** Whether the viewer liked it. Present only when the request is signed in. */
+  liked?: boolean;
 }
 
-type Row = Omit<Post, "download_allowed" | "tags"> & { download_allowed: number; tags: string };
-const toPost = (r: Row): Post => ({ ...r, download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[] });
+type Row = Omit<Post, "download_allowed" | "tags" | "liked"> & { download_allowed: number; tags: string; liked: number | null };
+const toPost = (r: Row): Post => {
+  const { liked, ...rest } = r;
+  return { ...rest, download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), ...(liked === null ? {} : { liked: Number(liked) > 0 }) };
+};
+/** Columns for every post read: the author's kind, the live counts, and (with a viewer) whether they liked it. Binds one value when `viewer` is given. */
+const SELECT = (viewer: string | undefined) =>
+  `SELECT p.*, u.kind AS owner_kind,
+    (SELECT COUNT(*) FROM likes l JOIN users lu ON lu.id = l.user_id WHERE l.post_id = p.id AND lu.disabled_at IS NULL) AS likes,
+    (SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id = c.author_id WHERE c.post_id = p.id AND cu.disabled_at IS NULL) AS comments,
+    ${viewer === undefined ? "NULL" : "(SELECT COUNT(*) FROM likes WHERE post_id = p.id AND user_id = ?)"} AS liked
+   FROM posts p JOIN users u ON u.id = p.owner_id`;
+const viewerBind = (viewer: string | undefined) => (viewer === undefined ? [] : [viewer]);
 
 export interface NewPost { kind: Post["kind"]; title: string; description: string; tags: string[]; license: Post["license"]; download_allowed: boolean }
 
@@ -52,24 +68,24 @@ export async function createPost(db: Db, ownerId: string, p: NewPost, id: string
     .prepare("INSERT INTO posts (id, owner_id, kind, title, description, tags, license, download_allowed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(id, ownerId, p.kind, p.title, p.description, JSON.stringify(p.tags), p.license, p.download_allowed ? 1 : 0)
     .run();
-  return (await getPost(db, id))!;
+  return (await getPost(db, id, ownerId))!;
 }
 
-export async function getPost(db: Db, id: string): Promise<Post | null> {
-  const r = await db.prepare("SELECT p.*, u.kind AS owner_kind FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.id = ?").bind(id).first<Row>();
+export async function getPost(db: Db, id: string, viewer?: string): Promise<Post | null> {
+  const r = await db.prepare(`${SELECT(viewer)} WHERE p.id = ?`).bind(...viewerBind(viewer), id).first<Row>();
   return r ? toPost(r) : null;
 }
 
-export async function listPublished(db: Db, limit = 50): Promise<Post[]> {
-  const { results } = await db.prepare("SELECT p.*, u.kind AS owner_kind FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.status = 'published' ORDER BY p.created_at DESC, p.id LIMIT ?").bind(Math.min(limit, 100)).all<Row>();
+export async function listPublished(db: Db, limit = 50, viewer?: string): Promise<Post[]> {
+  const { results } = await db.prepare(`${SELECT(viewer)} WHERE p.status = 'published' ORDER BY p.created_at DESC, p.id LIMIT ?`).bind(...viewerBind(viewer), Math.min(limit, 100)).all<Row>();
   return results.map(toPost);
 }
 
 /** Published and draft posts of one owner, newest first. Pass `publishedOnly` for anyone but the owner. */
-export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolean, limit = 100): Promise<Post[]> {
+export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolean, limit = 100, viewer?: string): Promise<Post[]> {
   const { results } = await db
-    .prepare(`SELECT p.*, u.kind AS owner_kind FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.owner_id = ?${publishedOnly ? " AND p.status = 'published'" : " AND p.status != 'removed'"} ORDER BY p.created_at DESC, p.id LIMIT ?`)
-    .bind(ownerId, Math.min(limit, 100))
+    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ?${publishedOnly ? " AND p.status = 'published'" : " AND p.status != 'removed'"} ORDER BY p.created_at DESC, p.id LIMIT ?`)
+    .bind(...viewerBind(viewer), ownerId, Math.min(limit, 100))
     .all<Row>();
   return results.map(toPost);
 }
@@ -88,7 +104,7 @@ export async function updatePost(db: Db, post: Post, body: unknown): Promise<Pos
     .prepare("UPDATE posts SET title = ?, description = ?, tags = ?, license = ?, download_allowed = ?, version = version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND version = ?")
     .bind(next.title, next.description, JSON.stringify(next.tags), next.license, next.download_allowed ? 1 : 0, post.id, b.version)
     .run();
-  const now = (await getPost(db, post.id))!;
+  const now = (await getPost(db, post.id, post.owner_id))!;
   if (r.meta.changes === 0) throw new ApiError("stale_version", "This post changed since you opened it", { current: now });
   return now;
 }

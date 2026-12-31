@@ -8,6 +8,7 @@ import { checkQuota } from "./quota";
 import { hit } from "./ratelimit";
 import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
+import { addComment, getProfile, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
 import { createPost, getPost, listByOwner, listPublished, parseNewPost, updatePost } from "./posts";
 
 export interface ApiEnv extends TurnstileEnv, OperatorEnv {
@@ -26,6 +27,10 @@ function mustAuth(auth: Auth | null): Auth {
   if (!auth) throw new ApiError("unauthenticated", "Sign in to do this");
   return auth;
 }
+/** Dev stub: users appear on first use, so a like or comment from `x-dev-user` has a row to point at. */
+const ensureDevUser = async (db: Db, auth: Auth) => {
+  if (auth.via === "dev") await db.prepare("INSERT INTO users (id, handle, display_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(auth.id, auth.id, auth.id).run();
+};
 const clientIp = (req: Request) => req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 const readJson = (req: Request) => req.json().catch(() => { throw new ApiError("invalid_body", "Body must be valid JSON"); });
 
@@ -89,10 +94,10 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (method === "POST") {
         const owner = mustAuth(auth).id;
         const b = await readJson(req);
-        if (auth!.via === "dev") await env.DB.prepare("INSERT INTO users (id, handle, display_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(owner, owner, owner).run(); // dev stub: users appear on first use
+        await ensureDevUser(env.DB, auth!);
         return json(await createPost(env.DB, owner, parseNewPost(b)), 201);
       }
-      if (method === "GET") return json({ posts: await listPublished(env.DB, Number(url.searchParams.get("limit")) || 50) });
+      if (method === "GET") return json({ posts: await listPublished(env.DB, Number(url.searchParams.get("limit")) || 50, auth?.id) });
       throw new ApiError("method_not_allowed", `${method} is not supported on /posts`);
     }
 
@@ -100,13 +105,47 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     const us = /^\/users\/([\w-]+)\/posts$/.exec(path);
     if (us) {
       if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
-      return json({ posts: await listByOwner(env.DB, us[1]!, auth?.id !== us[1]) });
+      return json({ posts: await listByOwner(env.DB, us[1]!, auth?.id !== us[1], 100, auth?.id) });
+    }
+
+    const prof = /^\/users\/([\w-]+)$/.exec(path);
+    if (prof) {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      return json(await getProfile(env.DB, prof[1]!, auth?.id));
+    }
+    const fol = /^\/users\/([\w-]+)\/follow$/.exec(path);
+    if (fol) {
+      if (method !== "PUT" && method !== "DELETE") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      await ensureDevUser(env.DB, me);
+      return json(await setFollow(env.DB, me, fol[1]!, method === "PUT"));
+    }
+    const lk = /^\/posts\/([\w-]+)\/like$/.exec(path);
+    if (lk) {
+      if (method !== "PUT" && method !== "DELETE") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      await ensureDevUser(env.DB, me);
+      return json(await setLike(env.DB, await visiblePost(env.DB, lk[1]!, me.id), me, method === "PUT"));
+    }
+    const cm = /^\/posts\/([\w-]+)\/comments$/.exec(path);
+    if (cm) {
+      if (method === "GET") {
+        const post = await visiblePost(env.DB, cm[1]!, auth?.id);
+        return json(await listComments(env.DB, post.id, Number(url.searchParams.get("limit")), url.searchParams.get("after")));
+      }
+      if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      const text = parseComment(await readJson(req));
+      const post = await visiblePost(env.DB, cm[1]!, me.id);
+      if (!(await hit(env.DB, `c:${me.id}`, RATE.commentsPerMinute, 60, now))) throw new ApiError("rate_limited", `Slow down: at most ${RATE.commentsPerMinute} comments a minute`);
+      await ensureDevUser(env.DB, me);
+      return json(await addComment(env.DB, post, me, text, now), 201);
     }
 
     const m = /^\/posts\/([\w-]+)$/.exec(path);
     if (m) {
       if (method !== "GET" && method !== "PATCH") throw new ApiError("method_not_allowed", `${method} is not supported on /posts/:id`);
-      const post = await getPost(env.DB, m[1]!);
+      const post = await getPost(env.DB, m[1]!, auth?.id);
       if (method === "PATCH") {
         const me = mustAuth(auth);
         if (!post || (post.status === "removed")) throw new ApiError("not_found", "No such post");

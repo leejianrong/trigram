@@ -1,0 +1,19 @@
+/* Comments bottom sheet (lazy chunk). Chrome colours: it follows the system theme, not the dark stage. */
+.sheet-backdrop { position: fixed; inset: 0; z-index: calc(var(--z-debug) + 2); display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); }
+.sheet { width: min(100%, 560px); max-height: 75dvh; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--paper); color: var(--ink); overflow-y: auto; animation: sheet-up var(--dur) var(--ease); }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.sheet header { display: flex; align-items: center; justify-content: space-between; }
+.sheet h2 { margin: 0; font-size: var(--text-md); }
+.sheet .close { min-width: 44px; min-height: 44px; font-size: var(--text-lg); }
+.comment-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.comment-list .who { margin: 0; font-size: var(--text-sm); display: flex; align-items: center; gap: var(--space-2); }
+.comment-list .handle { color: var(--muted); }
+.comment-list .body { margin: var(--space-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sheet .status { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.sheet .status:empty { display: none; }
+.sheet form { display: flex; gap: var(--space-2); align-items: flex-end; }
+.sheet textarea { flex: 1; min-height: 44px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sunken); color: var(--ink); font: inherit; resize: none; }
+.sheet .signin { margin: 0; font-size: var(--text-sm); }
+.sheet .signin a { color: var(--accent); font-weight: 600; }
+.sheet .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

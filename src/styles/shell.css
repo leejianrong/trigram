@@ -33,6 +33,9 @@ body.has-page .tabs { display: none; }
 .actions { position: absolute; z-index: var(--z-controls); right: var(--space-2); bottom: calc(var(--bar-h) + var(--space-4)); display: flex; flex-direction: column; gap: var(--space-2); }
 .action { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--stage-ink); filter: drop-shadow(0 1px 3px var(--scrim)); }
 .action .icon { width: 28px; height: 28px; }
+.action { position: relative; }
+.action .count { position: absolute; bottom: -2px; left: 0; right: 0; font-size: var(--text-xs); font-weight: 600; text-align: center; }
+.action[aria-pressed=true] .icon { color: var(--like); fill: currentColor; }
 .slot[data-entered] .actions { display: none; }
 
 .bar .brand { display: none; }

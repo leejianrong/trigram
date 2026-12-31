@@ -1,7 +1,7 @@
 import { parseTags } from "../feed/tags";
 import { LICENSES } from "../upload/page";
 import { aiBadge } from "../ui/badge";
-import { apiHeaders } from "./mine";
+import { apiHeaders } from "../auth/headers";
 
 export interface EditablePost { id: string; title: string; description: string; tags: string[]; license: string; download_allowed: boolean; version: number }
 
