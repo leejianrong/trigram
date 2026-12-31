@@ -924,3 +924,27 @@ test("a /p/<id> link to an API post outside the first page fetches it and opens 
   expect(new URL(page.url()).pathname).toBe("/p/api-9");
   expect(errors).toEqual([]);
 });
+
+test("More on an API post opens the report sheet and sends the reason; signed out it asks to sign in", async ({ page }) => {
+  const { errors } = await routeFixtures(page);
+  const reports: unknown[] = [];
+  let signedIn = true;
+  await page.route("**/api/v1/feed*", (route) => route.fulfill(fulfillJson({ posts: [apiPost("api-1")], next: null })));
+  await page.route("**/api/v1/me", (route) => route.fulfill(signedIn ? fulfillJson({ id: "u-bob", handle: "bob", display_name: "Bob", kind: "human", operator: false }) : fulfillJson({ error: { code: "unauthenticated", message: "x" } }, 401)));
+  await page.route("**/api/v1/posts/api-1/report", (route) => { reports.push(route.request().postDataJSON()); return route.fulfill(fulfillJson({ id: "r1", status: "open" }, 201)); });
+  await page.goto("/?media=https://fixtures.test");
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  const slot = page.locator('#feed .slot[data-id="api-1"]');
+  await slot.locator(".action[aria-label=More]").click();
+  const sheet = page.locator(".sheet.report");
+  await sheet.getByLabel("Spam").check();
+  await sheet.locator("textarea").fill("ads");
+  await sheet.getByRole("button", { name: "Send report" }).click();
+  await expect(page.locator(".toast")).toHaveText("Report sent");
+  await expect(sheet).toHaveCount(0);
+  expect(reports).toEqual([{ reason: "spam", note: "ads" }]);
+  signedIn = false;
+  await slot.locator(".action[aria-label=More]").click();
+  await expect(sheet.locator(".signin")).toContainText("Sign in");
+  expect(errors.filter((e) => !e.includes("401"))).toEqual([]);
+});

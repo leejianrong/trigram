@@ -42,6 +42,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     profile: () => undefined, // drawn on first visit, see go()
     upload: (el) => mountUpload(el),
     user: (el) => { const key = userFromPath(location.pathname); if (key) void import("../profile/user").then((m) => m.mountUser(el, key, open, canOpen)); }, // lazy; only a direct visit to /u/<id> needs it
+    admin: (el) => { if (pageFromPath(location.pathname) === "admin") void import("../admin/reports").then((m) => m.mountAdminReports(el)); }, // lazy; operators open /admin/reports directly
     login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it
   };
   for (const p of PAGES) {

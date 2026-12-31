@@ -8,7 +8,8 @@ import { checkQuota } from "./quota";
 import { hit } from "./ratelimit";
 import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
-import { addComment, getProfile, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
+import { fileReport, listReports, resolveReport, restorePost } from "./moderation";
+import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
 import { getFeed } from "./feed";
 import { createPost, getPost, listByOwner, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
 
@@ -22,6 +23,8 @@ export interface ApiEnv extends TurnstileEnv, OperatorEnv {
   DEV_AUTH?: string;
   /** Public origin of the media bucket, e.g. `https://media.example.com`. Optimized files and posters are served from `<base>/<key>`. Unset: no post carries media and the feed is empty. */
   MEDIA_PUBLIC_BASE?: string;
+  /** The public media bucket (Garage, or R2 when the Worker gets a binding), written by the optimizer. Takedown deletes a removed post's delivered files from it. Unset: takedown still hides the post but cannot delete files. */
+  MEDIA_STORE?: Bucket;
   /** Called (not awaited) once an original is stored, to start processing it. The Node server runs the optimizer pod here. */
   afterUpload?: (mediaId: string) => void;
 }
@@ -57,7 +60,11 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
 
     if (path === "/config") return json({ turnstile_site_key: env.TURNSTILE_SITE_KEY ?? null });
 
-    if (path === "/me") return json(await getMe(env.DB, mustAuth(auth)));
+    if (path === "/me") {
+      const me = mustAuth(auth);
+      const ids = (env.OPERATOR_IDS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+      return json({ ...(await getMe(env.DB, me)), operator: me.kind === "human" && ids.includes(me.id) }); // for the UI only; the endpoints check again
+    }
 
     // Redeem a login token for a session cookie. Not cookie-authenticated, so no CSRF header; its own rate limit per address.
     if (path === "/auth/token" && method === "POST") {
@@ -93,6 +100,23 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (ag[2] && method === "DELETE") return json(await revokeAgentToken(env.DB, op, ag[1]!, ag[2], now));
       throw new ApiError("method_not_allowed", `${method} is not supported here`);
     }
+
+    // Moderation (TRI-18): operators only, the same gate as the agent endpoints. Reports are filed at /posts/:id/report.
+    if (path === "/admin/reports" && method === "GET") {
+      await requireOperator(req, env, auth);
+      return json(await listReports(env.DB, url.searchParams.get("status"), Number(url.searchParams.get("limit"))));
+    }
+    const rs = /^\/admin\/reports\/([\w-]+)\/resolve$/.exec(path);
+    if (rs && method === "POST") {
+      const op = await requireOperator(req, env, auth);
+      return json(await resolveReport(env.DB, env.MEDIA_STORE, op, rs[1]!, await readJson(req), now));
+    }
+    const rp = /^\/admin\/posts\/([\w-]+)\/restore$/.exec(path);
+    if (rp && method === "POST") {
+      const op = await requireOperator(req, env, auth);
+      return json(await restorePost(env.DB, op, rp[1]!, await req.json().catch(() => ({})), now));
+    }
+    if (path.startsWith("/admin/")) throw new ApiError("method_not_allowed", `${method} is not supported here`);
 
     if (path === "/posts") {
       if (method === "POST") {
@@ -136,6 +160,16 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       await ensureDevUser(env.DB, me);
       return json(await setLike(env.DB, await visiblePost(env.DB, lk[1]!, me.id), me, method === "PUT"));
     }
+    const rpt = /^\/posts\/([\w-]+)\/report$/.exec(path);
+    if (rpt) {
+      if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      await ensureDevUser(env.DB, me);
+      const { report, created } = await fileReport(env.DB, rpt[1]!, me, await readJson(req), async () => {
+        if (!(await hit(env.DB, `r:${me.id}`, RATE.reportsPerHour, 3600, now))) throw new ApiError("rate_limited", `You can send at most ${RATE.reportsPerHour} reports an hour`);
+      });
+      return json({ id: report.id, post_id: report.post_id, reason: report.reason, note: report.note, status: report.status, created_at: report.created_at }, created ? 201 : 200);
+    }
     const cm = /^\/posts\/([\w-]+)\/comments$/.exec(path);
     if (cm) {
       if (method === "GET") {
@@ -157,10 +191,12 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const post = await getPost(env.DB, m[1]!, auth?.id);
       if (method === "PATCH") {
         const me = mustAuth(auth);
-        if (!post || (post.status === "removed")) throw new ApiError("not_found", "No such post");
+        if (post?.status === "removed") throw goneError();
+        if (!post) throw new ApiError("not_found", "No such post");
         if (post.owner_id !== me.id) throw new ApiError("forbidden", "This is not your post");
         return json(await updatePost(env.DB, post, await readJson(req)));
       }
+      if (post?.status === "removed") throw goneError(); // for everyone, owner and operator too: no content, no title
       // A draft is private to its owner; to everyone else it does not exist.
       const visible = post && (post.status === "published" || auth?.id === post.owner_id);
       if (!post || !visible) throw new ApiError("not_found", "No such post");
@@ -175,6 +211,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const owner = me.id;
       const post = await getPost(env.DB, up[1]!);
       if (!post) throw new ApiError("not_found", "No such post");
+      if (post.status === "removed") throw goneError();
       if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
       const nm = parseNewMedia(await readJson(req));
       await requireHuman(req, env, me.kind);
@@ -191,6 +228,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const owner = me.id;
       const post = await getPost(env.DB, imp[1]!);
       if (!post) throw new ApiError("not_found", "No such post");
+      if (post.status === "removed") throw goneError();
       if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
       const url = parseImportUrl(((await readJson(req)) as { url?: unknown } | null)?.url);
       await requireHuman(req, env, me.kind);
@@ -211,6 +249,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const media = await getMedia(env.DB, put[1]!);
       const post = media && (await getPost(env.DB, media.post_id));
       if (!media || !post) throw new ApiError("not_found", "No such upload");
+      if (post.status === "removed") throw goneError();
       if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your upload");
       const done = await storeOriginal(env.DB, env.UPLOADS, media, req);
       env.afterUpload?.(done.id);

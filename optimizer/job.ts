@@ -44,6 +44,6 @@ export async function runJob(deps: JobDeps, mediaId: string): Promise<JobResult>
     .prepare("UPDATE media SET optimized_key = ?, poster_key = ?, format = ?, bytes_optimized = ?, triangles = ?, splats = ?, error_code = NULL WHERE id = ?")
     .bind(modelKey, posterKey, result.format, result.bytes, result.triangles ?? null, result.splats ?? null, row.id)
     .run();
-  await deps.db.prepare("UPDATE posts SET status = 'published', media_id = ?, version = version + 1 WHERE id = ?").bind(row.id, row.post_id).run();
+  await deps.db.prepare("UPDATE posts SET status = 'published', media_id = ?, version = version + 1 WHERE id = ? AND status != 'removed'").bind(row.id, row.post_id).run();
   return { ok: true, bytes: result.bytes };
 }
