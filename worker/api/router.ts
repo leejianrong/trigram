@@ -16,6 +16,8 @@ export interface ApiEnv extends TurnstileEnv {
   now?: () => number;
   /** "1" lets requests identify as any user with an `x-dev-user` header. Local and test only; unset in production. */
   DEV_AUTH?: string;
+  /** Called (not awaited) once an original is stored, to start processing it. The Node server runs the optimizer pod here. */
+  afterUpload?: (mediaId: string) => void;
 }
 
 /** The signed-in user id, or null. Real sign-in (TRI-13) replaces these two functions; nothing else changes. */
@@ -96,6 +98,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const media = await createMedia(env.DB, post.id, parseNewMedia({ filename: filenameOf(url), bytes }));
       const upload = new Request("https://import.invalid/", { method: "PUT", body: capStream(res.body!, bytes), headers: { "content-length": String(bytes) }, duplex: "half" } as RequestInit);
       const done = await storeOriginal(env.DB, env.UPLOADS, media, upload);
+      env.afterUpload?.(done.id);
       return json({ media_id: done.id, bytes: done.bytes_original, uploaded_at: done.uploaded_at }, 201);
     }
 
@@ -108,6 +111,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (!media || !post) throw new ApiError("not_found", "No such upload");
       if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your upload");
       const done = await storeOriginal(env.DB, env.UPLOADS, media, req);
+      env.afterUpload?.(done.id);
       return json({ media_id: done.id, bytes: done.bytes_original, uploaded_at: done.uploaded_at });
     }
 
