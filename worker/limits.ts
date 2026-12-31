@@ -23,6 +23,32 @@ export const DELIVERED = {
   maxTextureDim: 2048,
 } as const;
 
+/**
+ * Scenes and the compile step (TRI-68, ADR-0012). A scene is JSON the studio or an agent writes; the optimizer pod compiles it to one delivered glb that must fit
+ * DELIVERED.world. The caps below are first guesses (QUESTIONS.md A19); ADR-0012 says 500 instances, the card chose a tighter 200 until the perf work says otherwise.
+ */
+export const SCENE = {
+  /** The scene JSON (UTF-8). Checked from Content-Length and again while reading. */
+  maxDocBytes: 256 * 1024,
+  /** Deepest JSON nesting the scene format can use is 4 (instances > item > colours > slot); anything deeper is refused before parsing. */
+  maxJsonDepth: 8,
+  maxInstances: 200,
+  /** Distinct (asset, version) pairs. */
+  maxAssets: 50,
+  /** Instances or asset nodes that keep their own node (behaviour, tap, sound, animation): each is a scene-graph update every frame (ADR-0012 #5). */
+  maxKeptNodes: 64,
+  /** Draw calls of the compiled world: one per material for the merged statics plus one per material of every kept node. */
+  maxDrawCalls: 150,
+  /** One asset glb read by the pod: the delivered cap of an asset, checked from the declared size before the bytes are fetched. */
+  maxAssetBytes: DELIVERED.asset.maxBytes,
+  /** All asset glbs of one scene together (declared sizes). The pod handles one asset at a time, so this bounds time, not memory. */
+  maxTotalAssetBytes: 120_000_000,
+  pos: 500,
+  scale: [0.1, 10],
+  bounds: [1, 500],
+  colourSlots: 8,
+} as const;
+
 /** Per account, computed from the database. */
 export const ACCOUNT = {
   storageBytes: 500_000_000,
