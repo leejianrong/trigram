@@ -29,3 +29,6 @@ Assumes 15 MB of media per session, 90% served by the CDN, a 1 Gbps symmetric li
 
 ## Consequences
 The Worker code stays in the repo until the Node server passes the same API tests, so we can go back. D1 and R2 specific code (`wrangler.jsonc`, the seed bucket scripts) are replaced in TRI-48 and TRI-49. The public seed bucket moves to Garage behind the tunnel.
+
+## Update 2026-12-31: how a job reaches the optimizer pod (TRI-50)
+The app hands the pod a job over HTTP on a cluster-internal Service (filename, post kind, presigned Garage GET and PUT URLs) and receives the result back; the app writes the database. The pod therefore holds no Postgres address or credentials and no bucket keys, and its NetworkPolicy allows ingress from the app only and egress to Garage's S3 port and DNS only. Details: `docs/optimizer.md`.

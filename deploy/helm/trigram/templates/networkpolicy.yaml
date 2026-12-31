@@ -2,6 +2,7 @@
 {{- $app := dict "root" . "component" "app" }}
 {{- $boot := dict "root" . "component" "bootstrap" }}
 {{- $tunnel := dict "root" . "component" "cloudflared" }}
+{{- $opt := dict "root" . "component" "optimizer" }}
 {{- if .Values.postgres.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -37,6 +38,11 @@ spec:
         - podSelector:
             matchLabels: {{- include "trigram.selector" $boot | nindent 14 }}
       ports: [{ port: 3900 }, { port: 3903 }]
+    # The optimizer reaches the S3 port only (presigned URLs), never the admin API.
+    - from:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $opt | nindent 14 }}
+      ports: [{ port: 3900 }]
     # The public media site: the tunnel, or the cluster ingress in kube-system.
     - from:
         - podSelector:
@@ -62,4 +68,40 @@ spec:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: kube-system }
       ports: [{ port: 8080 }]
+---
+# The optimizer parses hostile files, so assume it is compromised: only the app may call it, and it may call only Garage (or the external
+# S3 endpoint, public addresses only) and DNS. Postgres, the app, the Kubernetes API and the LAN are unreachable.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "trigram.optimizerName" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "trigram.selector" $opt | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $app | nindent 14 }}
+      ports: [{ port: 8081 }]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    {{- if .Values.garage.enabled }}
+    - to:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" (dict "root" . "component" "garage") | nindent 14 }}
+      ports: [{ port: 3900 }]
+    {{- else }}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports: [{ port: 443 }]
+    {{- end }}
 {{- end }}

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install hooks check stack stack-down integration image chart
+.PHONY: help install hooks check stack stack-down integration image image-optimizer chart
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -18,6 +18,9 @@ integration: ## Integration tests against the local stack (make stack first)
 
 image: ## Build the server container image
 	$${CONTAINER:-podman} build -t trigram:dev .
+
+image-optimizer: ## Build the optimizer pod image
+	$${CONTAINER:-podman} build --target optimizer -t trigram-optimizer:dev .
 
 chart: ## Lint and schema-check the Helm chart (needs helm and kubeconform)
 	./scripts/check-chart.sh

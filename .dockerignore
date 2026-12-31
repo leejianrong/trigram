@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-server
+dist-optimizer
 test-results
 .git
 .stack.env
