@@ -9,11 +9,11 @@ export function mountScheduleControl(host: HTMLElement, post: { id: string; publ
   host.hidden = false;
   host.innerHTML = `<label>Publish at (${utcOffsetLabel()})<input type="datetime-local" name="publish_at" /></label>
     <div class="row"><button type="button" class="btn pill secondary set">Schedule</button><button type="button" class="btn pill secondary clear" hidden>Unschedule</button></div>
-    <p class="status" role="status"></p>`;
+    <p class="schedule-status" role="status"></p>`;
   const input = host.querySelector<HTMLInputElement>("input")!;
   const set = host.querySelector<HTMLButtonElement>(".set")!;
   const clear = host.querySelector<HTMLButtonElement>(".clear")!;
-  const status = host.querySelector<HTMLElement>(".status")!;
+  const status = host.querySelector<HTMLElement>(".schedule-status")!;
   const show = (at: string | null) => {
     input.value = at ? toLocalInput(at) : "";
     clear.hidden = !at;

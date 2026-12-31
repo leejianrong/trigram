@@ -1133,7 +1133,7 @@ test("profile: a draft can be scheduled from its editor and then shows a Schedul
   await profile.locator(".tile .edit").click();
   await profile.locator(".editor input[name=publish_at]").fill("2027-03-05T10:00");
   await profile.locator(".editor .sched .set").click();
-  await expect(profile.locator(".editor .sched .status")).toContainText("Scheduled for");
+  await expect(profile.locator(".editor .sched .schedule-status")).toContainText("Scheduled for");
   expect(puts).toHaveLength(1);
   await profile.locator(".editor .cancel").click();
   await expect(profile.locator(".mine .tile .state")).toContainText("Scheduled");
