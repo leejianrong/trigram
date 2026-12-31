@@ -422,6 +422,7 @@ async function routeUsers(page: Page, me: string | null, onFollow?: (method: str
     const req = route.request();
     const p = new URL(req.url()).pathname;
     const json = (status: number, body: object) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (p === "/api/v1/config") return json(200, {});
     if (p === "/api/v1/me") return me ? json(200, { id: me, handle: me, display_name: me, kind: "human" }) : json(401, { error: { code: "unauthorized", message: "no" } });
     if (p === "/api/v1/users/ana" || p === "/api/v1/users/ana/posts") return p.endsWith("posts") ? json(200, { posts }) : json(200, me ? { ...user, following: false } : user);
     if (p === "/api/v1/users/ana/follow") {
@@ -448,7 +449,7 @@ test("/u/<key>: public profile, anonymous follow asks to sign in, tiles split by
   await pg.locator(".chip[data-kind=asset]").click();
   await pg.locator(".tile .open").click();
   await expect(pg).toBeHidden();
-  expect(errors).toEqual([]);
+  expect(errors.filter((e) => !e.includes("401"))).toEqual([]); // the signed-out /me probe is a 401 by design
 });
 
 test("/u/<key>: signed in, follow is optimistic and rolls back on error; no follow on your own page or for an unknown user", async ({ page }) => {
