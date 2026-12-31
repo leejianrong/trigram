@@ -425,7 +425,7 @@ test("an anonymous like is rolled back with a sign-in prompt", async ({ page }) 
   await expect(like).toHaveAttribute("aria-pressed", "false");
 });
 
-test("a signed-in double tap on Like sends one settled state and shows the count", async ({ page }) => {
+test("a signed-in double tap on Like sends nothing, then one PUT, then a DELETE", async ({ page }) => {
   const calls: string[] = [];
   await page.route("**/api/v1/posts/*/like", async (route) => {
     calls.push(route.request().method());
@@ -434,12 +434,16 @@ test("a signed-in double tap on Like sends one settled state and shows the count
   });
   await openFeed(page);
   const like = page.locator(".slot:not([hidden]) .action[aria-label=Like]").first();
-  await like.dblclick(); // like then unlike, quickly
+  await like.dblclick(); // like then unlike before the engine chunk even loads: nothing to send
   await expect(like).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(() => calls.length).toBeGreaterThanOrEqual(1);
   await like.click();
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await expect(like.locator(".count")).toHaveText("1");
+  expect(calls).toEqual(["PUT"]); // the double tap sent nothing; the single tap sent one PUT
+  await like.click(); // after the response, tapping again unlikes
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+  await expect(like.locator(".count")).toHaveText("0");
+  expect(calls).toEqual(["PUT", "DELETE"]);
 });
 
 test("comments open in a sheet: listed as text, AI badge for agents, composer when signed in", async ({ page }) => {
