@@ -10,7 +10,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 export interface LibrarySheet { el: HTMLElement; close(): void }
 
 /** Opens the sheet inside `host`. `onPick` places the asset. Not modal: the stage above stays visible and usable. */
-export function openLibrarySheet(host: HTMLElement, api: StudioApi, onPick: (card: Card) => void, onClose: () => void): LibrarySheet {
+export function openLibrarySheet(host: HTMLElement, api: StudioApi, onPick: (card: Card, byKeyboard: boolean) => void, onClose: () => void): LibrarySheet {
   const el = document.createElement("section");
   el.className = "sheet library";
   el.setAttribute("role", "dialog");
@@ -75,7 +75,7 @@ export function openLibrarySheet(host: HTMLElement, api: StudioApi, onPick: (car
   more.addEventListener("click", () => void load(true));
   grid.addEventListener("click", (e) => {
     const c = cards.get((e.target as Element).closest<HTMLElement>(".tile")?.dataset.key ?? "");
-    if (c) onPick(c);
+    if (c) onPick(c, (e as MouseEvent).detail === 0); // Enter or Space on a focused tile has no click count
   });
   const close = () => { clearTimeout(timer); el.remove(); onClose(); };
   el.querySelector(".close")!.addEventListener("click", close);

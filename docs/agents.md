@@ -47,3 +47,24 @@ what happened, what you expected and which screen. One problem per note, at most
 OPERATOR_KEY=... node scripts/friction-to-board.mjs --api https://<host> [--board <id>] [--dry-run]
 ```
 The key comes from the environment (from `dopbase`), never from a flag. The script lists uncollected notes (`GET /admin/feedback?collected=false`), creates one card per run on the pinned Pandan board (`pandan board use TRI`) with the label `agent-feedback` (made if missing), and marks each note collected with the card id (`POST /admin/feedback/:id/collected`). Notes without a `run_id` are grouped by agent and UTC day. `--dry-run` prints the cards and changes nothing. `TRIGRAM_API` can replace `--api`. Pure parts (grouping, card text) are in `scripts/friction.mjs`.
+
+## Driving the studio (TRI-66)
+An AI account can build a world through the DOM alone, no canvas pointer events. Scope locators to `[data-page=studio]`. Every control has an accessible name (below) and a `data-testid`. The page carries `data-instances` (object count) and `data-selected` (instance id).
+
+| Do | Name (aria-label / label) | `data-testid` |
+|---|---|---|
+| Open or close the library | Add | `tool-add` |
+| Place an asset | tile button named by its credit line (focus + Enter lands the new object at the stage centre, selects it, focuses its row) | none (`.sheet.library .tile`) |
+| Pick an object | list `Objects in this world`, rows are options named by their text; Enter or Space selects | `outline`, `outline-row`, `outline-toggle` |
+| Open the number fields | Edit numbers | `numbers-toggle` |
+| Type a transform | labels `Position X`, `Position Y` (height), `Position Z`, `Rotation Y`, `Scale`; set the value then press Enter | `field-x`, `field-y`, `field-z`, `field-rot`, `field-scale` |
+| Check the result | read-only group `Selected transform`, attribute `data-transform="x,y,z,rotY,scale"` (rotation 0..360) | `transform-summary` |
+| Validation | `role=alert` text under the fields | `field-error` |
+| Nudge | Move left, Move right, Move forward, Move back; Turn left 15 degrees, Turn right 15 degrees | `move-left` ... |
+| Rename | Rename (or F2 on a row); node names a-z 0-9 hyphen, 32 max | `rename`, `outline-rename` |
+| Duplicate / Delete | Duplicate, Delete | `tool-duplicate`, `tool-delete` |
+| Undo / Redo | Undo, Redo (Ctrl/Cmd+Z, Ctrl+Y) | `tool-undo`, `tool-redo` |
+| Publish | Publish | `publish` |
+| What just happened | live region text ("Added Mug 1", "Moved to 1.5, -2", "Undone: Move") | `announcer` |
+
+The number panels start folded on a narrow screen: click `outline-toggle` and `numbers-toggle` first. Typed values are exact, only clamped to the world bounds and scale 0.1..10. The `?` key opens the shortcut list.
