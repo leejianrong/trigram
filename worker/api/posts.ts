@@ -81,6 +81,12 @@ export async function listPublished(db: Db, limit = 50, viewer?: string): Promis
   return results.map(toPost);
 }
 
+/** The newest `n` published posts by accounts that are not disabled: the window the feed ranks (TRI-17). Counts come from the same SELECT as every other post read. */
+export async function listFeedWindow(db: Db, n: number, viewer?: string): Promise<Post[]> {
+  const { results } = await db.prepare(`${SELECT(viewer)} WHERE p.status = 'published' AND u.disabled_at IS NULL ORDER BY p.created_at DESC, p.id LIMIT ?`).bind(...viewerBind(viewer), n).all<Row>();
+  return results.map(toPost);
+}
+
 /** Published and draft posts of one owner, newest first. Pass `publishedOnly` for anyone but the owner. */
 export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolean, limit = 100, viewer?: string): Promise<Post[]> {
   const { results } = await db

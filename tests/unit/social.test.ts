@@ -168,3 +168,60 @@ describe("comments", () => {
     expect(last).toBe(429);
   });
 });
+
+describe("GET /feed (TRI-17)", () => {
+  const ids = async (r: Response) => (await r.json()).posts.map((p: { id: string }) => p.id) as string[];
+  const age = (e: E, id: string, hours: number) => e.db.raw.exec(`UPDATE posts SET created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${hours} hours') WHERE id = '${id}'`);
+  it("puts a followed creator's newer post first, with reasons", async () => {
+    const e = setup();
+    const hot = await publish(e, "ana");
+    const mine = await publish(e, "cy");
+    age(e, hot, 1);
+    age(e, mine, 200);
+    await call(e, "PUT", `/posts/${hot}/like`, undefined, "dee");
+    await call(e, "PUT", "/users/cy/follow", undefined, "bob");
+    const body = await (await call(e, "GET", "/feed", undefined, "bob")).json();
+    expect(body.posts.map((p: { id: string; reason: string }) => [p.id, p.reason])).toEqual([[mine, "following"], [hot, "ranked"]]);
+    expect(body.posts[1]).toMatchObject({ likes: 1, liked: false, owner_kind: "human" });
+    expect(body.next).toBeNull();
+  });
+  it("anonymous gets no following tier and no liked flag; drafts are left out", async () => {
+    const e = setup();
+    const a = await publish(e, "ana");
+    await publish(e, "cy", "draft");
+    const r = await (await call(e, "GET", "/feed")).json();
+    expect(r.posts.map((p: { id: string }) => p.id)).toEqual([a]);
+    expect(r.posts[0].reason).toBe("ranked");
+    expect("liked" in r.posts[0]).toBe(false);
+  });
+  it("leaves out posts by disabled authors", async () => {
+    const e = setup();
+    const a = await publish(e, "ana");
+    await publish(e, "cy");
+    e.db.raw.exec("UPDATE users SET disabled_at = '2026-01-01T00:00:00Z' WHERE id = 'cy'");
+    expect(await ids(await call(e, "GET", "/feed"))).toEqual([a]);
+  });
+  it("pages over the ranked order with an opaque cursor and rejects a bad one", async () => {
+    const e = setup();
+    const all: string[] = [];
+    for (let i = 0; i < 5; i++) { const id = await publish(e, "ana"); age(e, id, i + 1); all.push(id); }
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 3; page++) {
+      const b: { posts: { id: string }[]; next: string | null } = await (await call(e, "GET", `/feed?limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)).json();
+      seen.push(...b.posts.map((p) => p.id));
+      cursor = b.next;
+    }
+    expect(cursor).toBeNull();
+    expect(seen).toEqual(all); // newest first, no likes
+    for (const bad of ["garbage", btoa("o-1"), btoa("o999999"), btoa("x5")]) {
+      const r = await call(e, "GET", `/feed?cursor=${encodeURIComponent(bad)}`);
+      expect(r.status).toBe(400);
+      expect((await r.json()).error.code).toBe("invalid_cursor");
+    }
+  });
+  it("only supports GET", async () => {
+    expect((await call(newE(), "POST", "/feed", {}, "bob")).status).toBe(405);
+  });
+});
+const newE = setup;

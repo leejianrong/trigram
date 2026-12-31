@@ -9,6 +9,7 @@ import { hit } from "./ratelimit";
 import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
 import { addComment, getProfile, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
+import { getFeed } from "./feed";
 import { createPost, getPost, listByOwner, listPublished, parseNewPost, updatePost } from "./posts";
 
 export interface ApiEnv extends TurnstileEnv, OperatorEnv {
@@ -99,6 +100,11 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       }
       if (method === "GET") return json({ posts: await listPublished(env.DB, Number(url.searchParams.get("limit")) || 50, auth?.id) });
       throw new ApiError("method_not_allowed", `${method} is not supported on /posts`);
+    }
+
+    if (path === "/feed") {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported on /feed`);
+      return json(await getFeed(env.DB, { nowMs: now, viewer: auth?.id, limit: url.searchParams.get("limit"), cursor: url.searchParams.get("cursor") }));
     }
 
     // A profile's posts. The owner sees their drafts too; everyone else only what is published.
