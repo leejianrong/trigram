@@ -125,6 +125,8 @@ export async function attachApiFeed(feed: FeedHost, fetcher: typeof fetch = fetc
   const ids = () => new Set(feed.slots.map((s) => s.data.id));
   const apiCount = () => feed.slots.filter((s) => s.data.api).length; // API posts always sit in front of the seed posts
   const add = (items: FeedItem[]) => { for (const s of feed.addItems(items, apiCount())) decorate(s); };
+  const linked = postIdFromPath(globalThis.location?.pathname ?? "");
+  const mounted = linked !== null && ids().has(linked); // a seed post: the feed already scrolled to it
   const first = await fetchFeedPage(null, ids(), fetcher);
   let next = first?.next ?? null, busy = false;
   if (first) {
@@ -134,8 +136,7 @@ export async function attachApiFeed(feed: FeedHost, fetcher: typeof fetch = fetc
     }
     add(first.items);
   }
-  const linked = postIdFromPath(globalThis.location?.pathname ?? "");
-  if (linked && !feed.openPost(linked, true)) await openMissing(feed, linked, true, fetcher); // a /p/<id> link to a post outside the first page
+  if (linked && !mounted && !feed.openPost(linked, true)) await openMissing(feed, linked, true, fetcher); // a /p/<id> link to a post outside the first page
   feed.watch((item) => {
     if (!next || busy || !item.api) return;
     const i = feed.slots.findIndex((s) => s.data.id === item.id);
