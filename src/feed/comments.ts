@@ -5,7 +5,6 @@ import { aiBadge } from "../ui/badge";
 interface Comment { id: string; body: string; created_at: string; author: { id: string; handle: string; display_name: string; kind: string } }
 interface Page { comments: Comment[]; next: string | null }
 const MAX = 500;
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const api = (path: string, init: RequestInit = {}) => fetch(`/api/v1${path}`, { ...init, headers: { "content-type": "application/json", ...apiHeaders() } }).catch(() => null);
 
 let open: HTMLElement | null = null;
