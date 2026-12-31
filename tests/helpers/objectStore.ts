@@ -1,6 +1,5 @@
 import { processJob, type PodJob, type ProcessDeps } from "../../optimizer/process";
 import type { JobDeps } from "../../optimizer/job";
-import type { Optimized } from "../../optimizer/optimize";
 import { memoryBucket } from "./bucket";
 
 export const STORE = "https://garage.test";
@@ -29,6 +28,6 @@ export const url = (bucket: "uploads" | "media", key: string) => `${STORE}/${buc
 export const presign: JobDeps["presign"] = { original: async (k) => url("uploads", k), publish: async (k) => url("media", k) };
 
 /** The pod's job runner, called in-process with a fake poster unless told otherwise. */
-export function inProcessPod(fetch: typeof globalThis.fetch, poster: ProcessDeps["poster"] = async (_: Optimized) => new Uint8Array([1, 2, 3])) {
+export function inProcessPod(fetch: typeof globalThis.fetch, poster: ProcessDeps["poster"] = async () => new Uint8Array([1, 2, 3])) {
   return (job: PodJob) => processJob({ fetch, poster, allowedOrigin: STORE }, job);
 }

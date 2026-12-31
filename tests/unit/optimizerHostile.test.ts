@@ -26,7 +26,7 @@ const cases: [string, string, Uint8Array, string][] = [
   ["texture bomb (60000 x 60000 in a tiny file)", "e.glb", bomb(60000, 60000), "texture_too_large"],
   ["oversized texture", "f.glb", bomb(8192, 8192), "texture_too_large"],
   ["huge triangle count", "g.glb", makeGlb(meshJson(LIMITS.maxTriangles * 50)), "too_many_triangles"],
-  ["splat claiming 4 billion points", "h.ply", plyDeclaring(4_000_000_000), "truncated_file"],
+  ["splat claiming 4 billion points", "h.ply", plyDeclaring(4_000_000_000), "too_many_splats"],
   ["not a model at all", "i.glb", new Uint8Array(4096).fill(7), "not_a_glb"],
 ];
 
@@ -61,7 +61,7 @@ describe("hostile originals", () => {
 
   it("an original declared far over the limit is refused without reading its body", async () => {
     const read = vi.fn();
-    const huge = (async () => new Response(new ReadableStream({ pull: (c) => (read(), c.enqueue(new Uint8Array(1)), void 0) }), { headers: { "content-length": String(LIMITS.maxOriginalBytes + 1) } })) as unknown as typeof fetch;
+    const huge = (async () => new Response(new ReadableStream({ pull: (c) => (read(), c.enqueue(new Uint8Array(1)), void 0) }, { highWaterMark: 0 }), { headers: { "content-length": String(LIMITS.maxOriginalBytes + 1) } })) as unknown as typeof fetch;
     expect(await processJob({ fetch: huge, poster: async () => new Uint8Array(), allowedOrigin: STORE }, job("a.glb"))).toEqual({ ok: false, code: "file_too_large" });
     expect(read).not.toHaveBeenCalled();
   });

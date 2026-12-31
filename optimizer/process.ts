@@ -46,7 +46,10 @@ async function readCapped(res: Response, max: number): Promise<Uint8Array> {
   }
   const out = new Uint8Array(total);
   let at = 0;
-  for (const c of chunks) (out.set(c, at), (at += c.length));
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
   return out;
 }
 
@@ -68,7 +71,7 @@ export async function processJob(deps: ProcessDeps, job: PodJob): Promise<PodRes
     const poster = await deps.poster(optimized);
 
     for (const [url, body, type] of [[job.modelUrl, optimized.bytes, "application/octet-stream"], [job.posterUrl, poster, "image/webp"]] as const) {
-      const put = await deps.fetch(url, { method: "PUT", body, headers: { "content-type": type }, redirect: "error" });
+      const put = await deps.fetch(url, { method: "PUT", body: body as BodyInit, headers: { "content-type": type }, redirect: "error" });
       if (!put.ok) throw new Fail("publish_failed");
     }
     return { ok: true, format: optimized.format, bytes: optimized.bytes.length, triangles: optimized.triangles, splats: optimized.splats };
