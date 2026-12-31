@@ -1,3 +1,4 @@
+import "../styles/pages.css";
 import { aiBadge } from "../ui/badge";
 import { apiHeaders } from "../auth/headers";
 import { follow, type FollowState } from "./follow";

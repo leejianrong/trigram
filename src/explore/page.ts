@@ -1,4 +1,5 @@
 import type { FeedItem } from "../feed/manifest";
+import "../styles/pages.css";
 import { icon } from "../ui/icons";
 import { searchItems, type Filter } from "./search";
 
@@ -11,7 +12,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** Explore: a search box, an All/Assets/Worlds filter and a grid of posters. Tapping a tile opens that post in the feed. */
-export function mountExplore(host: HTMLElement, items: FeedItem[], open: (id: string) => void): void {
+export function mountExplore(host: HTMLElement, items: FeedItem[], open: (id: string) => void): (query: string) => void {
   host.classList.add("explore");
   host.innerHTML = `
     <div class="explore-inner">
@@ -43,12 +44,6 @@ export function mountExplore(host: HTMLElement, items: FeedItem[], open: (id: st
   };
 
   input.addEventListener("input", render);
-  window.addEventListener("trigram:search", (e) => {
-    input.value = (e as CustomEvent<string>).detail;
-    filter = "all";
-    chips.forEach((o) => o.setAttribute("aria-pressed", String(o.dataset.filter === "all")));
-    render();
-  });
   chips.forEach((c) =>
     c.addEventListener("click", () => {
       filter = c.dataset.filter as Filter;
@@ -68,4 +63,11 @@ export function mountExplore(host: HTMLElement, items: FeedItem[], open: (id: st
     if (id) open(id);
   });
   render();
+  /** A tapped #tag: the query goes in the box and the filter resets. */
+  return (query) => {
+    input.value = query;
+    filter = "all";
+    chips.forEach((o) => o.setAttribute("aria-pressed", String(o.dataset.filter === "all")));
+    render();
+  };
 }

@@ -1,3 +1,4 @@
+import "../styles/pages.css";
 import { icon } from "../ui/icons";
 
 export type Kind = "asset" | "world";

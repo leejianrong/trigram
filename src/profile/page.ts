@@ -1,3 +1,4 @@
+import "../styles/pages.css";
 import type { FeedItem } from "../feed/manifest";
 import { HOUSE_ACCOUNT } from "../feed/manifest";
 import { mountGrid, splitByKind } from "./grid";

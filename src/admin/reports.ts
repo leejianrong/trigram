@@ -1,3 +1,4 @@
+import "../styles/pages.css";
 import "../styles/report.css";
 import { apiHeaders } from "../auth/headers";
 

@@ -1,3 +1,4 @@
+import "../styles/pages.css";
 import { parseTags } from "../feed/tags";
 import { LICENSES } from "../upload/page";
 import { aiBadge } from "../ui/badge";
