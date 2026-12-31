@@ -1262,6 +1262,8 @@ test("More -> Remix on a world makes a copy and opens it in the studio with the 
   await expect(menu.locator("[data-act=chain]")).toHaveText(/2 remixes/);
   await menu.locator("[data-act=remix]").click();
   await expect(page).toHaveURL(/\/studio\/new-1/);
+  // Remix reloads the page, and the studio only boots once the shared 3D engine is loaded again, so wait for that (cold CI runners need well over 5 s) before the 5 s banner check.
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
   const banner = page.locator('[data-page=studio] [data-testid="remix-banner"]');
   await expect(banner).toBeVisible();
   await expect(banner).toContainText("Remix of Yard by Ana");
