@@ -3,13 +3,15 @@ import { ApiError } from "./errors";
 import { getPost, type Post } from "./posts";
 import type { Auth, Kind } from "./auth";
 
+export const goneError = () => new ApiError("gone", "This post was removed");
 export const COMMENT_MAX = 500;
 export const COMMENTS_PAGE = 50;
 
-/** A post the caller may see: published, or their own. To everyone else a draft or removed post does not exist. */
+/** A post the caller may see: published, or their own. To everyone else a draft does not exist; a removed post is `gone` (410) to all, its owner included (TRI-18). */
 export async function visiblePost(db: Db, id: string, viewer: string | undefined): Promise<Post> {
   const post = await getPost(db, id);
-  if (!post || post.status === "removed" || (post.status !== "published" && post.owner_id !== viewer)) throw new ApiError("not_found", "No such post");
+  if (post?.status === "removed") throw goneError();
+  if (!post || (post.status !== "published" && post.owner_id !== viewer)) throw new ApiError("not_found", "No such post");
   return post;
 }
 

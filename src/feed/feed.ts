@@ -288,6 +288,11 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     q("[aria-label=Share]").addEventListener("click", () => void sharePost(s.data));
     q("[aria-label=Like]").addEventListener("click", () => void toggleLike(s));
     q("[aria-label=Comment]").addEventListener("click", () => void import("./comments").then((m) => m.openComments(s.data), () => toast("Could not open comments")));
+    if (s.data.api) { // API posts only: seed posts have nothing to report
+      const more = q("[aria-label='More']");
+      more.removeAttribute("data-soon");
+      more.addEventListener("click", () => void import("./report").then((m) => m.openReport(s.data, toast), () => toast("Could not open the report form")));
+    }
     paintLike(s);
   };
 

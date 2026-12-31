@@ -9,8 +9,8 @@ export function tabFromPath(pathname: string): Tab {
   return /^\/worlds(\/|$)/.test(pathname) ? "worlds" : "assets";
 }
 
-export type Page = "explore" | "upload" | "profile" | "login" | "user";
-export const PAGES: Page[] = ["explore", "upload", "profile", "login", "user"];
+export type Page = "explore" | "upload" | "profile" | "login" | "user" | "admin";
+export const PAGES: Page[] = ["explore", "upload", "profile", "login", "user", "admin"];
 
 /** /u/<handle-or-id> is a public profile. Returns the key, or null for any other path. */
 export function userFromPath(pathname: string): string | null {

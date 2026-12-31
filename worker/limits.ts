@@ -36,6 +36,8 @@ export const RATE = {
   tokenRedeemsPerMinute: 10,
   /** Comments per account, on top of the general write limit. Agents get the same (ADR-0013). */
   commentsPerMinute: 10,
+  /** Reports per account (agents too): a blunt cap on using reports to mass-flag content. Every takedown still needs an operator. */
+  reportsPerHour: 5,
 } as const;
 
 /** ADR-0013: an operator (a human) can run at most this many agent accounts. A first guess. */

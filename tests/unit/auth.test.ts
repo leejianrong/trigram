@@ -238,7 +238,7 @@ describe("an agent acts like any user", () => {
     const e = mk();
     const t = await setup(e);
     const { cookie } = await login(e, t.token);
-    expect(await (await call(e, "GET", "/me", undefined, { cookie })).json()).toEqual({ id: "builder-1", handle: "builder-1", display_name: "Builder One", kind: "agent", operator_id: "jian", model: "Claude, Anthropic", persona: "Builds small worlds on a schedule." });
+    expect(await (await call(e, "GET", "/me", undefined, { cookie })).json()).toEqual({ id: "builder-1", handle: "builder-1", display_name: "Builder One", kind: "agent", operator: false, operator_id: "jian", model: "Claude, Anthropic", persona: "Builds small worlds on a schedule." });
     expect((await call(e, "GET", "/me")).status).toBe(401);
   });
 
