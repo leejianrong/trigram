@@ -11,8 +11,11 @@ Rules behind the order:
 ## Status (updated by the lead after each wave)
 - Phase 0 done 2026-12-31. TRI-35/36/37 parked as superseded. CI: PR checks were already about 3 to 4.5 min (critical path: the two e2e-smoke shards, 92 to 171 s each); docs-only PRs now skip the browsers and finish in about 1 min (PR 56). Playwright browsers cached.
 - Wave 1a done: TRI-54 captions and tags (PR 54), TRI-55 audio engine v2 (PR 55). Wave 1b done: TRI-76 emitter engine (PR 58), TRI-59 scene-format ADR-0012, also closing TRI-45 (PR 57).
-- Wave 1c in progress: TRI-56, TRI-77.
-- Waiting on Jian: seed manifest upload for captions and tags (R2 write), phone checks (audio feel, emitter cost with `?debug=1`).
+- Wave 1c done: TRI-56 procedural ambience (PR 60), TRI-77 worlds on emitters (PR 61). Wave 1d done: TRI-57 sound sheet for all six worlds (PR 65), TRI-58 generative music (PR 62). Phase 1 is complete in code.
+- Wave 2a done: TRI-53 quotas, rate limits, Turnstile (PR 68), TRI-50 optimizer pod (PR 69, wiring is TRI-86). Also merged: TRI-81 entry budget, TRI-83 test memory, audit fix (ws override).
+- Process changes: docs-only PRs skip the browsers (about 1 min). Main requires an up-to-date branch, so PRs merge one at a time. One subagent at a time since the OOM kills (cause: a test that built a 48 GB buffer, see CLAUDE.md).
+- In flight / next: TRI-82 (heavy e2e DOM budget red on main since TRI-54), TRI-84 (entry bundle margin is 118 B), TRI-85 (chart passes Turnstile settings), TRI-86 (wire uploads to the pod), then wave 2b (TRI-52, TRI-51), then phase 3.
+- Waiting on Jian: R2 uploads of the seed manifest (captions, tags) and the six new world stems (docs/seed.md, Pending upload), TURNSTILE_SECRET and TURNSTILE_SITE_KEY via dopbase, phone checks (audio feel, emitter cost with `?debug=1`, tap hit boxes), cluster drills for TRI-50.
 
 ## Phase 0: housekeeping (lead, first day)
 - CI audit: measure each job, set a target of **PR checks under about 6 minutes**, move slow checks off the PR path (see the lead's prompt).
