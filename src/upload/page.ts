@@ -58,7 +58,7 @@ export function mountUpload(host: HTMLElement): void {
   const dropTitle = form.querySelector<HTMLElement>(".drop-title")!;
   const dropHint = form.querySelector<HTMLElement>(".drop-hint")!;
 
-  void import("./turnstile").then((m) => m.mountTurnstile(form.querySelector<HTMLElement>(".human")!, (t) => (humanToken = t))).then((r) => (resetHuman = r));
+  void import("./turnstile").then((m) => m.mountTurnstile(form.querySelector<HTMLElement>(".human")!, (t) => (humanToken = t))).then((r) => (resetHuman = r), () => undefined); // the form works without the widget
   const say = (text: string, tone: "" | "error" | "ok" = "") => {
     status.textContent = text;
     status.dataset.tone = tone;

@@ -542,6 +542,7 @@ test.describe("upload page", () => {
       const req = route.request();
       const url = new URL(req.url()).pathname;
       const json = (status: number, body: object) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+      if (url === "/api/v1/config") return json(200, { turnstile_site_key: null });
       if (url === "/api/v1/posts" && req.method() === "POST") {
         calls.create = req.postDataJSON();
         return api.create && api.create !== 201 ? json(api.create, { error: { code: "unauthenticated", message: "Sign in" } }) : json(201, { id: "p1" });
