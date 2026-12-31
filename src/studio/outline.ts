@@ -183,10 +183,8 @@ export function registerOutline(): Outline {
           c.say(key === "x" || key === "z" ? said.moved(i.pos[0], i.pos[2]) : key === "y" ? said.raised(i.pos[1]) : key === "rot" ? said.rotated(i.rotY) : said.scaled(i.scale));
         };
         box.addEventListener("change", (e) => { if ((e.target as HTMLElement).dataset.field) commit(e.target as HTMLInputElement); });
-        box.addEventListener("keydown", (e) => {
-          e.stopPropagation(); // typing never reaches the canvas shortcuts
-          if (e.key === "Enter" && (e.target as HTMLElement).dataset.field) commit(e.target as HTMLInputElement);
-        });
+        // Enter fires `change` by itself; committing on Enter as well ran twice and the second run cleared the message.
+        box.addEventListener("keydown", (e) => e.stopPropagation()); // typing never reaches the canvas shortcuts
         box.addEventListener("click", (e) => {
           const t = e.target as Element;
           const mv = t.closest<HTMLElement>("[data-move]")?.dataset.move;
