@@ -8,6 +8,7 @@ import { s3Bucket } from "../../server/s3";
 import { bootstrapGarage, readBootstrapConfig } from "../../server/garageBootstrap";
 import { staticAssets } from "../../server/static";
 import { memoryBucket } from "../helpers/bucket";
+import { runWriteFlows } from "../helpers/writeFlows";
 
 const PG = process.env.DATABASE_URL;
 const S3 = process.env.S3_ENDPOINT && process.env.S3_ACCESS_KEY_ID ? { endpoint: process.env.S3_ENDPOINT, bucket: process.env.S3_BUCKET ?? "uploads", accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!, region: process.env.S3_REGION ?? "garage" } : null;
@@ -69,6 +70,10 @@ describe.skipIf(!PG)("postgres", () => {
     expect(row.triangles).toBeGreaterThan(0);
     expect(row.bytes_original).toBe(glb.length); // a number, not a string
     expect(new Date(row.uploaded_at).toISOString()).toBe(row.uploaded_at);
+  });
+
+  it("every write endpoint family works on Postgres, not just SQLite (TRI-94): patch, social, agents, feed, library, schedule, feedback, takedown", async () => {
+    await runWriteFlows(pgDb(pool));
   });
 });
 

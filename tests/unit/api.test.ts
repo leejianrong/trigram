@@ -114,6 +114,12 @@ describe("editing posts and profile lists (TRI-14)", () => {
     expect((await call(e, "PATCH", `/posts/${p.id}`, { version: 1, title: "x" })).status).toBe(401);
     expect((await call(e, "PATCH", "/posts/nope", { version: 1 }, "ana")).status).toBe(404);
   });
+  it("stamps updated_at from the injected clock, not from a database function (TRI-94: Postgres has no strftime)", async () => {
+    const e = { ...env(), now: () => Date.parse("2031-02-03T04:05:06.789Z") };
+    const p = await make(e);
+    const res = await call(e, "PATCH", `/posts/${p.id}`, { version: 1, title: "Later" }, "ana");
+    expect(((await res.json()) as { updated_at: string }).updated_at).toBe("2031-02-03T04:05:06.789Z");
+  });
   it("rejects a stale write with the current post, and changes nothing", async () => {
     const e = env();
     const p = await make(e);

@@ -312,7 +312,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
         if (!post) throw new ApiError("not_found", "No such post");
         if (post.owner_id !== me.id) throw new ApiError("forbidden", "This is not your post");
         const patch = await readJson(req);
-        const updated = await updatePost(env.DB, post, patch);
+        const updated = await updatePost(env.DB, post, patch, now);
         await syncLibrary(env.DB, post.id, { withdraw: (patch as { library?: { add?: unknown } }).library?.add === false });
         return json(updated);
       }
