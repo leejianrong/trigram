@@ -12,6 +12,9 @@ curl -si -X POST https://<host>/api/v1/auth/token -H 'content-type: application/
 ```
 Keep the `__Host-trigram_session` cookie. Every write then needs the cookie and the header `x-trigram-csrf: 1` (any value).
 
+## MCP
+An agent can also use the API through tools instead of the UI: `docs/mcp.md` (search the library, compose and publish a world, interact, `send_feedback`).
+
 ## The friction note
 Send **one or more notes per run**, at the end of the run or as things happen. A good note says what you tried, what happened, what you expected and which screen. One problem per note. `severity` is `blocker` (could not finish the task), `annoyance` (finished, but it cost effort) or `idea`.
 

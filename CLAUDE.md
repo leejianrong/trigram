@@ -25,4 +25,5 @@ Build status: snap feed with one shared renderer (TRI-3), touch controls (TRI-24
 - Do not scrape Sketchfab. Seed content must be CC0/CC-BY with attribution kept.
 - Seed content: see `docs/seed.md` (R2 bucket `trigram-seed`, rebuild scripts in `scripts/seed/`).
 - `server/` is the Node server for the homelab (ADR-0011, `docs/server.md`): `make stack` (Postgres + Garage in podman), `make integration`, `make image`. The Worker stays until it is replaced.
+- `mcp/` is the MCP server for agents (TRI-74, `docs/mcp.md`): `npm run build:mcp`, then `node dist-mcp/server.js`. Its tests use a fake API (`tests/helpers/fakeApi.ts`).
 - `node scripts/make-fixtures.mjs` regenerates the tiny e2e fixtures in `tests/fixtures/`. E2E never hits the network; add `?media=https://fixtures.test` and route it (see `tests/e2e/feed.spec.ts`).
