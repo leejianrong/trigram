@@ -94,3 +94,5 @@ Notation: ambient `sample gain radius`; tap `sound / hold`. A tap sound plays on
 | Rocket (box) | | whoosh | |
 
 Silent on purpose: grass, flowers, string lights, posters, books, rubble, coral, kelp, cacti, snow and rain (particles), stars.
+
+Creators pick these in the studio's Properties and World panels (TRI-67, `docs/studio.md`): the sound names, loops and moods come from the lists in `src/audio/declare.ts` and `src/feed/tap.ts`, and every Preview button plays through the same player.

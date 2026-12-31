@@ -3,9 +3,11 @@
 import "../styles/comments.css";
 import "../styles/explore.css";
 import "../styles/studio.css";
-import type { SharedViewer } from "../feed/viewer";
+import { Animator, Soundscape, Vector3, type SharedViewer } from "../feed/viewer";
+import { sound } from "../feed/sound";
 import { StudioApi, ApiError, toInfo, type Card } from "./api";
 import { AssetLoader, isRateLimit } from "./assets";
+import { audition, engage } from "./audition";
 import { Autosaver, LAST_KEY, moveDraft, readDraft, writeDraft, type SaveStatus } from "./autosave";
 import { Editor } from "./editor";
 import { bindGestures, type Mode } from "./gestures";
@@ -16,6 +18,9 @@ import { assetKey, CAPS, emptyScene, exportJson, importJson, normalise, type Ass
 import { act, nameOf, registerOutline, toggleHelp } from "./outline";
 import { said } from "./fields";
 import { registerBuiltins } from "./panels";
+import { registerProperties } from "./propsPanel";
+import { registerWorld } from "./worldPanel";
+import type { NodeLike } from "./props";
 import { panels, tools, type StudioContext } from "./registry";
 import { World3D } from "./scene3d";
 import { applyTemplate, TEMPLATES } from "./templates";
@@ -35,6 +40,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     </header>
     <div class="stage">
       <output class="count" aria-label="Objects">0</output>
+      <p class="preview-note" role="status" hidden data-testid="preview-note">Preview: drag to look around, tap things. Escape or Back to editing returns.</p>
       <div class="notes"><p class="note" role="status" hidden></p></div>
       <div class="start" hidden>
         <h2>Start a world</h2>
@@ -72,7 +78,9 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   };
   // Re-announcing the same words needs the text to change, so it is cleared first.
   const say = (m: string) => { liveEl.textContent = ""; window.setTimeout(() => (liveEl.textContent = m), 30); };
-  const ctx: StudioContext = { editor, note: (m, t) => note(m, t), say, refresh: () => render() };
+  let previewing = false;
+  let preview: { stop(): void } | null = null;
+  const ctx: StudioContext = { editor, note: (m, t) => note(m, t), say, refresh: () => render(), model: (key) => (session?.world.template(key) as NodeLike | null | undefined) ?? null, previewing: () => previewing };
 
   // --- persistence
   const setStatus = (s: SaveStatus, detail?: string) => { saveEl.textContent = STATUS[s]; saveEl.dataset.state = s; if (detail && s === "offline") saveEl.title = detail; };
@@ -118,6 +126,11 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     host.dataset.instances = String(editor.count);
     host.dataset.selected = editor.selected ?? "";
     host.dataset.mode = mode;
+    host.dataset.preview = previewing ? "on" : "off";
+    titleEl.disabled = previewing;
+    publishEl.disabled = previewing || publishing;
+    q<HTMLButtonElement>(".menu-open").disabled = previewing;
+    q(".preview-note").hidden = !previewing;
     countEl.textContent = `${editor.count} / ${CAPS.instances}`;
     countEl.dataset.instances = String(editor.count);
     if (document.activeElement !== titleEl) titleEl.value = editor.scene.title;
@@ -125,10 +138,11 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     for (const t of tools.list()) {
       const b = dock.querySelector<HTMLButtonElement>(`[data-tool="${t.id}"]`);
       if (!b) continue;
-      b.disabled = !!t.disabled?.(ctx);
+      b.disabled = !!t.disabled?.(ctx) || (previewing && t.id !== "preview");
       if (t.pressed) b.setAttribute("aria-pressed", String(t.pressed(ctx)));
       const l = b.querySelector(".lbl");
       if (l && t.labelNow) l.textContent = t.labelNow(ctx);
+      if (t.id === "preview") { const l2 = t.labelNow!(ctx); b.innerHTML = `${ico(previewing ? "stop" : "play")}<span class="lbl">${esc(l2)}</span>`; b.setAttribute("aria-label", l2); }
       if (t.id === "mode") b.innerHTML = `${ico(mode === "camera" ? "camera" : "object")}<span class="lbl">${t.labelNow!(ctx)}</span>`;
     }
     for (const p of panels.list()) {
@@ -148,6 +162,9 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     if (t && !t.disabled?.(ctx)) { t.run(ctx); render(); }
   });
   const outline = registerOutline();
+  registerProperties();
+  registerWorld();
+  tools.register({ id: "preview", label: "Preview", icon: "play", order: 25, run: () => (previewing ? stopPreview() : startPreview()), pressed: () => previewing, labelNow: () => (previewing ? "Back to editing" : "Preview") });
   registerBuiltins({ openLibrary: () => openSheet(), mode: () => mode, toggleMode: () => { mode = mode === "camera" ? "object" : "camera"; render(); } });
   drawDock();
 
@@ -173,6 +190,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
         session?.world.provide(info, null);
         const tpl = await l.template(k.id, k.version);
         session?.world.provide(info, tpl);
+        render(); // the panels read what the model declares and its material names
       } catch (e) {
         if (isRateLimit(e)) busy = true;
         else if (e instanceof ApiError && e.status === 404) {
@@ -276,8 +294,8 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   startEl.addEventListener("click", (e) => { const s = (e.target as Element).closest<HTMLElement>("[data-start]")?.dataset.start; if (s) void start(s); });
 
   // --- title, publish
-  titleEl.addEventListener("input", () => editor.setTitle(titleEl.value));
   let publishing = false;
+  titleEl.addEventListener("input", () => editor.setTitle(titleEl.value));
   publishEl.addEventListener("click", async () => {
     if (publishing) return;
     if (signedIn === false) { note("Publishing needs an account. Sign in, and your world stays as you built it.", "warn"); return; }
@@ -306,7 +324,9 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
 
   // --- keyboard (desktop)
   const onKey = (e: KeyboardEvent) => {
-    if (host.hidden || (e.target as Element).closest("input, textarea, [contenteditable], .sheet")) return;
+    if (host.hidden) return;
+    if (previewing) { if (e.key === "Escape") { e.preventDefault(); stopPreview(); } return; }
+    if ((e.target as Element).closest("input, textarea, [contenteditable], .sheet")) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
     const step = editor.snap.on ? editor.snap.pos : 0.1;
@@ -342,15 +362,68 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     lease.canvas.tabIndex = 0;
     lease.canvas.setAttribute("aria-label", "World view. Everything here can also be done with the Objects list, the number fields and the buttons below.");
     loader ??= new AssetLoader(api, lease.loader);
-    const unbind = bindGestures({ canvas: lease.canvas, editor, camera, mode: () => mode, pick: (x, y) => (placeCamera(), world.pick(x, y)), groundAt: (x, y) => (placeCamera(), world.groundAt(x, y)), changed: () => lease.invalidate() });
+    const unbind = bindGestures({ canvas: lease.canvas, editor, camera, mode: () => (previewing ? "camera" : mode), pick: (x, y) => (previewing ? null : (placeCamera(), world.pick(x, y))), groundAt: (x, y) => (placeCamera(), world.groundAt(x, y)), changed: () => lease.invalidate() });
     session = { viewer, world, camera, unbind, lease };
     world.sync();
     if (!booted) await boot();
     else void loadAssets(distinct());
     render();
   };
+  // --- preview (TRI-67): the world runs as the feed runs a world post: behaviours and tap actions move, ambient, nearby and tap sounds and the music play. Orbit camera only.
+  const startPreview = () => {
+    if (!session || previewing) return;
+    const { world, lease, camera } = session;
+    audition.stop();
+    engage(); // this runs from a tap, which is what lets audio start
+    editor.select(null);
+    previewing = true;
+    world.setPreview(true);
+    const animator = new Animator(), soundscape = new Soundscape(sound);
+    animator.attach(world.content);
+    soundscape.attach(world.content);
+    const ear = new Vector3(), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    lease.live = (t) => {
+      if (animator.count && !still) animator.update(t);
+      if (soundscape.count) { ear.set(...camera.target); soundscape.update(ear); } // you hear what you are looking at
+    };
+    const ac = new AbortController();
+    let down: { x: number; y: number; t: number } | null = null, hold = 0;
+    const c = lease.canvas;
+    c.addEventListener("pointerdown", (e) => {
+      down = { x: e.clientX, y: e.clientY, t: performance.now() };
+      const h = animator.peek(world.rayAt(e.clientX, e.clientY))?.hold;
+      if (h) hold = window.setTimeout(() => sound.hold(h), 250);
+    }, { signal: ac.signal });
+    const up = (e: PointerEvent) => {
+      clearTimeout(hold);
+      sound.release();
+      if (e.type === "pointerup" && down && performance.now() - down.t < 400 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8) {
+        const tap = animator.pick(world.rayAt(e.clientX, e.clientY));
+        if (tap?.sound) sound.play(tap.sound);
+      }
+      down = null;
+    };
+    c.addEventListener("pointerup", up, { signal: ac.signal });
+    c.addEventListener("pointercancel", up, { signal: ac.signal });
+    preview = { stop: () => { ac.abort(); clearTimeout(hold); lease.live = null; animator.clear(); soundscape.clear(); sound.release(); audition.release(); } };
+    say("Preview on. Escape or Back to editing returns.");
+    render();
+  };
+  const stopPreview = () => {
+    if (!previewing) return;
+    preview?.stop();
+    preview = null;
+    previewing = false;
+    session?.world.setPreview(false);
+    session?.lease.invalidate();
+    say("Back to editing");
+    render();
+  };
+
   const deactivate = () => {
     if (!session) return;
+    stopPreview();
+    audition.release();
     saver.flushNow((doc) => { if (postId && doc.length < 60_000) void api.saveScene(postId, doc, true).catch(() => undefined); });
     sheet?.close();
     session.unbind();
@@ -360,6 +433,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     session.lease.release();
     session = null;
   };
+  window.addEventListener("pagehide", () => { stopPreview(); audition.release(); });
   window.addEventListener("pagehide", () => { saver.flushNow((doc) => { if (postId && doc.length < 60_000) void api.saveScene(postId, doc, true).catch(() => undefined); }); });
   window.addEventListener("trigram:page", (e) => { if ((e as CustomEvent<string>).detail === "studio") { host.hidden = false; void activate(); } else deactivate(); });
 

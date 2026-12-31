@@ -12,9 +12,11 @@ import { Animator } from "./animator";
 import { Emitters } from "./emitters";
 import { sound } from "./sound";
 import { Soundscape } from "../audio/soundscape";
+import { applySky, findSky } from "./sky";
 import { musicLoop } from "../audio/music";
 import { sampleBuffer } from "../audio/samples";
 export { createTour, mountHud } from "../debug/hud";
+export { Animator, Soundscape, applySky };
 // What the studio chunk builds its scene from. The studio imports three.js only through here, so there is one copy, in this chunk (TRI-65).
 export { Box3, BoxGeometry, Color, DirectionalLight, DoubleSide, EdgesGeometry, Fog, GridHelper, Group, LineBasicMaterial, LineSegments, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3 } from "three";
 export type { Texture, Material, BufferGeometry } from "three";
@@ -44,6 +46,8 @@ export interface StudioLease {
   readonly loader: GLTFLoader;
   /** Called just before each draw; set by the studio to place its camera. */
   beforeRender: (() => void) | null;
+  /** While set, the studio draws every frame and calls this first with the time in seconds (preview). Null goes back to drawing on demand. */
+  live: ((seconds: number) => void) | null;
   invalidate(): void;
   stats(): ViewerStats;
   release(): void;
@@ -111,6 +115,7 @@ export class SharedViewer {
     this.animator.attach(obj);
     this.soundscape.attach(obj);
     this.frameObject(obj, item);
+    if (!(obj instanceof SplatMesh)) applySky(this.scene, findSky(obj), this.radius * 2);
     this.emitters.attach(obj, this.scene, performance.now() / 1000); // after framing: the particles must not count towards the scene box
     this.orbit.reset(this.baseZoom);
     this.setPixelRatio(obj instanceof SplatMesh);
@@ -202,7 +207,7 @@ export class SharedViewer {
     host.prepend(this.canvas); // under the studio's overlays
     this.canvas.classList.add("studio-canvas");
     const lease: StudioLease = {
-      canvas: this.canvas, scene, camera, loader: this.loader, beforeRender: null,
+      canvas: this.canvas, scene, camera, loader: this.loader, beforeRender: null, live: null,
       invalidate: () => { if (this.lent) this.lent.dirty = true; },
       stats: () => this.stats(),
       release: () => {
@@ -227,6 +232,7 @@ export class SharedViewer {
       dispose(this.current);
       this.current = null;
       this.currentId = null;
+      applySky(this.scene, null, 0);
       this.animator.clear();
       this.emitters.clear();
       this.soundscape.clear();
@@ -301,6 +307,7 @@ export class SharedViewer {
 
   /** The studio's frame: draw only when something asked for it. Gaps over 250 ms (idle) do not count towards the HUD's frame time. */
   private frameLent(l: NonNullable<SharedViewer["lent"]>): void {
+    if (l.lease.live) { l.dirty = true; l.lease.live(performance.now() / 1000); }
     if (!l.dirty) return;
     l.dirty = false;
     const now = performance.now();

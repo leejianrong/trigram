@@ -137,3 +137,82 @@ test("studio: keyboard-only add, focus lands on the new row, announcements, dele
   expect(unmocked).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// TRI-67: movement, sound, colour, music and sky from the panels, with no canvas gestures. Audio cannot play headless; the preview buttons must simply not error.
+test("studio: set movement, sounds, colour, music and sky from the panels", async ({ page }) => {
+  const { errors, unmocked } = await openStudio(page);
+  const studio = page.locator("[data-page=studio]");
+  await studio.getByTestId("tool-add").click();
+  await page.locator(".sheet.library .tile").click();
+  await expect(studio).toHaveAttribute("data-instances", "1");
+  await studio.getByTestId("props-toggle").click();
+  await studio.getByTestId("world-toggle").click();
+  const body = studio.getByTestId("props-body");
+
+  await expect(body).toContainText("Asset default: none");
+  await studio.getByTestId("prop-behavior-add").click();
+  await expect(body).toHaveAttribute("data-behavior", "spin y 30");
+  await studio.getByTestId("prop-behavior-kind-0").selectOption("sway");
+  await expect(body).toHaveAttribute("data-behavior", "sway y 10 4");
+  await studio.getByTestId("prop-behavior-value-0").fill("25");
+  await expect(body).toHaveAttribute("data-behavior", "sway y 25 4");
+
+  await studio.getByTestId("prop-ambient-sample").selectOption("wind");
+  await expect(body).toHaveAttribute("data-ambient", "wind 0.6 12");
+  await studio.getByTestId("prop-ambient-radius").fill("20");
+  await expect(body).toHaveAttribute("data-ambient", "wind 0.6 20");
+  await studio.getByTestId("preview-ambient").click();
+  await studio.getByTestId("prop-tap-sound").selectOption("bell");
+  await expect(body).toHaveAttribute("data-tap", "sound bell");
+  await studio.getByTestId("preview-tap").click();
+  await studio.getByTestId("prop-near-sound").selectOption("chime");
+  await expect(body).toHaveAttribute("data-near", "chime 4");
+
+  await studio.getByTestId("swatch-0-0").click();
+  await expect(studio.getByTestId("colour-hex-0")).toHaveValue("#e5484d");
+  await studio.getByTestId("colour-hex-0").fill("zzz");
+  await studio.getByTestId("colour-hex-0").press("Enter");
+  await expect(studio.getByTestId("props-error")).toContainText("not a colour");
+
+  await studio.getByTestId("world-mood").selectOption("lofi");
+  await expect(studio.getByTestId("world-seed")).toHaveValue("0");
+  await studio.getByTestId("world-reroll").click();
+  await expect(studio.getByTestId("world-seed")).not.toHaveValue("0");
+  await studio.getByTestId("world-music-preview").click();
+  await studio.getByTestId("world-music-stop").click();
+  await studio.getByTestId("sky-dusk").click();
+  await expect(studio.getByTestId("sky-dusk")).toHaveAttribute("aria-pressed", "true");
+  await expect(studio.getByTestId("sky-state")).toHaveAttribute("data-sky", "#35296b,#ff9a6b,0.25");
+
+  await studio.getByTestId("reset-behavior").click();
+  await expect(body).toHaveAttribute("data-behavior", "");
+  await expect(studio.getByTestId("reset-behavior")).toBeDisabled();
+  await studio.getByTestId("tool-undo").click(); // the reset
+  await expect(body).toHaveAttribute("data-behavior", "sway y 25 4");
+  expect(unmocked).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("studio: Preview runs the world and Back to editing (or Escape) returns", async ({ page }) => {
+  const { errors, unmocked } = await openStudio(page);
+  const studio = page.locator("[data-page=studio]");
+  await studio.getByTestId("tool-add").click();
+  await page.locator(".sheet.library .tile").click();
+  await expect(studio).toHaveAttribute("data-instances", "1");
+  await expect(studio).toHaveAttribute("data-preview", "off");
+  await studio.getByTestId("tool-preview").click();
+  await expect(studio).toHaveAttribute("data-preview", "on");
+  await expect(studio.getByTestId("tool-preview")).toHaveAttribute("aria-label", "Back to editing");
+  await expect(studio.getByTestId("tool-add")).toBeDisabled(); // editing is off
+  await expect(studio.getByTestId("preview-note")).toBeVisible();
+  await expect(studio).toHaveAttribute("data-selected", "");
+  await studio.getByTestId("tool-preview").click();
+  await expect(studio).toHaveAttribute("data-preview", "off");
+  await expect(studio.getByTestId("tool-add")).toBeEnabled();
+  await studio.getByTestId("tool-preview").click();
+  await expect(studio).toHaveAttribute("data-preview", "on");
+  await page.keyboard.press("Escape");
+  await expect(studio).toHaveAttribute("data-preview", "off");
+  expect(unmocked).toEqual([]);
+  expect(errors).toEqual([]);
+});
