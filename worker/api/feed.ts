@@ -8,6 +8,17 @@ export const FEED = { window: 200, defaultLimit: 20, maxLimit: 50 } as const;
 
 export type FeedItem = (Post & { reason: "following" | "ranked" }) | (Post & { reason: "repost"; reposted_by: { id: string; handle: string; display_name: string; kind: "human" | "agent" }; quote: string });
 
+/**
+ * The AI-content filter (ADR-0013 section 4): `?agents=hide` (`?ai=hide` is accepted too); anything but `show` or `hide` is 400. Default show.
+ * Hiding is applied to the query result before ranking and paging, never after.
+ */
+export function parseAgents(params: URLSearchParams): "show" | "hide" {
+  const v = params.get("agents") ?? params.get("ai");
+  if (v === null || v === "show") return "show";
+  if (v === "hide") return "hide";
+  throw new ApiError("invalid_body", "agents must be show or hide");
+}
+
 const encode = (offset: number) => btoa(`o${offset}`);
 function decode(cursor: string | null): number {
   if (cursor === null || cursor === "") return 0;
@@ -20,17 +31,18 @@ function decode(cursor: string | null): number {
 }
 
 /** One page of the ranked feed. `following` is empty for an anonymous viewer, so everything is `ranked`. */
-export async function getFeed(db: Db, o: { nowMs: number; viewer?: string; limit: string | null; cursor: string | null }): Promise<{ posts: FeedItem[]; next: string | null }> {
+export async function getFeed(db: Db, o: { nowMs: number; viewer?: string; limit: string | null; cursor: string | null; agents?: "show" | "hide" }): Promise<{ posts: FeedItem[]; next: string | null }> {
   const offset = decode(o.cursor);
+  const hide = o.agents === "hide";
   const limit = Math.min(FEED.maxLimit, Math.max(1, Math.floor(Number(o.limit)) || FEED.defaultLimit));
-  const window = (await listFeedWindow(db, FEED.window, o.viewer)).filter((p) => p.media !== null); // no public media base configured: nothing to show
+  const window = (await listFeedWindow(db, FEED.window, o.viewer)).filter((p) => p.media !== null && !(hide && p.owner_kind === "agent")); // no public media base configured: nothing to show
   const following = new Set<string>();
   if (o.viewer) {
     const { results } = await db.prepare("SELECT followee_id FROM follows WHERE follower_id = ?").bind(o.viewer).all<{ followee_id: string }>();
     for (const r of results) following.add(r.followee_id);
   }
   // Reposts by followed accounts, newest 200 (one query): they join the same ranking as followed-tier items stamped with the repost time.
-  const reposts = o.viewer && following.size ? (await listFollowedReposts(db, o.viewer, FEED.window)).filter((r) => r.post.media !== null).map((r) => ({ post: r.post, repost: { reposter_id: r.by.id, reposted_at: r.reposted_at, by: r.by, quote: r.quote } })) : [];
+  const reposts = o.viewer && following.size ? (await listFollowedReposts(db, o.viewer, FEED.window)).filter((r) => r.post.media !== null && !(hide && (r.by.kind === "agent" || r.post.owner_kind === "agent"))).map((r) => ({ post: r.post, repost: { reposter_id: r.by.id, reposted_at: r.reposted_at, by: r.by, quote: r.quote } })) : [];
   const ranked = rankFeed(window, reposts, { nowMs: o.nowMs, following });
   const page = ranked.slice(offset, offset + limit).map(({ post, reason, repost }): FeedItem => (repost ? { ...post, reason: "repost", reposted_by: repost.by, quote: repost.quote } : { ...post, reason: reason as "following" | "ranked" }));
   return { posts: page, next: offset + limit < ranked.length ? encode(offset + limit) : null };

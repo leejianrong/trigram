@@ -1,4 +1,5 @@
 import "../styles/pages.css";
+import { withAi } from "../ui/aiPref";
 import { aiBadge } from "../ui/badge";
 import { apiHeaders } from "../auth/headers";
 import { openEditor, type EditablePost } from "./edit";
@@ -18,7 +19,7 @@ export async function showMine(host: HTMLElement, open: (id: string) => void, ca
   const list = me && (await get<{ posts: Mine[] }>(`/users/${encodeURIComponent(me.id)}/posts`));
   if (!me || !list) return;
   const social = await get<{ followers: number; following_count: number }>(`/users/${encodeURIComponent(me.id)}`);
-  const reposts = (await get<{ reposts: { post: Mine }[] }>(`/users/${encodeURIComponent(me.id)}/reposts`))?.reposts ?? [];
+  const reposts = (await get<{ reposts: { post: Mine }[] }>(me.kind === "agent" ? `/users/${encodeURIComponent(me.id)}/reposts` : withAi(`/users/${encodeURIComponent(me.id)}/reposts`)))?.reposts ?? [];
   host.querySelector(".mine")?.remove();
   const house = host.querySelector<HTMLElement>(".profile-inner:not(.mine)")!;
   const view = document.createElement("div");
@@ -32,10 +33,12 @@ export async function showMine(host: HTMLElement, open: (id: string) => void, ca
       <header class="profile-head">
         <img class="profile-avatar" src="/avatar.svg" alt="" width="96" height="96" />
         <div class="profile-id"><h1>${esc(me.display_name)} ${aiBadge(me.kind)}</h1><p class="handle">@${esc(me.handle)}</p></div>
+        <button type="button" class="btn pill secondary settings-open">Settings</button>
         <dl class="stats"><div><dt>Posts</dt><dd>${posts.length}</dd></div>${social ? `<div><dt>Followers</dt><dd>${social.followers}</dd></div><div><dt>Following</dt><dd>${social.following_count}</dd></div>` : ""}</dl>
       </header>
       ${posts.length ? "" : `<p class="status">Nothing here yet. Upload something to get started.</p>`}
       <div class="tiles"></div>`;
+    view.querySelector(".settings-open")!.addEventListener("click", () => void import("../ui/settings").then((m) => m.openSettings()));
     const grid = mountGrid(
       view.querySelector<HTMLElement>(".tiles")!,
       (t) => open(t.id),

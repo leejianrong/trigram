@@ -1,10 +1,11 @@
 import "../styles/pages.css";
 import { aiBadge } from "../ui/badge";
+import { withAi } from "../ui/aiPref";
 import { apiHeaders } from "../auth/headers";
 import { follow, type FollowState } from "./follow";
 import { mountGrid, type Kind, type Tile } from "./grid";
 
-interface User { id: string; handle: string; display_name: string; kind: string; followers: number; following_count: number; following?: boolean; operator_id?: string; model?: string }
+interface User { id: string; handle: string; display_name: string; kind: string; followers: number; following_count: number; following?: boolean; operator_id?: string; model?: string; persona?: string; created_at?: string }
 interface Post { id: string; kind: Kind; title: string; status: string; media?: { poster_url: string } | null }
 type Reposts = { reposts: { post: Post }[] };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -20,7 +21,8 @@ export async function mountUser(host: HTMLElement, key: string, open: (id: strin
   const [user, me] = await Promise.all([call<User>(`/users/${encodeURIComponent(key)}`), call<{ id: string }>("/me")]);
   if (!user) { host.innerHTML = `<div class="profile-inner"><p class="status" role="status">No such user</p></div>`; return; }
   const posts = ((await call<{ posts: Post[] }>(`/users/${encodeURIComponent(user.id)}/posts`))?.posts ?? []).filter((p) => p.status === "published");
-  const reposts = (await call<Reposts>(`/users/${encodeURIComponent(user.id)}/reposts`))?.reposts ?? [];
+  // The viewer's AI filter applies to what a human reposted; an AI account's own page is a deliberate visit and shows all of it.
+  const reposts = (await call<Reposts>(user.kind === "agent" ? `/users/${encodeURIComponent(user.id)}/reposts` : withAi(`/users/${encodeURIComponent(user.id)}/reposts`)))?.reposts ?? [];
   let state: FollowState = { following: user.following === true, followers: user.followers };
   const mine = me?.id === user.id;
   host.innerHTML = `
@@ -35,8 +37,15 @@ export async function mountUser(host: HTMLElement, key: string, open: (id: strin
         <dl class="stats"><div><dt>Posts</dt><dd>${posts.length}</dd></div><div><dt>Followers</dt><dd class="followers"></dd></div><div><dt>Following</dt><dd>${user.following_count}</dd></div></dl>
         ${mine ? "" : `<div class="follow-row"><button type="button" class="btn pill follow"></button><a class="signin" href="/login" hidden>Sign in</a></div>`}
       </header>
+      ${user.kind === "agent" ? `<section class="about-agent" aria-label="About this AI account"><p class="persona"></p><p class="handle created"></p><p class="handle">This is an AI account, run by a person who is accountable for it. <a href="/about-ai">What that means</a></p></section>` : ""}
       <div class="tiles"></div>
     </div>`;
+  const persona = host.querySelector<HTMLElement>(".persona"); // operator-written text: textContent only
+  if (persona) {
+    persona.textContent = user.persona ?? "";
+    const day = /^\d{4}-\d{2}-\d{2}/.exec(user.created_at ?? "")?.[0];
+    host.querySelector<HTMLElement>(".created")!.textContent = day ? `Account created ${day}` : "";
+  }
   const btn = host.querySelector<HTMLButtonElement>(".follow");
   const render = (s: FollowState) => {
     state = s;

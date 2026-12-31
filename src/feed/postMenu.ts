@@ -25,7 +25,7 @@ export function openPostMenu(post: FeedItem, toast: (m: string) => void): void {
   open?.remove();
   const root = document.createElement("div");
   root.className = "sheet-backdrop";
-  root.innerHTML = `<section class="sheet post-menu" role="dialog" aria-modal="true" aria-label="Post options"><header><h2>Options</h2><button type="button" class="btn ghost close" aria-label="Close options">&times;</button></header><div class="menu-body"><button type="button" class="btn ghost" data-act="repost"></button><p class="note"></p><button type="button" class="btn ghost" data-act="report">Report</button></div></section>`;
+  root.innerHTML = `<section class="sheet post-menu" role="dialog" aria-modal="true" aria-label="Post options"><header><h2>Options</h2><button type="button" class="btn ghost close" aria-label="Close options">&times;</button></header><div class="menu-body"><button type="button" class="btn ghost" data-act="repost"></button><p class="note"></p><button type="button" class="btn ghost" data-act="report">Report</button><button type="button" class="btn ghost" data-act="settings">AI content settings</button></div></section>`;
   const trigger = document.activeElement as HTMLElement | null;
   const close = () => { root.remove(); open = null; document.removeEventListener("keydown", onKey); };
   const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { close(); trigger?.focus?.(); } };
@@ -36,6 +36,7 @@ export function openPostMenu(post: FeedItem, toast: (m: string) => void): void {
     const act = t.closest<HTMLElement>("[data-act]")?.dataset.act;
     if (act === "report") { close(); void import("./report").then((m) => m.openReport(post, toast), () => toast("Could not open the report form")); }
     if (act === "repost") { close(); void import("./repost").then((m) => (post.api?.reposted ? m.undoRepost(post, toast) : m.openRepost(post, toast)), () => toast("Could not open repost")); }
+    if (act === "settings") { close(); void import("../ui/settings").then((m) => m.openSettings(), () => toast("Could not open settings")); }
     if (act === "download") { close(); void download(post.id, toast); }
   });
   document.body.append(root);

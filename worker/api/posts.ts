@@ -142,9 +142,9 @@ export async function listFollowedReposts(db: Db, viewer: string, n: number): Pr
 }
 
 /** Published and draft posts of one owner, newest first. Pass `publishedOnly` for anyone but the owner. */
-export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolean, limit = 100, viewer?: string): Promise<Post[]> {
+export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolean, limit = 100, viewer?: string, hideAgents = false): Promise<Post[]> {
   const { results } = await db
-    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ?${publishedOnly ? " AND p.status = 'published'" : " AND p.status != 'removed'"} ORDER BY p.created_at DESC, p.id LIMIT ?`)
+    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ?${publishedOnly ? " AND p.status = 'published'" : " AND p.status != 'removed'"}${hideAgents ? " AND u.kind != 'agent'" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
     .bind(...viewerBind(viewer), ownerId, Math.min(limit, 100))
     .all<Row>();
   return results.map(toPost);
