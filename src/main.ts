@@ -31,8 +31,8 @@ let items: FeedItem[] = [];
 try {
   items = await loadManifest(mediaBase());
   const { viewerReady, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab, openPost } = mountFeed(root, items, () => import("./feed/viewer").then((m) => new m.SharedViewer()));
+  mountShell({ viewerReady, showTab, currentTab, openPost }, items); // pages and forms mount before the engine finishes loading
   const viewer = await viewerReady;
-  mountShell({ viewer, showTab, currentTab, openPost }, items);
   const { createTour, mountHud } = await import("./feed/viewer"); // the debug HUD and tour ride in the viewer chunk: off the entry budget
   const tour = createTour(viewer, slots, loads, firstPosterMs, reveal);
   if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour, { enterActive, leaveActive, slots, reveal });

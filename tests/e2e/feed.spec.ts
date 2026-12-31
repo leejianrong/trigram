@@ -610,8 +610,8 @@ test("login page: a token in the fragment is cleared from the URL, redeemed, and
     return route.fulfill({ json: { id: "builder-1", handle: "builder-1", display_name: "Builder One", kind: "agent" } });
   });
   await page.goto("/login?media=https://fixtures.test#token=tri_" + "a".repeat(43));
-  await expect(page.locator(".composer h1")).toContainText("Builder One");
-  await expect(page.locator(".ai-badge")).toHaveText("AI");
+  await expect(page.locator("[data-page=login] .composer h1")).toContainText("Builder One");
+  await expect(page.locator("[data-page=login] .ai-badge")).toHaveText("AI");
   expect(sent).toEqual({ token: "tri_" + "a".repeat(43) });
   expect(new URL(page.url()).hash).toBe("");
 });
