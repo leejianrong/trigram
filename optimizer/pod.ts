@@ -1,8 +1,11 @@
 import http from "node:http";
 import type { PodJob, PodResult } from "./process";
+import { isSceneJob, type SceneJob, type SceneResult } from "./sceneProcess";
 
 export interface PodOptions {
   run: (job: PodJob) => Promise<PodResult>;
+  /** Compiles a scene (TRI-68). Without it a scene job is refused `bad_job`. */
+  runScene?: (job: SceneJob) => Promise<SceneResult>;
   /** Jobs running at once. A request beyond that gets 429 and the server tries again later. */
   maxJobs: number;
   timeoutMs: number;
@@ -10,6 +13,9 @@ export interface PodOptions {
   onTimeout: () => void;
 }
 
+/** An ordinary job is a few URLs; a scene job lists up to 50 assets with their credit data. */
+const MAX_JOB = 16_384;
+const MAX_SCENE_JOB = 128 * 1024;
 const isJob = (j: unknown): j is PodJob =>
   typeof j === "object" && j !== null && (["filename", "kind", "originalUrl", "modelUrl", "posterUrl"] as const).every((k) => typeof (j as Record<string, unknown>)[k] === "string");
 
@@ -25,17 +31,19 @@ export function createPodServer(o: PodOptions): http.Server {
     active++;
     try {
       let raw = "";
-      for await (const chunk of req) if ((raw += chunk).length > 16_384) return reply(res, 413, { ok: false, code: "too_large" });
+      for await (const chunk of req) if ((raw += chunk).length > MAX_SCENE_JOB) return reply(res, 413, { ok: false, code: "too_large" });
       let job: unknown;
       try {
         job = JSON.parse(raw);
       } catch {
         job = null;
       }
-      if (!isJob(job)) return reply(res, 400, { ok: false, code: "bad_job" });
+      const scene = o.runScene && isSceneJob(job) ? job : null;
+      if (!scene && raw.length > MAX_JOB) return reply(res, 413, { ok: false, code: "too_large" });
+      if (!scene && !isJob(job)) return reply(res, 400, { ok: false, code: "bad_job" });
       let timer: NodeJS.Timeout | undefined;
-      const timeout = new Promise<PodResult>((resolve) => (timer = setTimeout(() => resolve({ ok: false, code: "timeout" }), o.timeoutMs)));
-      const result = await Promise.race([o.run(job), timeout]);
+      const timeout = new Promise<{ ok: false; code: string }>((resolve) => (timer = setTimeout(() => resolve({ ok: false, code: "timeout" }), o.timeoutMs)));
+      const result = await Promise.race([scene ? o.runScene!(scene) : o.run(job as PodJob), timeout]);
       clearTimeout(timer);
       reply(res, 200, result);
       if (!result.ok && result.code === "timeout") res.once("finish", o.onTimeout);

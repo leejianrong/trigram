@@ -25,7 +25,7 @@ export function fakeStore() {
 }
 
 export const url = (bucket: "uploads" | "media", key: string) => `${STORE}/${bucket}/${key}`;
-export const presign: JobDeps["presign"] = { original: async (k) => url("uploads", k), publish: async (k) => url("media", k) };
+export const presign: JobDeps["presign"] = { original: async (k) => url("uploads", k), publish: async (k) => url("media", k), asset: async (k) => url("media", k) };
 
 /** The pod's job runner, called in-process with a fake poster unless told otherwise. */
 export function inProcessPod(fetch: typeof globalThis.fetch, poster: ProcessDeps["poster"] = async () => new Uint8Array([1, 2, 3])) {

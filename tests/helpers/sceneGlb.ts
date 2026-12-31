@@ -1,4 +1,6 @@
 import { Document, NodeIO, type Node } from "@gltf-transform/core";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { MeshoptDecoder } from "meshoptimizer";
 import type { AssetInput, AssetMeta } from "../../optimizer/compile";
 
 /** Tiny in-memory glbs for the compile tests. A "quad" is two triangles; the unit quad spans x 0..1, y 0..1 at z 0, so one corner is a known vertex. */
@@ -39,4 +41,7 @@ export const meta = (id: string, version = 1, o: Partial<AssetMeta> = {}): Asset
 export const asset = async (id: string, parts: PartSpec[], o: Partial<AssetMeta> = {}, version = 1): Promise<[string, AssetInput]> => [`${id}@${version}`, { meta: meta(id, version, o), glb: await glb(parts) }];
 export const assetMap = async (...entries: Promise<[string, AssetInput]>[]) => new Map(await Promise.all(entries));
 export const scene = (instances: Record<string, unknown>[], extra: Record<string, unknown> = {}) => ({ v: 1, title: "t", instances: instances.map((i, n) => ({ id: `i${n}`, version: 1, pos: [0, 0, 0], ...i })), ...extra });
-export const read = (bytes: Uint8Array) => new NodeIO().readBinary(bytes);
+export const read = async (bytes: Uint8Array) => {
+  await MeshoptDecoder.ready;
+  return new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder }).readBinary(bytes);
+};

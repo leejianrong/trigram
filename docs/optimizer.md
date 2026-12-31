@@ -9,6 +9,7 @@ Code: `optimizer/`. Decisions: ADR-0009, and the pod below. Tests: `tests/unit/o
 | `toSpz` | PLY or .splat to SPZ; an .spz passes through |
 | `renderPoster` | 720x1280 webp; glb via headless Chromium, splat gets a plain card |
 | `processJob` | The pod's whole job: fetch the original, validate, optimize, delivered-cap check, poster, upload both outputs (`optimizer/process.ts`) |
+| `compileScene` | Scene to one glb: merge by material, keep moving parts, budgets (TRI-68, `docs/scenes.md`) |
 | `runJob` | In the server: presigns URLs, asks the pod, then fills the media row and sets the post `published` (`optimizer/job.ts`) |
 
 A failure stores `error_code` on the media row, leaves the post a draft and writes nothing public. Codes: the validator's, plus `original_missing`, `publish_failed`, `optimize_failed`, `not_uploaded`.

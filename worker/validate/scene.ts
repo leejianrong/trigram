@@ -12,8 +12,8 @@ export interface SceneInstance {
   rotY: number;
   scale: number;
   name?: string;
-  /** Material name -> colour, sorted by name. */
-  colours: [string, string][];
+  /** Material name -> colour, keys sorted. Validating the normalised form again gives the same value. */
+  colours: Record<string, string>;
   behavior?: string;
   tap?: string;
   ambient?: string;
@@ -158,7 +158,7 @@ export function validateScene(raw: unknown): Scene {
       id, asset, version, pos,
       rotY: num(own(it, "rotY"), `${at}.rotY`, -360, 360, 0),
       scale: num(own(it, "scale"), `${at}.scale`, SCENE.scale[0], SCENE.scale[1], 1),
-      colours: [],
+      colours: {},
     };
     const name = own(it, "name");
     if (name !== undefined) {
@@ -172,7 +172,7 @@ export function validateScene(raw: unknown): Scene {
       if (keys.length > SCENE.colourSlots) throw bad(`${at}.colours`, `at most ${SCENE.colourSlots} slots`);
       for (const k of keys.sort()) {
         if (FORBIDDEN.has(k) || !/^[\w .-]{1,40}$/.test(k)) throw bad(`${at}.colours`, `"${k.slice(0, 20)}" is not a valid material name`);
-        inst.colours.push([k, colour((cols as Record<string, unknown>)[k], `${at}.colours.${k}`)]);
+        inst.colours[k] = colour((cols as Record<string, unknown>)[k], `${at}.colours.${k}`);
       }
     }
     // Declared strings go through the viewer's own parsers; one that parses to nothing is rejected, not dropped (ADR-0012 #2). "" removes the asset's value.

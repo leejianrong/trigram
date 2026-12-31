@@ -239,7 +239,7 @@ export async function compileScene(sceneIn: unknown, assets: Map<string, AssetIn
       checkTris();
       drawBefore += assetPrims;
       const colours = new Map<Material, number[]>();
-      for (const [slot, hex] of inst.colours) {
+      for (const [slot, hex] of Object.entries(inst.colours)) {
         const m = slotNames.get(slot);
         if (!m) throw new SceneError("unknown_colour_slot", `Instance "${inst.id}" recolours "${slot}", which is not a material of ${key}`, { instance: inst.id, asset: key, path: `colours.${slot}` });
         const f = ColorUtils.hexToFactor(parseInt(hex.slice(1), 16), []) as number[];

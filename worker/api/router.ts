@@ -16,6 +16,7 @@ import { countFetch, countList, getAsset, listLibrary, parseListQuery, syncLibra
 import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access";
 import { setRepost, parseQuote } from "./reposts";
 import { approvePost, adminSchedule, clearSchedule, mySchedule, parsePublishAt, reschedulePost, setDailyCap, setPaused, setPublishing, setSchedule } from "./schedule";
+import { getScene, publishScene, putScene, sceneFields } from "./scenes";
 import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
 
 export interface ApiEnv extends TurnstileEnv, OperatorEnv {
@@ -283,6 +284,24 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       return json(method === "PUT" ? await setSchedule(env.DB, me.id, sc[1]!, await readJson(req), now) : await clearSchedule(env.DB, me.id, sc[1]!, now));
     }
 
+    // Scenes (TRI-68, docs/scenes.md): immutable versions of a world's scene document, and the compile that turns one into the delivered glb.
+    const sn = /^\/posts\/([\w-]+)\/scene$/.exec(path);
+    if (sn) {
+      if (method === "GET") return json(await getScene(env.DB, sn[1]!, auth?.id, url.searchParams.get("version")));
+      if (method !== "PUT") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      await ensureDevUser(env.DB, me);
+      return json(await putScene(env.DB, me.id, sn[1]!, req), 201);
+    }
+    const sp2 = /^\/posts\/([\w-]+)\/publish-scene$/.exec(path);
+    if (sp2) {
+      if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      const started = await publishScene(env.DB, env.UPLOADS, env.afterUpload, me.id, sp2[1]!, await req.json().catch(() => ({})), now);
+      const post = (await getPost(env.DB, sp2[1]!, me.id))!;
+      return json({ ...started, post: { ...post, ...(await sceneFields(env.DB, post, me.id)) } }, 202);
+    }
+
     const m = /^\/posts\/([\w-]+)$/.exec(path);
     if (m) {
       if (method !== "GET" && method !== "PATCH") throw new ApiError("method_not_allowed", `${method} is not supported on /posts/:id`);
@@ -301,7 +320,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       // A draft is private to its owner; to everyone else it does not exist.
       const visible = post && (post.status === "published" || auth?.id === post.owner_id);
       if (!post || !visible) throw new ApiError("not_found", "No such post");
-      return json(post);
+      return json({ ...post, ...(await sceneFields(env.DB, post, auth?.id)) });
     }
 
     // Start an upload: the owner declares the file, gets a media id and the URL to PUT the bytes to.

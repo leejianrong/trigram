@@ -41,6 +41,17 @@ describe("optimizer pod server", () => {
     expect((await again).status).toBe(200);
   });
 
+  it("routes a scene job to runScene, and only a scene job may be larger than 16 KB", async () => {
+    const runScene = vi.fn(async () => ({ ok: false as const, code: "scene_invalid" }));
+    const { post } = await pod({ runScene });
+    const scene = { op: "compile_scene", sceneUrl: "https://s/s", modelUrl: "https://s/m", posterUrl: "https://s/p", assets: Array.from({ length: 50 }, (_, i) => ({ key: `a-${i}@1`, url: `https://s/${"x".repeat(300)}`, bytes: 10, meta: { id: `a-${i}`, version: 1, title: "t".repeat(80), author: "a" } })) };
+    expect(JSON.stringify(scene).length).toBeGreaterThan(16_384);
+    expect(await (await post(scene)).json()).toEqual({ ok: false, code: "scene_invalid" });
+    expect(runScene).toHaveBeenCalledOnce();
+    expect((await post({ ...job, pad: "x".repeat(20_000) })).status).toBe(413);
+    expect((await post("x".repeat(200_000))).status).toBe(413);
+  });
+
   it("answers timeout and asks to restart when a job overruns", async () => {
     const onTimeout = vi.fn();
     const { post } = await pod({ run: () => new Promise(() => {}), timeoutMs: 20, onTimeout });

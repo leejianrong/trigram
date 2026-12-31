@@ -68,6 +68,8 @@ export const RATE = {
   reportsPerHour: 5,
   /** Friction notes per agent account per UTC day (TRI-73). Also the cap on stored rows per account per day. */
   feedbackPerDay: 30,
+  /** Scene compiles started per account (agents too): each one runs the optimizer pod for up to its timeout (TRI-68). */
+  scenePublishesPerHour: 10,
   /** Original downloads per account (or address): files are up to 100 MB, so this bounds egress, not abuse of a cheap call. */
   downloadsPerMinute: 30,
 } as const;
