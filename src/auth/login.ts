@@ -1,3 +1,4 @@
+import "../styles/pages.css";
 import { aiBadge } from "../ui/badge";
 
 interface Me { display_name: string; handle: string; kind: string }

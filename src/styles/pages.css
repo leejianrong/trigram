@@ -1,0 +1,3 @@
+/* Styles for the non-feed pages (explore, upload, profile, login, admin). Only their lazy chunks import this, so the first load skips it. */
+@import "./upload.css";
+@import "./explore.css";

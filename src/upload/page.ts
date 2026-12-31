@@ -1,3 +1,4 @@
+import "../styles/pages.css";
 import { importFromLink, UploadError, uploadFile } from "./client";
 import { formatBytes, kindForFile, reasonFor } from "./reasons";
 

@@ -1,8 +1,6 @@
 import type { SharedViewer } from "../feed/viewer";
 import { PAGES, pageFromPath, userFromPath, type Page, type Tab } from "../feed/tabs";
 import { icon, logoMark, type IconName } from "../ui/icons";
-import { mountUpload } from "../upload/page";
-import { mountExplore } from "../explore/page";
 import type { FeedItem } from "../feed/manifest";
 
 interface FeedApi { viewerReady: Promise<SharedViewer>; showTab(tab: Tab): void; currentTab(): Tab; openPost(id: string): void }
@@ -38,9 +36,9 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
   const open = (id: string) => { go("home", false); feed.openPost(id); };
   const canOpen = (id: string) => items.some((i) => i.id === id); // seed posts; API posts with delivered media are openable too (the profile pages check `media`)
   const mounts: Record<Page, (el: HTMLElement) => void> = {
-    explore: (el) => mountExplore(el, items, open),
+    explore: () => undefined, // lazy, see load()
     profile: () => undefined, // drawn on first visit, see go()
-    upload: (el) => mountUpload(el),
+    upload: () => undefined, // lazy, see load()
     user: (el) => { const key = userFromPath(location.pathname); if (key) void import("../profile/user").then((m) => m.mountUser(el, key, open, canOpen)); }, // lazy; only a direct visit to /u/<id> needs it
     admin: (el) => { if (pageFromPath(location.pathname) === "admin") void import("../admin/reports").then((m) => m.mountAdminReports(el)); }, // lazy; operators open /admin/reports directly
     login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it
@@ -56,6 +54,22 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
   }
   document.body.append(bar);
 
+  // Explore and Upload (and their CSS) are their own chunks, fetched on first visit; a direct visit to /explore or /upload starts the fetch at mount.
+  let searchIn: ((query: string) => void) | undefined;
+  const lazy: Partial<Record<Page, (el: HTMLElement) => Promise<void>>> = {
+    explore: (el) => import("../explore/page").then((m) => { searchIn = m.mountExplore(el, items, open); }),
+    upload: (el) => import("../upload/page").then((m) => m.mountUpload(el)),
+  };
+  const loading = new Map<Page, Promise<void>>();
+  const load = (p: Page): Promise<void> => {
+    let r = loading.get(p);
+    if (!r && lazy[p]) {
+      r = lazy[p]!(pages.get(p)!).catch(() => { loading.delete(p); });
+      loading.set(p, r);
+    }
+    return r ?? Promise.resolve();
+  };
+
   const toast = document.createElement("div");
   toast.className = "toast";
   toast.setAttribute("role", "status");
@@ -69,7 +83,10 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     toastTimer = window.setTimeout(() => (toast.hidden = true), 2200);
   };
   window.addEventListener("trigram:toast", (e) => showToast((e as CustomEvent<string>).detail));
-  window.addEventListener("trigram:search", () => go("explore")); // a tapped #tag: Explore listens for the same event and fills in the query
+  window.addEventListener("trigram:search", (e) => { // a tapped #tag: open Explore, then fill in the query once its chunk is in
+    go("explore");
+    void load("explore").then(() => searchIn?.((e as CustomEvent<string>).detail));
+  });
   document.addEventListener("click", (e) => {
     const what = (e.target as Element).closest<HTMLElement>("[data-soon]")?.dataset.soon;
     if (what) showToast(`${what} needs an account, coming soon`);
@@ -82,6 +99,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
       void (el.firstChild ? Promise.resolve() : import("../profile/page").then((m) => m.mountProfile(el, items, open))).then(() => import("../profile/mine")).then((m) => m.showMine(el, open, canOpen));
     }
     for (const [r, b] of buttons) b.setAttribute("aria-current", String(r === route));
+    if (route !== "home") void load(route);
     document.body.classList.toggle("has-page", route !== "home");
     void feed.viewerReady.then((v) => v.setPaused(route !== "home"), () => undefined); // the pages do not wait for the 3D engine to load
     if (route === "home") { if (writeUrl) feed.showTab(feed.currentTab()); } // not on first load: the feed already chose its tab and scroll (a /p/<id> link)

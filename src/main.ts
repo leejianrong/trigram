@@ -2,8 +2,6 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/feed.css";
 import "./styles/shell.css";
-import "./styles/upload.css";
-import "./styles/explore.css";
 import { mediaBase } from "./config";
 import { mountFeed } from "./feed/feed";
 import { loadManifest, type FeedItem } from "./feed/manifest";
