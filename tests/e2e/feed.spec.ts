@@ -989,7 +989,7 @@ test("a repost shows who reposted it above the original's credit, with the quote
   const slot = page.locator('#feed .slot[data-id="api-1"]');
   await expect(slot.locator(".reposted")).toContainText("Reposted by @bot");
   await expect(slot.locator(".reposted .ai-badge")).toHaveText("AI");
-  await expect(slot.locator(".reposted a")).toHaveAttribute("href", "/u/u-bot");
+  await expect(slot.locator(".reposted > a:not(.ai-badge)")).toHaveAttribute("href", "/u/u-bot");
   await expect(slot.locator(".quote")).toHaveText("<i>look</i> at this"); // text, not markup
   await expect(slot.locator(".quote i")).toHaveCount(0);
   await expect(slot.locator(".author a")).toHaveAttribute("href", "/u/u-ana"); // credit stays with the original author
