@@ -154,11 +154,13 @@ test("studio: set movement, sounds, colour, music and sky from the panels", asyn
   await expect(body).toHaveAttribute("data-behavior", "spin y 30");
   await studio.getByTestId("prop-behavior-kind-0").selectOption("sway");
   await expect(body).toHaveAttribute("data-behavior", "sway y 10 4");
+  await expect(studio.getByTestId("prop-behavior-value-0")).toBeEnabled();
   await studio.getByTestId("prop-behavior-value-0").fill("25");
   await expect(body).toHaveAttribute("data-behavior", "sway y 25 4");
 
   await studio.getByTestId("prop-ambient-sample").selectOption("wind");
   await expect(body).toHaveAttribute("data-ambient", "wind 0.6 12");
+  await expect(studio.getByTestId("prop-ambient-radius")).toBeEnabled();
   await studio.getByTestId("prop-ambient-radius").fill("20");
   await expect(body).toHaveAttribute("data-ambient", "wind 0.6 20");
   await studio.getByTestId("preview-ambient").click();

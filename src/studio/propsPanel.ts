@@ -12,6 +12,7 @@ import { panels, type StudioContext } from "./registry";
 import type { SampleName } from "../audio/declare";
 import type { SoundName, Effect } from "../feed/tap";
 
+let force = false; // a select or button was used: rebuild even if a field still holds focus (it is not being typed in)
 let open = !matchMedia("(max-width: 600px)").matches;
 const num = (id: string, label: string, r: Range, v: number, extra = "") => `<label class="f">${esc(label)} (${esc(r.unit)})<input type="number" inputmode="decimal" min="${r.min}" max="${r.max}" step="${r.step}" value="${v}" ${extra} data-testid="${id}" /></label>`;
 const sel = (id: string, label: string, list: readonly string[], v: string, none?: string, extra = "") => `<label class="f">${esc(label)}<select ${extra} data-testid="${id}">${options(list, v, none)}</select></label>`;
@@ -82,7 +83,9 @@ export function registerProperties(): void {
       const key = assetKey(inst);
       const model = c.model(key);
       const next = JSON.stringify([inst.id, inst.behavior, inst.tap, inst.ambient, inst.near, inst.colours, !!model]);
-      if (next === sig || (typingIn(body) && lastId === inst.id)) return;
+      const forced = force;
+      force = false;
+      if (next === sig || (!forced && typingIn(body) && lastId === inst.id)) return;
       sig = next;
       lastId = inst.id;
       rebuild(body, () => { body.innerHTML = open ? view(inst, model && declaredBy(model), model ? materialNames(model) : [], !!model) : ""; });
@@ -142,11 +145,12 @@ function wire(el: HTMLElement, c: StudioContext): void {
     }
   };
   el.addEventListener("input", (e) => { const t = e.target as HTMLElement; if (t instanceof HTMLInputElement && t.type !== "text" ) apply(t, false); });
-  el.addEventListener("change", (e) => apply(e.target as HTMLElement, true));
+  el.addEventListener("change", (e) => { if ((e.target as HTMLElement).tagName === "SELECT") force = true; apply(e.target as HTMLElement, true); });
   el.addEventListener("keydown", (e) => e.stopPropagation()); // typing never reaches the canvas shortcuts
   el.addEventListener("click", (e) => {
     const b = (e.target as Element).closest<HTMLElement>("[data-act]");
     if (!b || (b as HTMLButtonElement).disabled) return;
+    force = true;
     const g = (k: string) => b.closest<HTMLElement>(`[data-g="${k}"]`);
     const act = b.dataset.act;
     if (act === "reset") set(b.dataset.key as PropKey, undefined);

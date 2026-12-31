@@ -5,6 +5,7 @@ import { esc, fold, options, rebuild, typingIn } from "./kit";
 import { panels, type StudioContext } from "./registry";
 import { MUSIC_MOODS, SKY_PRESETS, SEED_MAX, presetOf, presetSky, rerollSeed } from "./world";
 
+let force = false; // a select or button was used: rebuild even if a field still holds focus (it is not being typed in)
 let open = false;
 const DEFAULT_MUSIC = { mood: "lofi", volume: 0.6, seed: 0 };
 
@@ -46,7 +47,9 @@ export function registerWorld(): void {
       const body = el.querySelector<HTMLElement>(".body")!;
       body.hidden = !open;
       const next = JSON.stringify([c.editor.scene.sky, c.editor.scene.music, open]);
-      if (next === sig || typingIn(body)) return;
+      const forced = force;
+      force = false;
+      if (next === sig || (!forced && typingIn(body))) return;
       sig = next;
       rebuild(body, () => { body.innerHTML = open ? view(c) : ""; });
     },
@@ -70,6 +73,7 @@ function wire(el: HTMLElement, c: StudioContext): void {
     else if (k === "top" || k === "bottom" || k === "fog") sky();
   });
   el.addEventListener("change", (e) => {
+    if ((e.target as HTMLElement).tagName === "SELECT") force = true;
     const k = (e.target as HTMLElement).dataset.f;
     if (k === "mood") { if (music()) c.say(`Music mood ${f("mood").value}`); }
     else if (k === "seed" || k === "volume") music();
@@ -78,6 +82,7 @@ function wire(el: HTMLElement, c: StudioContext): void {
   el.addEventListener("click", (e) => {
     const b = (e.target as Element).closest<HTMLElement>("[data-act]");
     if (!b || (b as HTMLButtonElement).disabled) return;
+    force = true;
     const m = ed.scene.music;
     if (b.dataset.act === "preset") {
       const p = b.dataset.id ? presetSky(b.dataset.id) : undefined;
