@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { evaluate, parseBehaviors, phaseOf, type Behavior } from "./behaviors";
+import { nodeBox } from "./bounds";
 import { effectAt, parseTap, TAP_SECONDS, type Tap } from "./tap";
 
 interface Moving {
@@ -59,8 +60,7 @@ export class Animator {
     let best: { m: Moving; d: number } | null = null;
     for (const m of this.moving) {
       if (!m.tap) continue;
-      box.setFromObject(m.node);
-      if (box.isEmpty()) continue;
+      nodeBox(m.node, box);
       box.expandByScalar(Math.max(0.12, box.getSize(hit).length() * 0.12));
       const at = ray.intersectBox(box, hit);
       if (at && (!best || ray.origin.distanceTo(at) < best.d)) best = { m, d: ray.origin.distanceTo(at) };

@@ -46,6 +46,7 @@ for k in range(3):  # lamp posts: glowing balls on sticks
     between(STEM, p, (p[0], p[1], p[2] + 0.6), 0.04, 0.04, 5)
     ball(LIGHT, (p[0], p[1], p[2] + 0.68), 0.12, 1)
 
+hitbox("cottage", (cx, cy, base + 1.2), (2.2, 1.9, 2.4), tap="sound thud")
 # blossom tree at (-2.4, -0.6)
 tx, ty = -2.6, -0.4
 p = at(tx, ty)
@@ -53,7 +54,9 @@ between(TRUNK, p, (p[0] + 0.1, p[1], p[2] + 1.6), 0.22, 0.14, 6)
 for dx, dy, dz, r, m in ((0, 0, 2.1, 0.95, LEAF), (0.6, 0.2, 1.8, 0.7, LEAF2), (-0.5, -0.3, 1.9, 0.7, LEAF), (0.1, 0.5, 2.6, 0.6, LEAF2)):
     ball(m, (p[0] + dx, p[1] + dy, p[2] + dz), r, 1, jitter=0.05, rng=rng)
 
+hitbox("tree", (-2.5, -0.3, 2.0), (2.0, 1.6, 3.4), tap="hold wind")
 # mushrooms
+hitbox("mushrooms", (1.6, -1.6, 1.0), (1.2, 1.2, 0.6), tap="sound pop")
 for x, y, h in ((1.6, -1.6, 0.5), (2.0, -1.2, 0.35), (1.2, -2.0, 0.28), (-2.0, 2.8, 0.45), (3.0, 0.6, 0.3)):
     p = at(x, y)
     cyl(STEM, (p[0], p[1], p[2] + h / 2), 0.08 * h / 0.4 + 0.04, h, 6)
@@ -69,6 +72,7 @@ def crystal(x, y, h, m, tilt):
     between(m, p, top, 0.16 * h, 0.01, 5)
 for x, y, h, m, t in ((-1.2, 3.1, 1.3, CR1, (0.1, 0.1)), (-0.7, 3.3, 0.8, CR2, (-0.2, 0.1)), (-1.7, 2.9, 0.7, CR2, (0.2, 0.2)), (-0.9, 2.7, 0.5, CR1, (0.1, -0.2))):
     crystal(x, y, h, m, t)
+hitbox("crystals", (-1.2, 3.1, 1.2), (1.4, 1.0, 1.3), tap="sound chime", ambient="hum 0.3 6")
 for i in range(18):
     a = rng.uniform(0, 6.28); d = rng.uniform(0.5, 4.1)
     p = at(d * math.cos(a), d * math.sin(a))
@@ -84,6 +88,9 @@ for k in range(3):
     a = k * 2.1 + 0.4
     between(ROCKET2, (p[0] + math.cos(a) * 0.28, p[1] + math.sin(a) * 0.28, p[2] + 0.4), (p[0] + math.cos(a) * 0.6, p[1] + math.sin(a) * 0.6, p[2] + 0.05), 0.05, 0.03, 4)
 
+hitbox("rocket", (p[0], p[1], p[2] + 0.9), (0.7, 0.7, 1.8), tap="sound whoosh")
+hitbox("space", (0, 0, 2), (14, 14, 8), ambient="hum 0.2 20")
+
 # ring of drifting rocks, tilted, with a gap on the camera side
 with animated("rock-ring", (0, 0, 0), "spin z 3"):
     for i in range(26):
@@ -97,7 +104,7 @@ with animated("rock-ring", (0, 0, 0), "spin z 3"):
 
 # a ringed planet and moon in the distance (behind the asteroid from the camera)
 px, py, pz = -6.5, 7.0, 3.5
-with animated("planet", (px, py, pz), "spin z 6", "sound chime; pulse"):
+with animated("planet", (px, py, pz), "spin z 6", "sound chime; pulse", ambient="hum 0.3 12"):
     ball(PLANET, (px, py, pz), 1.8, 2)
     cyl(PLANET2, (px, py, pz + 0.55), 1.5, 0.45, 14, r2=1.65)
     for k in range(24):  # ring: flat slats around a tilted circle
@@ -116,6 +123,7 @@ for i in range(70):
         continue
     ball(STARM, (x, y, rng.uniform(-5, 9)), rng.uniform(0.05, 0.12), 0)
 
+music("lofi 0.45 19")
 join_by_material()
 export(os.path.join(out_dir(), "asteroid-garden.glb"))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir(), "asteroid-garden.blend"), compress=True)

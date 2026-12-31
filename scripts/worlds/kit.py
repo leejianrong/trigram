@@ -182,7 +182,7 @@ def _declares(o):
 @contextmanager
 def animated(name, pivot, behavior="", tap="", ambient="", near=""):
     """Everything built inside the block becomes one node that moves by `behavior` around `pivot` (Blender coordinates).
-    `tap` makes it answer a tap: 'sound <bell|pop|chime|thud|whoosh|bloop>; <pulse|hop|spin>; hold <waterfall|river|wind|fire|rain|waves|bubbles|creak|hum|purr>' (any part can be left out; hold loops while pressed).
+    `tap` makes it answer a tap: 'sound <bell|pop|chime|thud|whoosh|bloop|meow>; <pulse|hop|spin>; hold <waterfall|river|wind|fire|rain|waves|bubbles|creak|hum|purr>' (any part can be left out; hold loops while pressed).
     `ambient` is a loop heard around it: '<waterfall|river|wind|fire|rain|waves|bubbles|creak|hum|purr> <gain 0..1> <radius>'. `near` plays a sound on flying close: '<sound name> <radius>'.
     Behaviours: 'spin <axis> <deg per s>', 'bob <axis> <amplitude> <period s>', 'sway <axis> <degrees> <period s>'; join several with ';'."""
     before = set(bpy.context.scene.objects)
@@ -224,17 +224,32 @@ def music(text):
     return o
 
 
-def emitter(name, center, size, emit="", burst=""):
-    """An invisible marker whose box (centre and size in Blender coordinates) is where particles appear. The viewer draws them on the GPU, no meshes.
-    `emit`: '<flake|smoke|bubble|spark|leaf|rain|dust> <per second> <life s> <speed units/s> <size units> [<sway units>]', e.g. 'flake 40 8 0.6 0.05 0.3'.
-    Flakes, rain and leaves fall from the top of the box and fade out at its floor; the rest rise from the floor. `burst`: '<puff|confetti> <pieces>', thrown out when the box is tapped in a world.
-    Stay small: at most 16 emitters per world, 2000 particles each, 6000 in all (the viewer clamps)."""
+def _marker(name, center, size):
     o = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(o)
     o.empty_display_type = "CUBE"
     o.empty_display_size = 0.5  # the cube drawn is the unit box, so the scale below is the size
     o.location = center
     o.scale = size
+    return o
+
+
+def hitbox(name, center, size, tap="", ambient="", near=""):
+    """An invisible box (centre and size in Blender coordinates, axis-aligned) that answers a tap or sounds like a thing that is merged into the world's meshes, so it stays merged.
+    Same `tap`, `ambient` and `near` strings as `animated`; there is nothing to animate, so leave out the effect (`hop` and `pulse` would move nothing). Fit it tight: the nearest box a tap enters wins."""
+    o = _marker(name, center, size)
+    for key, value in (("tap", tap), ("ambient", ambient), ("near", near)):
+        if value:
+            o[key] = value
+    return o
+
+
+def emitter(name, center, size, emit="", burst=""):
+    """An invisible marker whose box (centre and size in Blender coordinates) is where particles appear. The viewer draws them on the GPU, no meshes.
+    `emit`: '<flake|smoke|bubble|spark|leaf|rain|dust> <per second> <life s> <speed units/s> <size units> [<sway units>]', e.g. 'flake 40 8 0.6 0.05 0.3'.
+    Flakes, rain and leaves fall from the top of the box and fade out at its floor; the rest rise from the floor. `burst`: '<puff|confetti> <pieces>', thrown out when the box is tapped in a world.
+    Stay small: at most 16 emitters per world, 2000 particles each, 6000 in all (the viewer clamps)."""
+    o = _marker(name, center, size)
     if emit:
         o["emit"] = emit
     if burst:

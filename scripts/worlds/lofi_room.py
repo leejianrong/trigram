@@ -66,6 +66,7 @@ while x < wx1 - 0.15:
             box(CITYWIN, (x + w * rng.choice([0.3, 0.7]), 2.94, wz0 + 0.12 + j * 0.18), (0.06, 0.02, 0.07))
     x += w + 0.04
 emitter("rain", (wcx, 2.85, 1.8), (1.7, 0.2, 1.6), "rain 40 2 1.2 0.03")
+hitbox("window", (wcx, 2.6, 1.8), (1.8, 0.4, 1.6), ambient="rain 0.6 9")
 # --- bed (back wall, right of the window)
 box(WOOD, (1.75, 1.55, 0.2), (2.6, 1.7, 0.3))
 box(BED, (1.75, 1.55, 0.5), (2.5, 1.6, 0.3))
@@ -84,6 +85,8 @@ tail = [(0.88, 1.45, 0.82), (0.8, 1.62, 0.8), (0.9, 1.84, 0.79), (1.12, 1.94, 0.
 for p0, p1, r0, r1 in zip(tail, tail[1:], (0.08, 0.075, 0.065, 0.055), (0.075, 0.065, 0.055, 0.04)):
     between(CAT, p0, p1, r0, r1, 6)
     ball(CAT, p1, r1, 1)
+hitbox("cat", (1.1, 1.7, 0.9), (0.75, 0.8, 0.45), tap="sound meow; hold purr")
+hitbox("bed", (1.75, 1.55, 0.5), (2.6, 1.7, 0.7), tap="hold creak")
 # --- desk, monitor, lamp, chair
 box(WOOD2, (-2.45, -0.25, 0.75), (1.1, 2.6, 0.08))
 for (dx, dy) in [(-2.9, -1.4), (-2.9, 0.9), (-2.0, -1.4), (-2.0, 0.9)]:
@@ -104,6 +107,9 @@ box(DARK, (-0.88, -0.2, 0.85), (0.08, 0.7, 0.6))
 for k in range(5):
     a = k * 1.26
     box(DARK, (-1.2 + math.cos(a) * 0.3, -0.2 + math.sin(a) * 0.3, 0.04), (0.28, 0.05, 0.05), (0, 0, a))
+hitbox("monitor", (-2.75, -0.2, 1.1), (0.3, 1.1, 0.7), tap="sound chime", ambient="hum 0.3 5")
+hitbox("lamp", (-2.7, 0.85, 1.2), (0.4, 0.4, 0.7), tap="sound pop")
+hitbox("chair", (-1.2, -0.2, 0.5), (0.8, 0.8, 1.0), tap="hold creak")
 # --- shelf and posters on the left wall
 for z in (1.75, 2.25):
     box(WOOD2, (-2.9, -0.2, z), (0.25, 2.2, 0.05))
@@ -136,11 +142,13 @@ cyl(POT, (2.85, -0.4, 0.3), 0.2, 0.6, 8, r2=0.28)
 for k in range(9):
     a = k * 0.7
     cyl(LEAF if k % 2 else LEAF2, (2.85 + math.cos(a) * 0.22, -0.4 + math.sin(a) * 0.22, 0.95 + (k % 3) * 0.1), 0.02, 0.7, 4, r2=0.22, rot=(math.sin(a) * 0.5, -math.cos(a) * 0.5, 0))
+hitbox("beanbag", (2.1, -1.5, 0.5), (1.2, 1.2, 0.9), tap="sound pop")
 # --- slippers and a stack of books by the bed
 box(POSTER[0], (0.4, 0.2, 0.05), (0.14, 0.3, 0.08)); box(POSTER[0], (0.62, 0.25, 0.05), (0.14, 0.3, 0.08))
 for i in range(4):
     box(BOOKS[i], (3.0 - 0.0, 0.5, 0.05 + i * 0.1), (0.4 - i * 0.03, 0.3, 0.09), (0, 0, i * 0.3))
 
+music("lofi 0.5 11")
 join_by_material()
 export(os.path.join(out_dir(), "lofi-room.glb"))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir(), "lofi-room.blend"), compress=True)

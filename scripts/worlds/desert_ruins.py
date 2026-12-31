@@ -51,6 +51,7 @@ cyl(TRUNK, (CX, CY, 4.9), 0.04, 1.2, 5)
 with animated("banner", (CX, CY, 5.25), "sway z 10 3", "sound whoosh; pulse"):
     box(CLOTH, (CX + 0.32, CY, 5.25), (0.6, 0.04, 0.34))           # banner
 
+hitbox("temple", (CX, CY, 2.2), (7.0, 7.0, 4.4), tap="sound bell", near="chime 4")
 # --- broken colonnade along y=-4.6 (cols at x = -7..2)
 def column(x, y, h, broken=False):
     cyl(RUIN, (x, y, 0.1), 0.5, 0.2, 8)
@@ -68,6 +69,7 @@ box(RUIN2, (-6.1, -4.6, 2.9 + 0.2), (2.0, 0.7, 0.4))      # lintels over intact 
 box(RUIN2, (-2.5, -4.6, 2.9 + 0.2), (2.0, 0.7, 0.4))
 cyl(RUIN2, (-2.6, -3.9, 0.28), 0.3, 0.5, 8, rot=(0, math.pi / 2, 0.3))  # fallen column drum
 
+hitbox("colonnade", (-2.4, -4.6, 1.5), (9.6, 1.0, 3.0), tap="sound thud")
 # --- sun gate at (5.2, 3.0)
 GX, GY = 5.2, 3.2
 for s in (-1.2, 1.2):
@@ -76,12 +78,14 @@ for s in (-1.2, 1.2):
 box(RUIN2, (GX, GY, 3.2), (1.0, 3.6, 0.4))
 cyl(GOLD, (GX - 0.52, GY, 3.8), 0.6, 0.12, 12, rot=(0, math.pi / 2, 0))  # gold disc on the lintel
 
+hitbox("sun-gate", (GX, GY, 1.8), (1.2, 4.0, 3.6), tap="sound chime", ambient="hum 0.25 6")
 # --- obelisk at (5.4, -1.2)
 OX, OY = 5.4, -1.0
 cyl(RUIN2, (OX, OY, 0.15), 0.7, 0.3, 4, rot=(0, 0, math.pi / 4))
 cyl(RUIN, (OX, OY, 2.1), 0.5, 3.6, 4, r2=0.3, rot=(0, 0, math.pi / 4))
 cyl(GOLD, (OX, OY, 4.12), 0.3, 0.45, 4, r2=0.02, rot=(0, 0, math.pi / 4))
 
+hitbox("obelisk", (OX, OY, 2.2), (1.0, 1.0, 4.4), tap="sound bell", ambient="hum 0.2 6")
 # --- oasis at (-4.8, -0.8)... keep it clear of the front diagonal
 PX, PY = -5.6, 0.6
 cyl(WATER, (PX, PY, 0.04), 1.8, 0.08, 14)
@@ -105,6 +109,8 @@ palm(PX - 1.6, PY + 0.2, 2.8, (-0.5, 0.2))
 palm(PX + 0.1, PY - 1.9, 2.4, (0.2, -0.4))
 palm(7.0, 0.8, 2.8, (0.3, 0.5))
 
+hitbox("oasis", (PX, PY, 0.1), (3.8, 3.8, 0.3), tap="sound bloop", ambient="river 0.25 6")
+hitbox("desert-wind", (0, 0, 3), (14, 14, 6), ambient="wind 0.5 20")
 # cacti
 def cactus(x, y, h):
     cyl(CACT, (x, y, h / 2), 0.2, h, 6, r2=0.16)
@@ -127,6 +133,7 @@ for x, y, z, s in ((-6.5, 6.0, 5.5, 0.9), (0.5, 7.0, 4.0, 0.6), (-8.0, 2.0, 3.6,
     with animated("float-%d" % int(x * 10), (x, y, z), "bob z 0.35 %d; sway z 12 %d" % (6 + int(s * 4), 9 + int(s * 5)), "sound thud; hop"):
         box(RUIN2, (x, y, z), (s, s, s * 0.8), (0.4, 0.3, rng.uniform(0, 3)))
 
+music("marimba 0.5 41")
 join_by_material()
 export(os.path.join(out_dir(), "desert-ruins.glb"))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir(), "desert-ruins.blend"), compress=True)
