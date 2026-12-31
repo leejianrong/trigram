@@ -64,3 +64,33 @@ export async function listPublished(db: Db, limit = 50): Promise<Post[]> {
   const { results } = await db.prepare("SELECT p.*, u.kind AS owner_kind FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.status = 'published' ORDER BY p.created_at DESC, p.id LIMIT ?").bind(Math.min(limit, 100)).all<Row>();
   return results.map(toPost);
 }
+
+/** Published and draft posts of one owner, newest first. Pass `publishedOnly` for anyone but the owner. */
+export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolean, limit = 100): Promise<Post[]> {
+  const { results } = await db
+    .prepare(`SELECT p.*, u.kind AS owner_kind FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.owner_id = ?${publishedOnly ? " AND p.status = 'published'" : " AND p.status != 'removed'"} ORDER BY p.created_at DESC, p.id LIMIT ?`)
+    .bind(ownerId, Math.min(limit, 100))
+    .all<Row>();
+  return results.map(toPost);
+}
+
+/**
+ * Edits the owner's metadata (TRI-14). `version` must equal the stored one, else `stale_version` carries the current post.
+ * Fields are validated exactly like a new post by overlaying the patch on the stored values; kind and owner never change.
+ */
+export async function updatePost(db: Db, post: Post, body: unknown): Promise<Post> {
+  if (typeof body !== "object" || body === null) throw new ApiError("invalid_body", "Body must be a JSON object");
+  const b = body as Record<string, unknown>;
+  if (!Number.isInteger(b.version)) throw new ApiError("invalid_body", "version must be the integer you last read");
+  for (const k of ["kind", "owner_id", "status"]) if (b[k] !== undefined && b[k] !== (post as unknown as Record<string, unknown>)[k]) throw new ApiError("invalid_body", `${k} cannot be changed`);
+  const next = parseNewPost({ kind: post.kind, title: post.title, description: post.description, tags: post.tags, license: post.license, download_allowed: post.download_allowed, price_cents: b.price_cents, currency: b.currency, ...pick(b, ["title", "description", "tags", "license", "download_allowed"]) });
+  const r = await db
+    .prepare("UPDATE posts SET title = ?, description = ?, tags = ?, license = ?, download_allowed = ?, version = version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND version = ?")
+    .bind(next.title, next.description, JSON.stringify(next.tags), next.license, next.download_allowed ? 1 : 0, post.id, b.version)
+    .run();
+  const now = (await getPost(db, post.id))!;
+  if (r.meta.changes === 0) throw new ApiError("stale_version", "This post changed since you opened it", { current: now });
+  return now;
+}
+
+const pick = (o: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));

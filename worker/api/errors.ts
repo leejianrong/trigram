@@ -7,10 +7,11 @@ export type ErrorCode = RejectCode | "unauthenticated" | "forbidden" | "not_foun
 const STATUS: Partial<Record<ErrorCode, number>> = { unauthenticated: 401, forbidden: 403, not_found: 404, invalid_body: 400, invalid_license: 400, price_not_supported: 400, stale_version: 409, unsupported_type: 415, blocked_url: 400, unsupported_link: 400, import_failed: 502, file_too_large: 413, quota_storage: 403, quota_daily: 429, rate_limited: 429, captcha_required: 400, captcha_failed: 403, captcha_unavailable: 503, size_mismatch: 400, length_required: 411, already_uploaded: 409, conflict: 409, agent_limit: 403, method_not_allowed: 405, internal: 500 };
 
 export class ApiError extends Error {
-  constructor(readonly code: ErrorCode, message: string) {
+  /** `extra` is merged into the error object, e.g. the current post on `stale_version`. */
+  constructor(readonly code: ErrorCode, message: string, readonly extra: Record<string, unknown> = {}) {
     super(message);
   }
 }
 
 export const json = (body: unknown, status = 200): Response => Response.json(body, { status, headers: { "cache-control": API_CACHE_CONTROL } });
-export const errorResponse = (e: ApiError): Response => json({ error: { code: e.code, message: e.message } }, STATUS[e.code] ?? 422); // validator rejections (bad file) are 422 unless listed above
+export const errorResponse = (e: ApiError): Response => json({ error: { code: e.code, message: e.message, ...e.extra } }, STATUS[e.code] ?? 422); // validator rejections (bad file) are 422 unless listed above

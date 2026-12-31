@@ -7,6 +7,8 @@ JSON under `/api/v1`, served by the same Worker as the app (`worker/api/`). D1 d
 | `POST /posts` | Create a draft post: `kind` (`asset`/`world`), `title`, `license`, optional `description`, optional `tags` (list of strings), `download_allowed` (default false) | signed in |
 | `GET /posts/:id` | Read a post. A draft is visible only to its owner | public for published |
 | `GET /posts` | Newest published posts (`?limit=`, max 100) | public |
+| `PATCH /posts/:id` | Edit metadata: `version` (required, the value you last read) and any of `title`, `description`, `tags`, `license`, `download_allowed`. Validated like a new post; `kind`, owner and status cannot change; price is refused. Success returns the post with `version` + 1 and a new `updated_at`. A stale `version` is `409 stale_version` with the current post in `error.current` | owner |
+| `GET /users/:id/posts` | One account's posts, newest first (max 100). The owner also gets their drafts; everyone else only published | public |
 | `POST /posts/:id/media` | Declare an upload: `filename` (`.glb`, `.ply`, `.spz`, `.splat`), `bytes` (at most 100 MB). Returns `media_id`, `upload_url`, `max_bytes` | owner |
 | `PUT /media/:id/content` | Send the bytes (needs `Content-Length` equal to the declared size). Streams into the private bucket `trigram-uploads` under `uploads/`; nothing is public or published | owner |
 
@@ -64,3 +66,5 @@ Human check: `POST /posts/:id/media` and `.../media/import` need the header `x-t
 | Any host (Drive, Dropbox, R2, your own server) | Yes | If the link is a direct file download |
 
 The import ends when the file is stored and checked. Publishing still waits for the optimizer host (TRI-36), so "published within 2 minutes" cannot be shown yet.
+
+**Licence changes (TRI-14).** An owner can change a post's licence and download flag at any time; the five licences above are all that is enforced today. ADR-0014 (Proposed) will restrict library posts to CC0, CC-BY and CC-BY-SA and say what happens to copies already taken under an earlier licence; this endpoint will enforce that once the ADR is accepted.
