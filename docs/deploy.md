@@ -24,6 +24,7 @@ The chart in `deploy/helm/trigram` runs the Node server (`docs/server.md`), Post
 | garage | StatefulSet | 1 Gi meta, 50 Gi data | buckets `uploads` (private) and `media` (public website, port 3902) |
 | garage-bootstrap | Job (hook) | none | layout, the app's S3 key, buckets; safe to re-run |
 | optimizer | Deployment | none (1 Gi scratch) | isolated job runner, `docs/optimizer.md`; build its image with `make image-optimizer` |
+| backup | CronJob | 5 Gi scratch | only with `backup.enabled`; Postgres dump and bucket copies to an off-site S3 target, `docs/backup.md` |
 | cloudflared | Deployment | none | only with `cloudflared.enabled` |
 
 Passwords and keys live in the `<release>-trigram-secrets` Secret, created on first install and never regenerated (`helm.sh/resource-policy: keep` also keeps it after uninstall, so a reinstall finds its old database password; delete it by hand to start clean). Bring your own with `secrets.existingSecret`.
@@ -35,4 +36,4 @@ Uploads need a Cloudflare Turnstile widget. Set `TURNSTILE_SECRET` (secret, via 
 Turn the part off and point at the managed one: `postgres.enabled=false` with `postgres.external.existingSecret` (a Secret holding `DATABASE_URL`), and `garage.enabled=false` with `s3.endpoint`, `s3.bucket`, `s3.existingSecret`. Nothing else changes: the app only speaks Postgres and the S3 API.
 
 ## Not covered here
-Backups and the restore drill (TRI-51). Tunnel routes, DNS, cache rules and the HIT drill for media: `docs/cloudflare.md` (TRI-52). Seed media on Garage is still to do.
+Backups and the restore drill: `docs/backup.md` (TRI-51; `backup.enabled` turns on the nightly job). Tunnel routes, DNS, cache rules and the HIT drill for media: `docs/cloudflare.md` (TRI-52). Seed media on Garage is still to do.

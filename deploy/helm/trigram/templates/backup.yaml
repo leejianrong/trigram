@@ -1,0 +1,92 @@
+{{- if .Values.backup.enabled }}
+{{- /* Nightly pg_dump and Garage bucket copy to a second location (TRI-51, docs/backup.md). */ -}}
+{{- if not (and .Values.postgres.enabled .Values.garage.enabled) }}{{ fail "backup.enabled backs up the in-chart Postgres and Garage; managed services have their own backups" }}{{ end }}
+{{- $o := .Values.backup.offsite }}
+{{- $name := printf "%s-backup" (include "trigram.name" .) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-scripts
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+data:
+  {{- range $path, $_ := .Files.Glob "files/backup/*.sh" }}
+  {{ base $path }}: |
+    {{- $.Files.Get $path | nindent 4 }}
+  {{- end }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: {{ .Values.backup.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.backup.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: {{ .Values.backup.timeoutSeconds }}
+      template:
+        metadata:
+          labels:
+            {{- include "trigram.labels" . | nindent 12 }}
+            app.kubernetes.io/component: backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext: {{- include "trigram.podSecurity" . | nindent 12 }}
+          initContainers:
+            # Read-only use of the app's database credentials: pg_dump only.
+            - name: dump
+              image: {{ .Values.postgres.image }}
+              command: [sh, /scripts/dump.sh]
+              env:
+                - { name: PGHOST, value: {{ include "trigram.pgHost" . | quote }} }
+                - { name: PGUSER, value: trigram }
+                - { name: PGDATABASE, value: trigram }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: postgres-password } }
+              resources: {{- toYaml .Values.backup.resources | nindent 16 }}
+              securityContext: {{- include "trigram.containerSecurity" . | nindent 16 }}
+              volumeMounts:
+                - { name: scripts, mountPath: /scripts, readOnly: true }
+                - { name: backup, mountPath: /backup }
+          containers:
+            - name: ship
+              image: {{ .Values.backup.image }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: [sh, /scripts/ship.sh]
+              env:
+                - { name: HOME, value: /tmp }
+                - { name: BACKUP_RETENTION, value: {{ .Values.backup.retention | quote }} }
+                - { name: BACKUP_BUCKETS, value: {{ concat .Values.garage.buckets .Values.garage.publicBuckets | join "," | quote }} }
+                - { name: GARAGE_ENDPOINT, value: "http://{{ include "trigram.garageHost" . }}:3900" }
+                - name: S3_ACCESS_KEY_ID
+                  valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: s3-access-key-id } }
+                - name: S3_SECRET_ACCESS_KEY
+                  valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: s3-secret-access-key } }
+                - { name: OFFSITE_ENDPOINT, value: {{ required "backup.offsite.endpoint is required when backup.enabled" $o.endpoint | quote }} }
+                - { name: OFFSITE_BUCKET, value: {{ required "backup.offsite.bucket is required when backup.enabled" $o.bucket | quote }} }
+                - { name: OFFSITE_PREFIX, value: {{ $o.prefix | quote }} }
+                - { name: OFFSITE_REGION, value: {{ $o.region | quote }} }
+                - name: OFFSITE_ACCESS_KEY_ID
+                  valueFrom: { secretKeyRef: { name: {{ required "backup.offsite.secretName is required when backup.enabled" $o.secretName | quote }}, key: {{ $o.accessKeyIdKey | quote }} } }
+                - name: OFFSITE_SECRET_ACCESS_KEY
+                  valueFrom: { secretKeyRef: { name: {{ $o.secretName | quote }}, key: {{ $o.secretAccessKeyKey | quote }} } }
+              resources: {{- toYaml .Values.backup.resources | nindent 16 }}
+              securityContext: {{- include "trigram.containerSecurity" . | nindent 16 }}
+              volumeMounts:
+                - { name: scripts, mountPath: /scripts, readOnly: true }
+                - { name: backup, mountPath: /backup }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - { name: scripts, configMap: { name: {{ $name }}-scripts } }
+            - { name: backup, emptyDir: { sizeLimit: {{ .Values.backup.scratchSize }} } }
+            - { name: tmp, emptyDir: { sizeLimit: 256Mi } }
+{{- end }}

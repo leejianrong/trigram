@@ -3,6 +3,7 @@
 {{- $boot := dict "root" . "component" "bootstrap" }}
 {{- $tunnel := dict "root" . "component" "cloudflared" }}
 {{- $opt := dict "root" . "component" "optimizer" }}
+{{- $bak := dict "root" . "component" "backup" }}
 {{- if .Values.postgres.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -17,6 +18,10 @@ spec:
     - from:
         - podSelector:
             matchLabels: {{- include "trigram.selector" $app | nindent 14 }}
+        {{- if .Values.backup.enabled }}
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $bak | nindent 14 }}
+        {{- end }}
       ports: [{ port: 5432 }]
 ---
 {{- end }}
@@ -43,6 +48,13 @@ spec:
         - podSelector:
             matchLabels: {{- include "trigram.selector" $opt | nindent 14 }}
       ports: [{ port: 3900 }]
+    {{- if .Values.backup.enabled }}
+    # The backup job copies the buckets out (S3 port only).
+    - from:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $bak | nindent 14 }}
+      ports: [{ port: 3900 }]
+    {{- end }}
     # The public media site: the tunnel, or the cluster ingress in kube-system.
     - from:
         - podSelector:
@@ -104,4 +116,46 @@ spec:
             except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
       ports: [{ port: 443 }]
     {{- end }}
+{{- if .Values.backup.enabled }}
+---
+# The backup job holds the database password and the bucket keys, so it may reach only DNS, Postgres, Garage and the off-site endpoint.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "trigram.name" . }}-backup
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "trigram.selector" $bak | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" (dict "root" . "component" "postgres") | nindent 14 }}
+      ports: [{ port: 5432 }]
+    - to:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" (dict "root" . "component" "garage") | nindent 14 }}
+      ports: [{ port: 3900 }]
+    {{- with .Values.backup.offsite.cidrs }}
+    - to:
+        {{- range . }}
+        - ipBlock: { cidr: {{ . | quote }} }
+        {{- end }}
+      ports: [{ port: {{ $.Values.backup.offsite.port }} }]
+    {{- else }}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports: [{ port: {{ .Values.backup.offsite.port }} }]
+    {{- end }}
+{{- end }}
 {{- end }}

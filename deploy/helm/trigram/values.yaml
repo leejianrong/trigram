@@ -107,3 +107,29 @@ optimizer:
   resources:
     requests: { cpu: 250m, memory: 512Mi, ephemeral-storage: 256Mi }
     limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 1Gi }
+
+# Backups (TRI-51, docs/backup.md): a nightly CronJob dumps Postgres (pg_dump -Fc) and copies the Garage buckets to a second, S3-compatible
+# location. The off-site credentials live in a Secret you create (via `dopbase`) with the two keys below; the chart never holds them.
+# Needs the in-chart Postgres and Garage. The off-site bucket must be private with server-side encryption: nothing is encrypted before it leaves.
+backup:
+  enabled: false
+  schedule: "17 3 * * *"       # UTC, nightly
+  retention: 14                # dumps kept off-site (the bucket copies are never pruned)
+  image: rclone/rclone:1.68.2  # uploads, pruning and bucket copies; the dump runs in postgres.image
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  timeoutSeconds: 7200
+  scratchSize: 5Gi             # holds one dump; keep it above the database size
+  offsite:
+    endpoint: ""               # e.g. https://s3.eu-central-003.backblazeb2.com
+    bucket: ""
+    prefix: trigram
+    region: ""
+    secretName: ""
+    accessKeyIdKey: access-key-id
+    secretAccessKeyKey: secret-access-key
+    port: 443
+    cidrs: []                  # empty: any public address on `port`. Set when the target is on your LAN, e.g. [192.168.1.20/32]
+  resources:
+    requests: { cpu: 50m, memory: 128Mi, ephemeral-storage: 256Mi }
+    limits: { cpu: "1", memory: 512Mi, ephemeral-storage: 6Gi }
