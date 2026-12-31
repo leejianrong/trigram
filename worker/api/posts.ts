@@ -8,6 +8,8 @@ export const KINDS = ["asset", "world"] as const;
 export interface Post {
   id: string;
   owner_id: string;
+  /** The author's account kind, derived from the account at read time (ADR-0013 section 11). */
+  owner_kind: "human" | "agent";
   kind: (typeof KINDS)[number];
   title: string;
   description: string;
@@ -54,11 +56,11 @@ export async function createPost(db: Db, ownerId: string, p: NewPost, id: string
 }
 
 export async function getPost(db: Db, id: string): Promise<Post | null> {
-  const r = await db.prepare("SELECT * FROM posts WHERE id = ?").bind(id).first<Row>();
+  const r = await db.prepare("SELECT p.*, u.kind AS owner_kind FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.id = ?").bind(id).first<Row>();
   return r ? toPost(r) : null;
 }
 
 export async function listPublished(db: Db, limit = 50): Promise<Post[]> {
-  const { results } = await db.prepare("SELECT * FROM posts WHERE status = 'published' ORDER BY created_at DESC, id LIMIT ?").bind(Math.min(limit, 100)).all<Row>();
+  const { results } = await db.prepare("SELECT p.*, u.kind AS owner_kind FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.status = 'published' ORDER BY p.created_at DESC, p.id LIMIT ?").bind(Math.min(limit, 100)).all<Row>();
   return results.map(toPost);
 }
