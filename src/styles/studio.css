@@ -117,3 +117,4 @@
 .preview-note[hidden] { display: none; }
 .studio[data-preview=on] .strip { display: none; }
 @media (min-width: 900px) { .studio[data-preview=on] .strip { display: none; } .strip { max-height: none; } }
+.remix-note a { color: inherit; text-decoration: underline; }

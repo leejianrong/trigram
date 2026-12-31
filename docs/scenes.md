@@ -54,5 +54,13 @@ The pod gets presigned GET URLs for the scene JSON and each asset glb and presig
 ## Licences
 A world with any CC-BY-SA asset reports `share_alike: true`. On its **first** successful compile a world whose licence is CC0 or CC-BY is moved to CC-BY-SA-4.0 (`licence_defaulted: true`); the creator can change it with PATCH and a later compile does not override that. Whether the combination is legally enforceable is the open question in ADR-0014.
 
+## Remix
+`POST /posts/:id/remix` (TRI-63, TRI-44; ADR-0012 #6) forks a published world. Order of checks: the post exists and is published by an active author, it is a world, its licence is CC0, CC-BY or CC-BY-SA (NC and ARR are refused whatever the toggle says), the owner's `remix_allowed` switch is on (it can only restrict), it has a compiled scene, the chain is under 20 deep, the rate limit. Only then is anything copied: a new draft world owned by the caller (title `Remix of <title>`, licence inherited) with the source's **latest compiled** scene as immutable version 1.
+- The stored doc gets `derivedFrom: {post, scene}` (scene = the source scene row id) and `lineage: depth`, written by the server. The validator drops both from any client document; every later save of the remix re-attaches them from the post row.
+- Columns on `posts` (migration 0013): `forked_from_post`, `forked_from_version` (the scene version copied), `lineage_depth`, `root_post`, `remix_allowed`, `sa_locked`. `sa_locked` is set when the source was CC-BY-SA (or itself locked) and stops a PATCH to a non-SA licence. Nothing else about CC-BY-SA is enforced: ADR-0014's legal question is still open.
+- Credit: `GET /posts/:id` carries `remix.ancestors`, built at read time from the chain, never typed. A takedown or a disabled author turns that ancestor into `{removed: true}`; the remix keeps working because it holds its own copy.
+- **Limit: a world uploaded as one piece cannot be remixed** (422 `not_remixable`). The card says to clone it as one opaque piece, but scene instances are library assets only (ADR-0012 #1) and the format is not extended here. Follow-up: an opaque-instance kind, or a "start from this glb" template.
+- A CC-BY remix can later be set to CC0 (the card only asks for the SA lock); the credits stay in `remix.ancestors` either way.
+
 ## Known limits
 Materials keep base colour, metal/rough, emissive, alpha, double-sided, unlit and five textures; other material extensions and `KHR_texture_transform` are dropped. Only triangle primitives and attributes `POSITION`, `NORMAL`, `TEXCOORD_0`, `COLOR_0` are kept. Overriding with `""` does not strip extras that the asset's own nodes carry. The poster needs Chromium in the pod, so only the cluster proves the full path; tests use a fake poster.

@@ -58,7 +58,9 @@ export async function putScene(db: Db, owner: string, postId: string, req: Reque
   } catch (e) {
     throw e instanceof SceneError ? asApiError(e) : e;
   }
-  const doc = JSON.stringify(scene);
+  // A remix keeps its lineage in every version it saves. The validator drops any derivedFrom or lineage the client sent; these two come from the post row (TRI-63, ADR-0012 #6).
+  const fork = await db.prepare("SELECT p.forked_from_post AS f, p.lineage_depth, s.id AS scene_id FROM posts p JOIN scenes s ON s.post_id = p.forked_from_post AND s.version = p.forked_from_version WHERE p.id = ?").bind(post.id).first<{ f: string; lineage_depth: number; scene_id: string }>();
+  const doc = JSON.stringify(fork ? { ...scene, derivedFrom: { post: fork.f, scene: fork.scene_id }, lineage: Number(fork.lineage_depth) } : scene);
   const id = crypto.randomUUID();
   try {
     await db.prepare("INSERT INTO scenes (id, post_id, version, owner_id, doc) VALUES (?, ?, (SELECT COALESCE(MAX(version), 0) + 1 FROM scenes WHERE post_id = ?), ?, ?)").bind(id, post.id, post.id, owner, doc).run();

@@ -191,6 +191,11 @@ describe("hostile scene JSON", () => {
     expect(Object.keys(s).sort()).toEqual(["instances", "title", "v"]);
     expect(Object.keys(s.instances[0]!).sort()).toEqual(["asset", "colours", "id", "pos", "rotY", "scale", "version"]);
   });
+  it("drops a client-sent derivedFrom and lineage: only the server writes them (TRI-63)", () => {
+    const s = parseSceneJson('{"v":1,"title":"t","derivedFrom":{"post":"p","scene":"s"},"lineage":3,"instances":[]}');
+    expect(s).not.toHaveProperty("derivedFrom");
+    expect(s).not.toHaveProperty("lineage");
+  });
   it("refuses prototype keys as colour slots", () => {
     const text = '{"v":1,"instances":[{"id":"a","asset":"abc","version":1,"pos":[0,0,0],"colours":{"__proto__":"#ffffff"}}]}';
     expect(() => parseSceneJson(text)).toThrow(/valid material name/);

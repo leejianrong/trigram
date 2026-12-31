@@ -38,6 +38,8 @@ export function openPostMenu(post: FeedItem, toast: (m: string) => void): void {
     if (act === "repost") { close(); void import("./repost").then((m) => (post.api?.reposted ? m.undoRepost(post, toast) : m.openRepost(post, toast)), () => toast("Could not open repost")); }
     if (act === "settings") { close(); void import("../ui/settings").then((m) => m.openSettings(), () => toast("Could not open settings")); }
     if (act === "download") { close(); void download(post.id, toast); }
+    if (act === "remix") { close(); void import("./remix").then((m) => m.startRemix(post, toast), () => toast("Could not open remix")); }
+    if (act === "chain") { close(); void import("./remix").then((m) => m.openChain(post, toast), () => toast("Could not open the remix chain")); }
   });
   document.body.append(root);
   open = root;
@@ -47,6 +49,11 @@ export function openPostMenu(post: FeedItem, toast: (m: string) => void): void {
   rp.textContent = post.api?.reposted ? "Undo repost" : "Repost";
   const n = post.api?.reposts ?? 0;
   body.querySelector<HTMLElement>(".note")!.textContent = `${n} ${n === 1 ? "repost" : "reposts"}`;
+  if (post.kind === "world") { // TRI-63: signed out, the tap explains; a world that does not allow remixes says so instead of hiding the entry
+    const rx = post.api?.remix !== false;
+    const n2 = post.api?.remixes ?? 0;
+    body.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ghost" data-act="remix"${rx ? "" : ' disabled title="Remixing is off for this world"'}>${rx ? "Remix" : "Remix (not allowed)"}</button><button type="button" class="btn ghost" data-act="chain">Remix chain \u00b7 ${n2} ${n2 === 1 ? "remix" : "remixes"}</button>`);
+  }
   const add = () => body.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ghost" data-act="download">Download original</button>`);
   // The owner always gets it; anyone else only when the creator allows it. Signed out, a tap explains why it needs an account.
   if (post.api?.downloadAllowed) add();

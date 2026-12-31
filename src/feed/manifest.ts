@@ -31,7 +31,7 @@ export interface FeedItem {
   /** Set only for posts that come from the API (TRI-90): the account, and the counts and viewer state the feed answer carried. */
   api?: { ownerId: string; ownerHandle: string; ownerKind: "human" | "agent"; likes: number; comments: number; liked?: boolean; following: boolean; downloadAllowed: boolean;
     /** Reposts (TRI-62): the count, whether the viewer reposted (signed in only), and for a repost item who reposted it and their quote. The post itself, and its credit, stay the original's. */
-    reposts: number; reposted?: boolean; repost?: { by: { id: string; handle: string; name: string; kind: "human" | "agent" }; quote: string } };
+    reposts: number; reposted?: boolean; /** Worlds (TRI-63): whether remixing is allowed, and how many remixes it has. */ remix?: boolean; remixes?: number; repost?: { by: { id: string; handle: string; name: string; kind: "human" | "agent" }; quote: string } };
 }
 
 /** The only account for now. */

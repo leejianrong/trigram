@@ -14,6 +14,7 @@ import { bindGestures, type Mode } from "./gestures";
 import { ico } from "./icons";
 import { openLibrarySheet, type LibrarySheet } from "./librarySheet";
 import { StudioCamera } from "./math";
+import { bannerHtml } from "./remixBanner";
 import { assetKey, CAPS, emptyScene, exportJson, importJson, normalise, type AssetInfo, type Scene } from "./model";
 import { act, nameOf, registerOutline, toggleHelp } from "./outline";
 import { said } from "./fields";
@@ -41,7 +42,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     <div class="stage">
       <output class="count" aria-label="Objects">0</output>
       <p class="preview-note" role="status" hidden data-testid="preview-note">Preview: drag to look around, tap things. Escape or Back to editing returns.</p>
-      <div class="notes"><p class="note" role="status" hidden></p></div>
+      <div class="notes"><p class="note" role="status" hidden></p><p class="note remix-note" data-testid="remix-banner" hidden></p></div>
       <div class="start" hidden>
         <h2>Start a world</h2>
         <div class="starts"></div>
@@ -447,6 +448,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
       try {
         const r = await api.loadScene(postId);
         version = r.version;
+        void api.forkedFrom(postId).then((f) => { if (f) { const b = q<HTMLElement>(".remix-note"); b.innerHTML = bannerHtml(f); b.hidden = false; } });
         scene = normalise(r.scene);
         saver.markSaved(exportJson(scene));
         if (local && !local.synced) { try { const l = importJson(local.doc); if (local.doc !== exportJson(scene)) scene = l; } catch { /* keep the server copy */ } }

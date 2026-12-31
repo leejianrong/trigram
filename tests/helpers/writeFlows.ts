@@ -106,4 +106,24 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   expect(await ok(await call("POST", `/admin/reports/${rep.id}/resolve`, { action: "takedown", note: "spam" }, undefined, { authorization: "Bearer op-secret" }))).toMatchObject({ status: "actioned", post_status: "removed" });
   expect(await errCode(await call("GET", `/posts/${a.id}`, undefined, ids.bob), 410)).toBe("gone");
   expect(await lib(`?q=PYRAMID%20mug`)).toEqual([]);
+
+  // Remix (TRI-63): fork a published world with a compiled scene, save an edit, switch remixing off, walk the chain. The source world is written directly: the compile has its own tests.
+  const src = `src-${s}`;
+  const doc = JSON.stringify({ v: 1, title: "Yard", instances: [] });
+  await run("INSERT INTO posts (id, owner_id, kind, title, license, status) VALUES (?, ?, 'world', ?, 'CC-BY-SA-4.0', 'published')", src, ids.ana, `Yard ${s}`);
+  await run("INSERT INTO scenes (id, post_id, version, owner_id, doc) VALUES (?, ?, 1, ?, ?)", `sc-${s}`, src, ids.ana, doc);
+  await run("INSERT INTO media (id, post_id, original_key, bytes_original) VALUES (?, ?, 'k', 1)", `sm-${s}`, src);
+  await run("INSERT INTO scene_compiles (scene_id, media_id, status) VALUES (?, ?, 'ok')", `sc-${s}`, `sm-${s}`);
+  const fork = await ok<{ id: string; status: string; license: string }>(await call("POST", `/posts/${src}/remix`, undefined, ids.bob), 201);
+  expect(fork).toMatchObject({ status: "draft", license: "CC-BY-SA-4.0", title: `Remix of Yard ${s}`, remix: { lineage_depth: 1, forked_from: { id: src } } });
+  const saved = await ok(await call("PUT", `/posts/${fork.id}/scene`, { v: 1, title: "Mine", derivedFrom: { post: "forged", scene: "x" }, instances: [] }, ids.bob), 201);
+  expect(saved).toMatchObject({ version: 2 });
+  expect(await ok(await call("GET", `/posts/${fork.id}/scene`, undefined, ids.bob))).toMatchObject({ scene: { title: "Mine", derivedFrom: { post: src }, lineage: 1 } });
+  expect(await errCode(await call("PATCH", `/posts/${fork.id}`, { version: 1, license: "CC0-1.0" }, ids.bob), 403)).toBe("licence_locked");
+  expect(await ok(await call("PATCH", `/posts/${src}`, { version: 1, remix_allowed: false }, ids.ana))).toMatchObject({ remix_enabled: false, remix_allowed: false });
+  expect(await errCode(await call("POST", `/posts/${src}/remix`, undefined, ids.cy), 403)).toBe("remix_not_allowed");
+  await run("UPDATE posts SET status = 'published' WHERE id = ?", fork.id);
+  expect((await ok<{ remixes: { id: string }[] }>(await call("GET", `/posts/${src}/remixes`))).remixes.map((p) => p.id)).toEqual([fork.id]);
+  expect((await ok<{ chain: { id: string }[] }>(await call("GET", `/posts/${fork.id}/lineage`))).chain.map((c) => c.id)).toEqual([src, fork.id]);
+  expect(await ok(await call("GET", `/posts/${src}`, undefined, ids.cy))).toMatchObject({ remixes: 1, remix: { remixes_count: 1 } });
 }

@@ -115,5 +115,5 @@ Where the compile as built differs from the text above (details in `docs/scenes.
 - A scene instance's `colours` keys are checked against the glb's material names at compile time; the library has no `colours` slot list yet.
 - Overrides apply to the instance root. `""` removes nothing that an asset's own nodes carry.
 - `bounds` means x within `w/2`, z within `d/2`, y from 0 to `h`.
-- `derivedFrom` and `lineage` (section 6) are not built; remix (TRI-63) adds them. `compiledFrom` and the credit lines are.
+- `derivedFrom` and `lineage` (section 6) are built by remix (TRI-63, `docs/scenes.md#remix`): server-written on the stored doc, dropped from client documents. `derivedFrom.scene` is the source scene row id. `compiledFrom` and the credit lines are built.
 - A world whose assets include CC-BY-SA gets CC-BY-SA-4.0 as its licence on the first compile (ADR-0014 #1 default only).

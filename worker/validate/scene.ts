@@ -103,7 +103,8 @@ export function parseSceneJson(input: string | Uint8Array): Scene {
 
 /**
  * Validates and normalises a scene. Reads only the known fields (own properties, never the prototype), drops everything else, clamps numbers to their ranges
- * and rejects what cannot be fixed with the field path. Never recurses into untrusted structure and checks array lengths before iterating them.
+ * and rejects what cannot be fixed with the field path. `derivedFrom` and `lineage` (remix, TRI-63) are dropped like any unknown field: only the server writes them, onto the stored doc.
+ * Never recurses into untrusted structure and checks array lengths before iterating them.
  */
 export function validateScene(raw: unknown): Scene {
   if (!isObj(raw)) throw bad("$", "must be an object");
