@@ -28,6 +28,8 @@ export interface FeedItem {
   /** The original creator, when someone else made it. */
   credit?: { by: string; source?: string };
   upAxis: UpAxis;
+  /** Set only for posts that come from the API (TRI-90): the account, and the counts and viewer state the feed answer carried. */
+  api?: { ownerId: string; ownerHandle: string; ownerKind: "human" | "agent"; likes: number; comments: number; liked?: boolean; following: boolean };
 }
 
 /** The only account for now. */
