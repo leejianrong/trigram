@@ -68,7 +68,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     el.dataset.id = data.id;
     el.dataset.kind = data.kind;
     el.dataset.state = "poster";
-    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="license"></p></div><div class="actions">${actions()}</div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
+    el.innerHTML = `<img class="poster" alt="" decoding="async"><div class="meta"><div class="byline"><span class="avatar"></span><b class="author"></b><button class="btn secondary follow" type="button" data-soon="Following">Follow</button></div><p class="title"></p><p class="license"></p></div>${data.kind === "world" ? `<button class="enter" type="button">Enter</button><button class="exit" type="button" aria-label="Exit world">Exit</button>` : ""}`;
     const img = el.querySelector("img") as HTMLImageElement;
     img.alt = data.title;
     img.loading = "lazy";
@@ -84,7 +84,6 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
       if (host) { const a = document.createElement("a"); a.href = data.credit.source!; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = host; lic.append(" · ", a); }
       lic.append(` · ${data.license}`);
     } else lic.textContent = `${data.kind} · ${data.license}`;
-    el.querySelector("[aria-label=Share]")?.addEventListener("click", () => void sharePost(data));
     root.append(el);
     return { data, el, item: initial(), abort: null };
   });
@@ -243,20 +242,15 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     void fetch(s.data.url, { priority: "low" } as RequestInit).then((r) => r.arrayBuffer()).catch(() => prefetched.delete(s.data.url));
   };
 
-  // Caption and tags are built when a slot is active or next to the active one, not for all 200 posts, to keep the DOM budget.
-  const fillMeta = (s?: Slot) => {
-    if (!s || s.el.querySelector(".caption")) return;
-    const cap = document.createElement("p");
-    cap.className = "caption";
-    cap.textContent = s.data.description;
-    const tags = document.createElement("p");
-    tags.className = "tags";
-    for (const t of s.data.tags) {
-      const b = tags.appendChild(document.createElement("button"));
-      b.textContent = `#${t}`;
-      b.onclick = () => window.dispatchEvent(new CustomEvent("trigram:search", { detail: `#${t}` }));
-    }
-    s.el.querySelector(".title")!.after(cap, tags);
+  // Caption, tags and the action column are built only for the active slot and its neighbours and removed elsewhere, so 200 posts keep the DOM budget.
+  let lit: Slot[] = [];
+  const fillMeta = (s: Slot) => {
+    const q = (c: string) => s.el.querySelector(c) as HTMLElement;
+    q(".title").insertAdjacentHTML("afterend", `<p class="caption"></p><p class="tags">${s.data.tags.map((t) => `<button>#${t}</button>`).join("")}</p>`); // tags are normalised on the way in (parseTags)
+    q(".caption").textContent = s.data.description;
+    q(".tags").onclick = (e) => { const t = (e.target as HTMLElement).closest("button"); if (t) window.dispatchEvent(new CustomEvent("trigram:search", { detail: t.textContent })); };
+    q(".meta").insertAdjacentHTML("afterend", `<div class="actions">${actions()}</div>`);
+    q("[aria-label=Share]").addEventListener("click", () => void sharePost(s.data));
   };
 
   let active: Slot | null = null;
@@ -268,7 +262,9 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     }
     active = next;
     const i = slots.indexOf(next);
-    for (const s of [slots[i - 1], next, slots[i + 1]]) fillMeta(s);
+    for (const s of lit) s.el.querySelectorAll(".caption, .tags, .actions").forEach((n) => n.remove());
+    lit = slots.slice(Math.max(i - 1, 0), i + 2);
+    lit.forEach(fillMeta);
     const started = activate(next.item);
     set(next, started);
     next.abort = new AbortController();
