@@ -38,7 +38,8 @@ export interface PostMedia { format: "glb" | "glb-scene" | "spz"; url: string; b
 
 /**
  * Public origin of the media bucket (`MEDIA_PUBLIC_BASE`). Set by the request handler from its env before every request; unset means no media
- * is exposed and the feed is empty, which is the safe default. Module state because every post read goes through `toPost`.
+ * is exposed and the feed is empty, which is the safe default. Module state on purpose: threading the base through `toPost` would touch ~18 call sites
+ * (router, social, tests). Safe because a deployment has one env; revisit if one process ever serves two.
  */
 let mediaPublicBase: string | null = null;
 export const setMediaPublicBase = (base: string | undefined): void => { mediaPublicBase = base ? base.replace(/\/$/, "") : null; };

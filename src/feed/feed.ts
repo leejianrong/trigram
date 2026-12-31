@@ -339,11 +339,13 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     const fresh = more.filter((d) => !slots.some((s) => s.data.id === d.id)).map(makeSlot);
     if (!fresh.length) return [];
     const ref = slots[at]?.el ?? empty;
-    const anchor = active?.el, top = anchor?.offsetTop ?? 0;
+    const anchor = active?.el, top = anchor?.offsetTop ?? 0, atTop = root.scrollTop === 0;
+    root.style.overflowAnchor = "none"; // the browser would otherwise keep the old first post in view (scroll anchoring and snap both do); positions are set below
     slots.splice(at, 0, ...fresh);
     ref.before(...fresh.map((s) => s.el));
     for (const s of fresh) { s.el.hidden = tabForKind(s.data.kind) !== tab; wire(s); io.observe(s.el); }
-    if (at === 0 && anchor && root.scrollTop > 0) root.scrollTop += anchor.offsetTop - top; // someone has scrolled: keep what they are looking at in place
+    if (at === 0 && anchor && !atTop) root.scrollTop += anchor.offsetTop - top; // someone has scrolled: keep what they are looking at in place
+    else if (at === 0 && atTop) root.scrollTop = 0; // still at the top: show the new first post, not the one the snap point stayed on
     empty.hidden = shownSlots().length > 0;
     syncPager();
     return fresh;
