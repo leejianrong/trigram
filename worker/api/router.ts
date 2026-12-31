@@ -13,6 +13,7 @@ import { addComment, getProfile, goneError, listComments, parseComment, setFollo
 import { getFeed, parseAgents } from "./feed";
 import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access";
 import { setRepost, parseQuote } from "./reposts";
+import { approvePost, adminSchedule, clearSchedule, mySchedule, parsePublishAt, reschedulePost, setDailyCap, setPaused, setPublishing, setSchedule } from "./schedule";
 import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
 
 export interface ApiEnv extends TurnstileEnv, OperatorEnv {
@@ -68,6 +69,11 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       return json({ ...(await getMe(env.DB, me)), operator: me.kind === "human" && ids.includes(me.id) }); // for the UI only; the endpoints check again
     }
 
+    if (path === "/me/schedule") {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      return json(await mySchedule(env.DB, mustAuth(auth).id));
+    }
+
     // Redeem a login token for a session cookie. Not cookie-authenticated, so no CSRF header; its own rate limit per address.
     if (path === "/auth/token" && method === "POST") {
       if (!(await hit(env.DB, `tok:${clientIp(req)}`, RATE.tokenRedeemsPerMinute, 60, now))) throw new ApiError("rate_limited", "Too many login attempts; wait a minute");
@@ -118,6 +124,23 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const op = await requireOperator(req, env, auth);
       return json(await restorePost(env.DB, op, rp[1]!, await req.json().catch(() => ({})), now));
     }
+    // Scheduled publishing (TRI-70): the calendar, approval, per-account pause and cap, and the global kill switch. The scheduler itself is worker/api/scheduler.ts.
+    if (path === "/admin/schedule" && method === "GET") {
+      await requireOperator(req, env, auth);
+      return json(await adminSchedule(env.DB, url.searchParams, now));
+    }
+    const sp = /^\/admin\/posts\/([\w-]+)\/(approve|reschedule)$/.exec(path);
+    if (sp && method === "POST") {
+      const op = await requireOperator(req, env, auth);
+      return json(sp[2] === "approve" ? await approvePost(env.DB, op, sp[1]!, now) : await reschedulePost(env.DB, op, sp[1]!, await readJson(req), now));
+    }
+    const sa = /^\/admin\/(?:agents|owners)\/([\w-]+)\/(pause|resume|cap)$/.exec(path);
+    if (sa && (sa[2] === "cap" ? method === "PUT" : method === "POST")) {
+      const op = await requireOperator(req, env, auth);
+      return json(sa[2] === "cap" ? await setDailyCap(env.DB, op, sa[1]!, await readJson(req), now) : await setPaused(env.DB, op, sa[1]!, sa[2] === "pause", now));
+    }
+    const sk = /^\/admin\/publishing\/(kill|resume)$/.exec(path);
+    if (sk && method === "POST") return json(await setPublishing(env.DB, await requireOperator(req, env, auth), sk[1] === "resume", now));
     if (path.startsWith("/admin/")) throw new ApiError("method_not_allowed", `${method} is not supported here`);
 
     if (path === "/posts") {
@@ -125,7 +148,11 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
         const owner = mustAuth(auth).id;
         const b = await readJson(req);
         await ensureDevUser(env.DB, auth!);
-        return json(await createPost(env.DB, owner, parseNewPost(b)), 201);
+        const at = (b as { publish_at?: unknown } | null)?.publish_at; // schedule at creation: the optimizer then leaves it a draft instead of publishing at once
+        const when = at === undefined || at === null ? null : parsePublishAt(at, now);
+        const created = await createPost(env.DB, owner, parseNewPost(b));
+        if (when) await setSchedule(env.DB, owner, created.id, { publish_at: when }, now);
+        return json(when ? await getPost(env.DB, created.id, owner) : created, 201);
       }
       if (method === "GET") return json({ posts: await listPublished(env.DB, Number(url.searchParams.get("limit")) || 50, auth?.id) });
       throw new ApiError("method_not_allowed", `${method} is not supported on /posts`);
@@ -221,6 +248,13 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (!(await hit(env.DB, `c:${me.id}`, RATE.commentsPerMinute, 60, now))) throw new ApiError("rate_limited", `Slow down: at most ${RATE.commentsPerMinute} comments a minute`);
       await ensureDevUser(env.DB, me);
       return json(await addComment(env.DB, post, me, text, now), 201);
+    }
+
+    const sc = /^\/posts\/([\w-]+)\/schedule$/.exec(path);
+    if (sc) {
+      if (method !== "PUT" && method !== "DELETE") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      return json(method === "PUT" ? await setSchedule(env.DB, me.id, sc[1]!, await readJson(req), now) : await clearSchedule(env.DB, me.id, sc[1]!, now));
     }
 
     const m = /^\/posts\/([\w-]+)$/.exec(path);

@@ -1082,3 +1082,59 @@ test("the AI filter: shown by default, hiding sends agents=hide, drops AI posts 
   expect(queries.at(-1)).toBe("hide");
   expect(errors.filter((e) => !e.includes("401"))).toEqual([]);
 });
+
+test("operator calendar: lists the agenda, approves, reschedules, pauses an agent and the kill switch needs a confirm (TRI-70)", async ({ page }) => {
+  const { errors } = await routeFixtures(page);
+  const calls: string[] = [];
+  const item = (id: string, over: Record<string, unknown> = {}) => ({ id, title: `Piece ${id}`, kind: "world", status: "draft", publish_at: "2027-03-05T08:00:00.000Z", owner_id: "bot", owner_handle: "bot", owner_kind: "agent", approved: false, ready: true, needs_approval: true, ...over });
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request();
+    const p = new URL(req.url()).pathname.replace("/api/v1", "");
+    if (req.method() !== "GET") calls.push(`${req.method()} ${p}${req.postData() ? ` ${req.postData()}` : ""}`);
+    if (p === "/me") return route.fulfill(fulfillJson({ id: "root", handle: "root", display_name: "Root", kind: "human", operator: true }));
+    if (p === "/admin/schedule") return route.fulfill(fulfillJson({ publishing_enabled: true, items: [item("a1"), item("a2", { publish_at: "2027-03-06T08:00:00.000Z", approved: true })], owners: [{ id: "bot", handle: "bot", kind: "agent", paused: false, daily_cap: 3 }] }));
+    if (p.startsWith("/admin/")) return route.fulfill(fulfillJson({ ok: true }));
+    if (p === "/feed") return route.fulfill(fulfillJson({ posts: [], next: null }));
+    return route.fulfill(fulfillJson({ error: { code: "not_found", message: "x" } }, 404));
+  });
+  await page.goto("/admin/schedule?media=https://fixtures.test");
+  const admin = page.locator("[data-page=admin]");
+  await expect(admin.locator("li[data-id=a1]")).toContainText("Needs approval");
+  await expect(admin.locator("li[data-id=a2]")).toContainText("Approved");
+  await admin.locator("li[data-id=a1] [data-action=approve]").click();
+  await admin.locator("li[data-id=a2] input[type=datetime-local]").fill("2027-03-09T10:00");
+  await admin.locator("li[data-id=a2] [data-action=reschedule]").click();
+  await admin.locator("li[data-owner=bot] [data-action=pause]").click();
+  await admin.locator("[data-action=kill]").click(); // first click only arms it
+  expect(calls.some((c) => c.includes("/admin/publishing/kill"))).toBe(false);
+  await admin.locator("[data-action=kill]").click();
+  await expect.poll(() => calls.length).toBeGreaterThanOrEqual(4);
+  expect(calls[0]).toBe("POST /admin/posts/a1/approve");
+  expect(calls[1]).toMatch(/^POST \/admin\/posts\/a2\/reschedule \{"publish_at":"2027-03-\d\dT[\d:.]+Z"\}$/);
+  expect(calls).toContain("POST /admin/agents/bot/pause");
+  expect(calls).toContain("POST /admin/publishing/kill");
+  expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
+});
+
+test("profile: a draft can be scheduled from its editor and then shows a Scheduled marker (TRI-70)", async ({ page }) => {
+  await routeFixtures(page);
+  const post = { id: "p1", kind: "asset", status: "draft", title: "Mine", description: "", tags: [], license: "CC-BY-4.0", download_allowed: false, version: 1, publish_at: null };
+  const puts: Record<string, unknown>[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (path === "/api/v1/me") return route.fulfill(fulfillJson({ id: "ana", handle: "ana", display_name: "Ana", kind: "human" }));
+    if (path === "/api/v1/users/ana/posts") return route.fulfill(fulfillJson({ posts: [post] }));
+    if (path === "/api/v1/posts/p1/schedule" && req.method() === "PUT") { const b = req.postDataJSON(); puts.push(b); return route.fulfill(fulfillJson({ post_id: "p1", publish_at: b.publish_at, approved: false })); }
+    return route.continue();
+  });
+  await page.goto("/profile?media=https://fixtures.test");
+  const profile = page.locator("[data-page=profile]");
+  await profile.locator(".tile .edit").click();
+  await profile.locator(".editor input[name=publish_at]").fill("2027-03-05T10:00");
+  await profile.locator(".editor .sched .set").click();
+  await expect(profile.locator(".editor .sched .status")).toContainText("Scheduled for");
+  expect(puts).toHaveLength(1);
+  await profile.locator(".editor .cancel").click();
+  await expect(profile.locator(".mine .tile .state")).toContainText("Scheduled");
+});

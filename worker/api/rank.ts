@@ -13,7 +13,7 @@ export const RANK = {
   maxLikeBonus: 1.5,
 } as const;
 
-export interface Rankable { id: string; owner_id: string; created_at: string; likes: number }
+export interface Rankable { id: string; owner_id: string; created_at: string; /** Set once the scheduler published it: the post is as new as that, not as its draft. */ published_at?: string | null; likes: number }
 export interface Ranked<T extends Rankable> { post: T; reason: "following" | "ranked"; score: number }
 
 export interface ScoreInput { createdAtMs: number; likes: number; followedAuthor: boolean; nowMs: number }
@@ -42,7 +42,7 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export function rankFeed<T extends Rankable, R extends Repost>(natives: readonly T[], reposts: readonly { post: T; repost: R }[], { nowMs, following }: { nowMs: number; following: ReadonlySet<string> }): RankedItem<T, R>[] {
   const nativeFollowed = new Set(natives.filter((p) => following.has(p.owner_id)).map((p) => p.id));
   const entries = [
-    ...natives.map((post) => ({ post, repost: undefined as R | undefined, followed: following.has(post.owner_id), atMs: Date.parse(post.created_at), tie: post.id })),
+    ...natives.map((post) => ({ post, repost: undefined as R | undefined, followed: following.has(post.owner_id), atMs: Date.parse(post.published_at ?? post.created_at), tie: post.id })),
     ...reposts.filter((r) => !nativeFollowed.has(r.post.id)).map(({ post, repost }) => ({ post, repost: repost as R | undefined, followed: following.has(repost.reposter_id), atMs: Date.parse(repost.reposted_at), tie: `${post.id}/${repost.reposter_id}` })),
   ].map((e) => ({ ...e, score: scorePost({ createdAtMs: e.atMs, likes: e.post.likes, followedAuthor: e.followed, nowMs }) }));
   entries.sort((a, b) => Number(b.followed) - Number(a.followed) || b.score - a.score || b.atMs - a.atMs || cmp(a.tie, b.tie));

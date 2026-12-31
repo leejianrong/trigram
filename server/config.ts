@@ -20,6 +20,8 @@ export interface ServerConfig {
   /** Name of the public media bucket the optimizer pod publishes into (via presigned PUTs). Required with OPTIMIZER_URL. */
   mediaBucket: string | null;
   migrationsDir: string;
+  /** Runs the scheduled-publishing timer (TRI-70). On unless SCHEDULER=off; turn it off on all but one replica. */
+  scheduler: boolean;
 }
 
 /** Reads settings from environment variables. Throws one error naming everything missing, so a bad deploy says so once. */
@@ -47,5 +49,6 @@ export function readConfig(env: Record<string, string | undefined>): ServerConfi
     optimizerUrl: env.OPTIMIZER_URL?.replace(/\/$/, "") || null,
     mediaBucket: env.MEDIA_BUCKET || null,
     migrationsDir: env.MIGRATIONS_DIR ?? "migrations/pg",
+    scheduler: env.SCHEDULER !== "off",
   };
 }

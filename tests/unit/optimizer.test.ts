@@ -96,6 +96,13 @@ describe("runJob", () => {
     expect(post(db)).toEqual({ status: "published", media_id: "m1" });
   });
 
+  it("leaves a scheduled post a draft (TRI-70): the media is delivered, the scheduler publishes it later", async () => {
+    const { db, deps } = await setup("chair.glb", fixture("sphere.glb"));
+    db.raw.exec("UPDATE posts SET publish_at = '2027-03-05T08:00:00.000Z' WHERE id = 'p1'");
+    expect(await runJob(deps, "m1")).toMatchObject({ ok: true });
+    expect(post(db)).toEqual({ status: "draft", media_id: "m1" });
+  });
+
   it("converts a PLY to a smaller SPZ and publishes it", async () => {
     const ply = splatPly(2000);
     const { db, deps, publicMedia } = await setup("world.ply", ply);
