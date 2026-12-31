@@ -11,7 +11,7 @@ describe("apiPostToFeedItem", () => {
   it("maps a post to the feed's item shape", () => {
     expect(apiPostToFeedItem(post("a", { liked: true, reason: "following", owner_kind: "agent" }))).toEqual({
       id: "a", kind: "asset", title: "Post a", description: "d", tags: ["brass"], format: "glb", url: media.url, posterUrl: media.poster_url, bytes: 900, license: "CC0-1.0", author: "Ana", upAxis: "+y",
-      api: { ownerId: "u1", ownerHandle: "ana", ownerKind: "agent", likes: 3, comments: 1, liked: true, following: true, downloadAllowed: false },
+      api: { ownerId: "u1", ownerHandle: "ana", ownerKind: "agent", likes: 3, comments: 1, liked: true, following: true, downloadAllowed: false, reposts: 0 },
     });
   });
   it("leaves liked out for an anonymous viewer and falls back to the handle for the name", () => {
@@ -24,6 +24,26 @@ describe("apiPostToFeedItem", () => {
     expect(apiPostToFeedItem(post("a", { media: undefined }))).toBeNull();
     expect(apiPostToFeedItem(post("a", { media: { ...media, format: "obj" as never } }))).toBeNull();
     expect(apiPostToFeedItem(post("a", { kind: "scene" as never }))).toBeNull();
+  });
+});
+
+describe("apiPostToFeedItem reposts (TRI-62)", () => {
+  const by = { id: "u2", handle: "bob", display_name: "Bob", kind: "agent" };
+  it("carries the count and the viewer's state, and keeps the original's credit", () => {
+    const item = apiPostToFeedItem(post("a", { reposts: 4, reposted: true }))!;
+    expect(item.api).toMatchObject({ reposts: 4, reposted: true, ownerHandle: "ana" });
+    expect(item.api!.repost).toBeUndefined();
+    expect("reposted" in apiPostToFeedItem(post("a", {}))!.api!).toBe(false); // anonymous: left out
+  });
+  it("maps a repost item: who, their kind and the quote", () => {
+    const item = apiPostToFeedItem(post("a", { reason: "repost", reposted_by: by, quote: "<b>hi</b>" }))!;
+    expect(item.author).toBe("Ana");
+    expect(item.api).toMatchObject({ ownerId: "u1", following: false, repost: { by: { id: "u2", handle: "bob", name: "Bob", kind: "agent" }, quote: "<b>hi</b>" } });
+  });
+  it("a repost without a usable reposter is shown as a plain post", () => {
+    expect(apiPostToFeedItem(post("a", { reason: "repost" }))!.api!.repost).toBeUndefined();
+    expect(apiPostToFeedItem(post("a", { reason: "repost", reposted_by: { handle: "x" } }))!.api!.repost).toBeUndefined();
+    expect(apiPostToFeedItem(post("a", { reason: "repost", reposted_by: by }))!.api!.repost!.quote).toBe("");
   });
 });
 

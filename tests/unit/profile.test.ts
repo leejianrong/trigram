@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { userFromPath, pageFromPath } from "../../src/feed/tabs";
-import { splitByKind } from "../../src/profile/grid";
+import { splitByKind, splitTiles } from "../../src/profile/grid";
 import { follow } from "../../src/profile/follow";
 
 describe("/u/<handle-or-id> route", () => {
@@ -42,5 +42,14 @@ describe("follow (optimistic)", () => {
     const seen: { followers: number }[] = [];
     await follow({ following: true, followers: 0 }, false, async () => null, (s) => seen.push(s));
     expect(seen[0]!.followers).toBe(0);
+  });
+});
+
+describe("splitTiles (TRI-62)", () => {
+  it("puts reposts under their own chip, never under Assets or Worlds", () => {
+    const r = splitTiles([{ kind: "asset", n: 1 }, { kind: "world", n: 2, repost: true }, { kind: "asset", n: 3, repost: true }, { kind: "world", n: 4 }]);
+    expect(r.asset.map((x) => x.n)).toEqual([1]);
+    expect(r.world.map((x) => x.n)).toEqual([4]);
+    expect(r.repost.map((x) => x.n)).toEqual([2, 3]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RANK, rankPosts, scorePost } from "../../worker/api/rank";
+import { RANK, rankFeed, rankPosts, scorePost } from "../../worker/api/rank";
 
 const NOW = Date.parse("2026-06-10T12:00:00Z");
 const H = 3_600_000;
@@ -58,5 +58,42 @@ describe("rankPosts", () => {
     const input = [post("a", "x", 9), post("b", "x", 1)];
     order(input);
     expect(input.map((p) => p.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("rankFeed (reposts, TRI-62)", () => {
+  const rp = (p: ReturnType<typeof post>, by: string, ageH: number) => ({ post: p, repost: { reposter_id: by, reposted_at: new Date(NOW - ageH * H).toISOString() } });
+  const run = (natives: ReturnType<typeof post>[], reposts: ReturnType<typeof rp>[], following: string[]) => rankFeed(natives, reposts, { nowMs: NOW, following: new Set(following) });
+  const ids = (r: ReturnType<typeof run>) => r.map((x) => `${x.post.id}:${x.reason}${x.repost ? `@${x.repost.reposter_id}` : ""}`);
+
+  it("a repost by a followed account joins the followed tier, aged by the repost time not the post's", () => {
+    const old = post("old", "z", 24 * 30);
+    expect(ids(run([post("new", "x", 0)], [rp(old, "f", 1)], ["f"]))).toEqual(["old:repost@f", "new:ranked"]);
+  });
+  it("is ordered by repost time inside the tier", () => {
+    const a = post("a", "x", 100), b = post("b", "y", 200);
+    expect(ids(run([], [rp(a, "f", 5), rp(b, "f", 1)], ["f"]))).toEqual(["b:repost@f", "a:repost@f"]);
+  });
+  it("a native post by a followed author wins over a repost of it, even a fresher one", () => {
+    const p = post("p", "a", 30);
+    expect(ids(run([p], [rp(p, "f", 0)], ["a", "f"]))).toEqual(["p:following"]);
+  });
+  it("a native post by someone not followed yields to a followed reposter's item", () => {
+    const p = post("p", "a", 1);
+    expect(ids(run([p], [rp(p, "f", 2)], ["f"]))).toEqual(["p:repost@f"]);
+  });
+  it("two reposters of one original give one item, from the earliest-ranked", () => {
+    const p = post("p", "a", 50);
+    expect(ids(run([], [rp(p, "f1", 9), rp(p, "f2", 3)], ["f1", "f2"]))).toEqual(["p:repost@f2"]);
+  });
+  it("is deterministic whatever the input order, including exact ties", () => {
+    const p = post("p", "a", 50), q = post("q", "b", 50);
+    const reps = [rp(p, "f2", 4), rp(p, "f1", 4), rp(q, "f1", 4)];
+    const want = ids(run([], reps, ["f1", "f2"]));
+    expect(ids(run([], [...reps].reverse(), ["f1", "f2"]))).toEqual(want);
+    expect(want).toEqual(["p:repost@f1", "q:repost@f1"]);
+  });
+  it("rankPosts without reposts is unchanged", () => {
+    expect(rankPosts([post("a", "f", 1), post("b", "x", 0)], { nowMs: NOW, following: new Set(["f"]) }).map((x) => x.post.id)).toEqual(["a", "b"]);
   });
 });

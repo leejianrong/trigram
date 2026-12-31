@@ -2,6 +2,7 @@ import { activate, deactivate, failed, initial, loaded, type Item } from "./item
 import { sourceHost, type FeedItem } from "./manifest";
 import type { SharedViewer } from "./viewer";
 import { icon } from "../ui/icons";
+import { aiBadge } from "../ui/badge";
 import { sound } from "./sound";
 import { postIdFromPath, postUrl } from "../share";
 import { pageFromPath, pathForTab, tabForKind, tabFromPath, TABS, type Tab } from "./tabs";
@@ -283,6 +284,14 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     const q = (c: string) => s.el.querySelector(c) as HTMLElement;
     q(".title").insertAdjacentHTML("afterend", `<p class="caption"></p><p class="tags">${s.data.tags.map((t) => `<button>#${t}</button>`).join("")}</p>`); // tags are normalised on the way in (parseTags)
     q(".caption").textContent = s.data.description;
+    const rp = s.data.api?.repost; // a repost: the reposter above the original's credit, their quote under the caption; textContent only
+    if (rp) {
+      q(".byline").insertAdjacentHTML("beforebegin", `<p class="reposted">Reposted by <a></a>${aiBadge(rp.by.kind)}</p>`);
+      const a = q(".reposted a") as HTMLAnchorElement;
+      a.href = `/u/${encodeURIComponent(rp.by.id)}`;
+      a.textContent = `@${rp.by.handle || rp.by.name}`;
+      if (rp.quote) { q(".caption").insertAdjacentHTML("afterend", `<p class="quote"></p>`); q(".quote").textContent = rp.quote; }
+    }
     q(".tags").onclick = (e) => { const t = (e.target as HTMLElement).closest("button"); if (t) window.dispatchEvent(new CustomEvent("trigram:search", { detail: t.textContent })); };
     q(".meta").insertAdjacentHTML("afterend", `<div class="actions">${actions()}</div>`);
     q("[aria-label=Share]").addEventListener("click", () => void sharePost(s.data));
@@ -307,7 +316,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     active = next;
     onActive?.(next.data);
     const i = slots.indexOf(next);
-    for (const s of lit) s.el.querySelectorAll(".caption, .tags, .actions").forEach((n) => n.remove());
+    for (const s of lit) s.el.querySelectorAll(".caption, .tags, .actions, .reposted, .quote").forEach((n) => n.remove());
     lit = slots.slice(Math.max(i - 1, 0), i + 2);
     lit.forEach(fillMeta);
     const started = activate(next.item);

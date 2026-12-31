@@ -12,7 +12,8 @@ import { fileReport, listReports, resolveReport, restorePost } from "./moderatio
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
 import { getFeed } from "./feed";
 import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access";
-import { createPost, getPost, listByOwner, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
+import { setRepost, parseQuote } from "./reposts";
+import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
 
 export interface ApiEnv extends TurnstileEnv, OperatorEnv {
   DB: Db;
@@ -142,6 +143,13 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       return json({ posts: await listByOwner(env.DB, us[1]!, auth?.id !== us[1], 100, auth?.id) });
     }
 
+    const urp = /^\/users\/([\w-]+)\/reposts$/.exec(path);
+    if (urp) {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const u = await getProfile(env.DB, urp[1]!); // 404 for a missing or disabled account
+      return json({ reposts: (await listRepostsBy(env.DB, u.id, 100, auth?.id)).map((r) => ({ post: r.post, quote: r.quote, reposted_at: r.reposted_at, reposter: r.by })) });
+    }
+
     const prof = /^\/users\/([\w-]+)$/.exec(path);
     if (prof) {
       if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
@@ -160,6 +168,16 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const me = mustAuth(auth);
       await ensureDevUser(env.DB, me);
       return json(await setLike(env.DB, await visiblePost(env.DB, lk[1]!, me.id), me, method === "PUT"));
+    }
+    const rep = /^\/posts\/([\w-]+)\/repost$/.exec(path);
+    if (rep) {
+      if (method !== "PUT" && method !== "DELETE") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      const quote = method === "PUT" ? parseQuote(await req.json().catch(() => ({}))) : "";
+      const post = await visiblePost(env.DB, rep[1]!, me.id);
+      if (!(await hit(env.DB, `rp:${me.id}`, RATE.repostsPerMinute, 60, now))) throw new ApiError("rate_limited", `Slow down: at most ${RATE.repostsPerMinute} reposts a minute`);
+      await ensureDevUser(env.DB, me);
+      return json(await setRepost(env.DB, post, me, method === "PUT", quote));
     }
     const rpt = /^\/posts\/([\w-]+)\/report$/.exec(path);
     if (rpt) {

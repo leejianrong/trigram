@@ -28,6 +28,9 @@ body.has-page .tabs { display: none; }
 .meta .tags { margin: var(--space-1) 0 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); pointer-events: auto; }
 .meta .tags button { min-height: 32px; padding: 0; border: 0; background: none; color: var(--stage-ink); font: inherit; font-size: var(--text-sm); font-weight: 600; opacity: 0.85; }
 .meta .tags button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.meta .reposted { margin: 0 0 var(--space-1); font-size: var(--text-xs); color: var(--stage-muted); pointer-events: auto; }
+.meta .reposted a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.meta .quote { margin: var(--space-1) 0 0; padding-left: var(--space-2); border-left: 2px solid var(--stage-muted); font-size: var(--text-sm); font-style: italic; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .meta .license { margin: 0; font-size: var(--text-xs); color: var(--stage-muted); }
 .meta .license a { color: inherit; text-decoration: underline; text-underline-offset: 2px; pointer-events: auto; }
 .actions { position: absolute; z-index: var(--z-controls); right: var(--space-2); bottom: calc(var(--bar-h) + var(--space-4)); display: flex; flex-direction: column; gap: var(--space-2); }

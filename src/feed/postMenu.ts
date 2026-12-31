@@ -20,12 +20,12 @@ async function download(id: string, toast: (m: string) => void): Promise<void> {
   toast("Download started");
 }
 
-/** The More sheet for an API post: Download original (when the creator allows it, or it is yours) and Report. Lazy chunk. */
+/** The More sheet for an API post: Download original (when the creator allows it, or it is yours), Repost or Undo repost (not on your own posts) and Report. Lazy chunk. */
 export function openPostMenu(post: FeedItem, toast: (m: string) => void): void {
   open?.remove();
   const root = document.createElement("div");
   root.className = "sheet-backdrop";
-  root.innerHTML = `<section class="sheet post-menu" role="dialog" aria-modal="true" aria-label="Post options"><header><h2>Options</h2><button type="button" class="btn ghost close" aria-label="Close options">&times;</button></header><div class="menu-body"><button type="button" class="btn ghost" data-act="report">Report</button></div></section>`;
+  root.innerHTML = `<section class="sheet post-menu" role="dialog" aria-modal="true" aria-label="Post options"><header><h2>Options</h2><button type="button" class="btn ghost close" aria-label="Close options">&times;</button></header><div class="menu-body"><button type="button" class="btn ghost" data-act="repost"></button><p class="note"></p><button type="button" class="btn ghost" data-act="report">Report</button></div></section>`;
   const trigger = document.activeElement as HTMLElement | null;
   const close = () => { root.remove(); open = null; document.removeEventListener("keydown", onKey); };
   const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { close(); trigger?.focus?.(); } };
@@ -35,16 +35,23 @@ export function openPostMenu(post: FeedItem, toast: (m: string) => void): void {
     if (t === root || t.closest(".close")) { close(); trigger?.focus?.(); return; }
     const act = t.closest<HTMLElement>("[data-act]")?.dataset.act;
     if (act === "report") { close(); void import("./report").then((m) => m.openReport(post, toast), () => toast("Could not open the report form")); }
+    if (act === "repost") { close(); void import("./repost").then((m) => (post.api?.reposted ? m.undoRepost(post, toast) : m.openRepost(post, toast)), () => toast("Could not open repost")); }
     if (act === "download") { close(); void download(post.id, toast); }
   });
   document.body.append(root);
   open = root;
   (root.querySelector(".close") as HTMLElement).focus();
   const body = root.querySelector(".menu-body") as HTMLElement;
+  const rp = body.querySelector<HTMLElement>("[data-act=repost]")!;
+  rp.textContent = post.api?.reposted ? "Undo repost" : "Repost";
+  const n = post.api?.reposts ?? 0;
+  body.querySelector<HTMLElement>(".note")!.textContent = `${n} ${n === 1 ? "repost" : "reposts"}`;
   const add = () => body.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ghost" data-act="download">Download original</button>`);
   // The owner always gets it; anyone else only when the creator allows it. Signed out, a tap explains why it needs an account.
   if (post.api?.downloadAllowed) add();
   void fetch("/api/v1/me", { credentials: "include", headers: apiHeaders() }).then((r) => (r.ok ? r.json() : null), () => null).then((me: { id?: string } | null) => {
-    if (open === root && me?.id === post.api?.ownerId && !post.api?.downloadAllowed) add();
+    if (open !== root || me?.id !== post.api?.ownerId) return;
+    rp.remove(); // you cannot repost your own post
+    if (!post.api?.downloadAllowed) add();
   });
 }
