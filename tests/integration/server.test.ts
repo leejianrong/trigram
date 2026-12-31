@@ -28,7 +28,7 @@ describe.skipIf(!PG)("postgres", () => {
     const runs = await Promise.all([migrate(a, "migrations/pg"), migrate(b, "migrations/pg")]);
     a.release();
     b.release();
-    expect(runs.flat().sort()).toEqual(["0001_init.sql", "0002_media_upload.sql", "0003_tags.sql", "0004_rate_limits.sql", "0005_auth.sql", "0006_social.sql", "0007_reports.sql", "0008_reposts.sql", "0009_scheduling.sql"]); // each file applied exactly once
+    expect(runs.flat().sort()).toEqual(["0001_init.sql", "0002_media_upload.sql", "0003_tags.sql", "0004_rate_limits.sql", "0005_auth.sql", "0006_social.sql", "0007_reports.sql", "0008_reposts.sql", "0009_scheduling.sql", "0010_agent_feedback.sql"]); // each file applied exactly once
     const c = await pool.connect();
     expect(await migrate(c, "migrations/pg")).toEqual([]);
     c.release();
@@ -37,7 +37,7 @@ describe.skipIf(!PG)("postgres", () => {
   it("has the same tables and columns as the SQLite migrations", async () => {
     const { testDb } = await import("../helpers/d1");
     const lite = testDb();
-    for (const t of ["users", "posts", "media", "login_tokens", "sessions", "likes", "follows", "comments", "reports", "moderation_log", "reposts", "schedule_controls", "settings"]) {
+    for (const t of ["users", "posts", "media", "login_tokens", "sessions", "likes", "follows", "comments", "reports", "moderation_log", "reposts", "schedule_controls", "settings", "agent_feedback"]) {
       const want = (lite.raw.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((c) => c.name).sort();
       const got = (await pool.query("SELECT column_name FROM information_schema.columns WHERE table_name = $1", [t])).rows.map((r) => r.column_name as string).sort();
       expect(got, t).toEqual(want);

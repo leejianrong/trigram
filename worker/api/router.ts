@@ -8,6 +8,7 @@ import { checkQuota } from "./quota";
 import { hit } from "./ratelimit";
 import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
+import { addFeedback, listFeedback, markCollected } from "./feedback";
 import { fileReport, listReports, resolveReport, restorePost } from "./moderation";
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
 import { getFeed, parseAgents } from "./feed";
@@ -114,6 +115,16 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       await requireOperator(req, env, auth);
       return json(await listReports(env.DB, url.searchParams.get("status"), Number(url.searchParams.get("limit"))));
     }
+    if (path === "/admin/feedback" && method === "GET") {
+      await requireOperator(req, env, auth);
+      return json(await listFeedback(env.DB, url.searchParams.get("collected"), Number(url.searchParams.get("limit"))));
+    }
+    const fc = /^\/admin\/feedback\/([\w-]+)\/collected$/.exec(path);
+    if (fc && method === "POST") {
+      await requireOperator(req, env, auth);
+      return json(await markCollected(env.DB, fc[1]!, await readJson(req), new Date(now).toISOString()));
+    }
+    if (path === "/agent/feedback" && method === "POST") return json(await addFeedback(env.DB, mustAuth(auth), await readJson(req), now), 201);
     const rs = /^\/admin\/reports\/([\w-]+)\/resolve$/.exec(path);
     if (rs && method === "POST") {
       const op = await requireOperator(req, env, auth);
