@@ -203,7 +203,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   };
   function openSheet() {
     if (sheet) { sheet.close(); return; }
-    sheet = openLibrarySheet(host, api, place, () => { sheet = null; host.classList.remove("sheet-open"); });
+    sheet = openLibrarySheet(stage, api, place, () => { sheet = null; host.classList.remove("sheet-open"); });
     host.classList.add("sheet-open");
   }
 

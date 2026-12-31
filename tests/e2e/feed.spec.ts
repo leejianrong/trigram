@@ -548,7 +548,7 @@ test("comments open in a sheet: listed as text, AI badge for agents, composer wh
 test("anonymous viewers see a sign-in prompt instead of the comment composer", async ({ page }) => {
   await page.route("**/api/v1/**", (route) => {
     const path = new URL(route.request().url()).pathname;
-    return path.endsWith("/comments") ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ comments: [], next: null }) }) : route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    return path.endsWith("/comments") ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ comments: [], next: null }) }) : route.fulfill({ status: 401, contentType: "application/json", body: "{}" });
   });
   await openFeed(page);
   await page.locator(".slot:not([hidden]) .action[aria-label=Comment]").first().click();
@@ -879,7 +879,7 @@ test.describe("create sheet", () => {
     expect(errors).toEqual([]);
   });
   test("Build in the studio opens the studio page at /studio", async ({ page }) => {
-    await page.route("**/api/v1/me", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.route("**/api/v1/me", (route) => route.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
     await openSheet(page);
     await sheet(page).locator("[data-choice=studio]").click();
     await expect(page.locator("[data-page=studio] .dock")).toBeVisible();

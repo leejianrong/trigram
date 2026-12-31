@@ -18,7 +18,7 @@ async function openStudio(page: Page) {
   const json = (route: import("@playwright/test").Route, status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   await page.route("**/api/v1/**", (route) => {
     const { pathname } = new URL(route.request().url());
-    if (pathname === "/api/v1/me") return json(route, 200, {}); // no id: not signed in, and no failed-request console noise
+    if (pathname === "/api/v1/me") return json(route, 200, {}); // no id: signed out, without a failed-request console error
     if (pathname === "/api/v1/library") return json(route, 200, { assets: [card], next: null });
     if (pathname === "/api/v1/library/a-1/versions/1") return json(route, 200, { ...card, glb_url: "https://fixtures.test/sphere.glb" });
     if (pathname === "/api/v1/feed") return json(route, 200, { posts: [], next: null });
@@ -42,6 +42,7 @@ test("studio: add an asset from the library, undo and redo, with no errors and n
   await sheet.locator(".tile").click();
   await expect(studio).toHaveAttribute("data-instances", "1");
   await expect(studio.locator(".count")).toHaveText("1 / 200");
+  await expect(studio.locator("[data-tool=undo]")).toBeEnabled();
   await studio.locator("[data-tool=undo]").click();
   await expect(studio).toHaveAttribute("data-instances", "0");
   await studio.locator("[data-tool=redo]").click();

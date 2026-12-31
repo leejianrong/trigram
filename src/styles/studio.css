@@ -43,7 +43,7 @@
 .tool:disabled { opacity: .35; }
 .tool:active:not(:disabled) { transform: scale(.96); }
 
-/* Library sheet: over the lower half of the stage, not modal. */
+/* Library sheet: over the lower part of the stage (inside it, so the panel strip and dock stay reachable), not modal. */
 .studio .sheet.library { position: absolute; z-index: calc(var(--z-controls) + 1); left: 0; right: 0; bottom: 0; width: min(100%, 560px); margin: 0 auto; max-height: 52%; background: var(--stage-raised); color: var(--stage-ink); box-shadow: 0 -4px 24px var(--scrim); }
 .studio .sheet.library header { position: sticky; top: 0; }
 .studio .library .search { background: color-mix(in srgb, var(--stage-ink) 8%, transparent); color: var(--stage-muted); box-shadow: none; }
