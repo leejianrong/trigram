@@ -6,6 +6,8 @@ export interface ServerConfig {
   /** The public address people use (the Cloudflare hostname), for share links. Falls back to the request's own host. */
   publicOrigin: string | null;
   mediaBase: string | null;
+  /** Public origin of the media bucket; the API turns optimizer keys into URLs with it. */
+  mediaPublicBase: string | null;
   devAuth: boolean;
   /** Cloudflare Turnstile: secret for Siteverify, public site key for the upload page. */
   turnstileSecret: string | null;
@@ -36,6 +38,7 @@ export function readConfig(env: Record<string, string | undefined>): ServerConfi
     distDir: env.DIST_DIR ?? "dist",
     publicOrigin: env.PUBLIC_ORIGIN?.replace(/\/$/, "") ?? null,
     mediaBase: env.MEDIA_BASE?.replace(/\/$/, "") ?? null,
+    mediaPublicBase: env.MEDIA_PUBLIC_BASE?.replace(/\/$/, "") || null,
     devAuth: env.DEV_AUTH === "1",
     turnstileSecret: env.TURNSTILE_SECRET || null,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,

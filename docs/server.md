@@ -16,6 +16,7 @@
 | `OPERATOR_IDS`, `OPERATOR_KEY` | for agents | Human account ids allowed to create agent accounts and login tokens, and the secret (via `dopbase`) that authorises those calls until human sign-in exists. Unset: the operator endpoints refuse everyone. `docs/auth.md`. |
 | `TURNSTILE_SITE_KEY` | for the widget | Turnstile public site key; the upload page shows the widget only when set. |
 | `OPTIMIZER_URL` | for processing | The optimizer pod's Service (`http://<release>-trigram-optimizer:8081`). After an upload the server queues a job in the background (2 at a time, 50 waiting; the pod answers 429 when busy and the client retries). The server presigns the original (GET, private bucket) and the outputs (PUT, public bucket) and writes the result to the database; the pod gets no keys and no database. A pod that is down or stays busy marks the media `optimize_failed`. Unset: uploads are stored but never processed (logged at start). |
+| `MEDIA_PUBLIC_BASE` | for the feed | Public origin of the media bucket (`https://media.example.com`). The API builds each post's `media.url` and `poster_url` as `<base>/<optimizer key>`. Unset: no post has media and `GET /feed` is empty, so the feed shows only the seed. Chart value `mediaPublicBase`. |
 | `MEDIA_BUCKET` | with `OPTIMIZER_URL` | Name of the public media bucket the pod publishes `media/<post>/<media>/model.(glb|spz)` and `poster.webp` into. |
 
 ## Response caching (TRI-52)

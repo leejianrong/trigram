@@ -10,6 +10,9 @@ imagePullSecrets: []
 publicOrigin: ""
 # Where manifest.json lives, for share previews (the public media bucket's address). Empty uses the built-in seed bucket.
 mediaBase: ""
+# Public address of the media bucket (e.g. https://media.example.com, the cloudflared media hostname). The API serves each post's optimized
+# file and poster from <this>/<key>. Empty: posts carry no media and the feed shows only the seed content.
+mediaPublicBase: ""
 
 # Name of the public media bucket the optimizer publishes into (the app passes it presigned PUT URLs). Matches garage.publicBuckets.
 mediaBucket: media

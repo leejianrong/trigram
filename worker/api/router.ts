@@ -10,7 +10,7 @@ import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
 import { addComment, getProfile, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
 import { getFeed } from "./feed";
-import { createPost, getPost, listByOwner, listPublished, parseNewPost, updatePost } from "./posts";
+import { createPost, getPost, listByOwner, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
 
 export interface ApiEnv extends TurnstileEnv, OperatorEnv {
   DB: Db;
@@ -20,6 +20,8 @@ export interface ApiEnv extends TurnstileEnv, OperatorEnv {
   now?: () => number;
   /** "1" lets requests identify as any user with an `x-dev-user` header. Local and test only; unset in production. */
   DEV_AUTH?: string;
+  /** Public origin of the media bucket, e.g. `https://media.example.com`. Optimized files and posters are served from `<base>/<key>`. Unset: no post carries media and the feed is empty. */
+  MEDIA_PUBLIC_BASE?: string;
   /** Called (not awaited) once an original is stored, to start processing it. The Node server runs the optimizer pod here. */
   afterUpload?: (mediaId: string) => void;
 }
@@ -42,6 +44,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     const path = url.pathname.replace(/^\/api\/v1/, "").replace(/\/$/, "") || "/";
     const method = req.method;
     const now = env.now?.() ?? Date.now();
+    setMediaPublicBase(env.MEDIA_PUBLIC_BASE);
 
     // Who is calling: a session cookie (login token, or TRI-13 sign-in later) or, with DEV_AUTH=1 only, the x-dev-user stub.
     const auth = await authenticate(req, env, now);

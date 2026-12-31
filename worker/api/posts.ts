@@ -10,6 +10,8 @@ export interface Post {
   owner_id: string;
   /** The author's account kind, derived from the account at read time (ADR-0013 section 11). */
   owner_kind: "human" | "agent";
+  owner_handle: string;
+  owner_name: string;
   kind: (typeof KINDS)[number];
   title: string;
   description: string;
@@ -20,6 +22,8 @@ export interface Post {
   currency: string | null;
   status: "draft" | "published" | "removed";
   media_id: string | null;
+  /** The optimized file and poster the feed shows, or null until the optimizer has published them. Never the private original. */
+  media: PostMedia | null;
   version: number;
   created_at: string;
   updated_at: string;
@@ -30,18 +34,37 @@ export interface Post {
   liked?: boolean;
 }
 
-type Row = Omit<Post, "download_allowed" | "tags" | "liked"> & { download_allowed: number; tags: string; liked: number | null };
+export interface PostMedia { format: "glb" | "glb-scene" | "spz"; url: string; bytes: number; poster_url: string; triangles?: number; splats?: number }
+
+/**
+ * Public origin of the media bucket (`MEDIA_PUBLIC_BASE`). Set by the request handler from its env before every request; unset means no media
+ * is exposed and the feed is empty, which is the safe default. Module state because every post read goes through `toPost`.
+ */
+let mediaPublicBase: string | null = null;
+export const setMediaPublicBase = (base: string | undefined): void => { mediaPublicBase = base ? base.replace(/\/$/, "") : null; };
+
+type Row = Omit<Post, "download_allowed" | "tags" | "liked" | "media"> & {
+  download_allowed: number; tags: string; liked: number | null;
+  m_key: string | null; m_poster: string | null; m_format: PostMedia["format"] | null; m_bytes: number | null; m_triangles: number | null; m_splats: number | null;
+};
+/** Only the optimizer's output: a row with no optimized file and poster (still processing, or failed) has no media. */
+const toMedia = (r: Row): PostMedia | null =>
+  mediaPublicBase && r.m_key && r.m_poster && r.m_format && r.m_bytes !== null
+    ? { format: r.m_format, url: `${mediaPublicBase}/${r.m_key}`, bytes: Number(r.m_bytes), poster_url: `${mediaPublicBase}/${r.m_poster}`, ...(r.m_triangles !== null ? { triangles: Number(r.m_triangles) } : {}), ...(r.m_splats !== null ? { splats: Number(r.m_splats) } : {}) }
+    : null;
 const toPost = (r: Row): Post => {
-  const { liked, ...rest } = r;
-  return { ...rest, download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), ...(liked === null ? {} : { liked: Number(liked) > 0 }) };
+  const { liked, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, ...rest } = r;
+  void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
+  return { ...rest, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), ...(liked === null ? {} : { liked: Number(liked) > 0 }) };
 };
 /** Columns for every post read: the author's kind, the live counts, and (with a viewer) whether they liked it. Binds one value when `viewer` is given. */
 const SELECT = (viewer: string | undefined) =>
-  `SELECT p.*, u.kind AS owner_kind,
+  `SELECT p.*, u.kind AS owner_kind, u.handle AS owner_handle, u.display_name AS owner_name,
+    m.optimized_key AS m_key, m.poster_key AS m_poster, m.format AS m_format, m.bytes_optimized AS m_bytes, m.triangles AS m_triangles, m.splats AS m_splats,
     (SELECT COUNT(*) FROM likes l JOIN users lu ON lu.id = l.user_id WHERE l.post_id = p.id AND lu.disabled_at IS NULL) AS likes,
     (SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id = c.author_id WHERE c.post_id = p.id AND cu.disabled_at IS NULL) AS comments,
     ${viewer === undefined ? "NULL" : "(SELECT COUNT(*) FROM likes WHERE post_id = p.id AND user_id = ?)"} AS liked
-   FROM posts p JOIN users u ON u.id = p.owner_id`;
+   FROM posts p JOIN users u ON u.id = p.owner_id LEFT JOIN media m ON m.id = p.media_id`;
 const viewerBind = (viewer: string | undefined) => (viewer === undefined ? [] : [viewer]);
 
 export interface NewPost { kind: Post["kind"]; title: string; description: string; tags: string[]; license: Post["license"]; download_allowed: boolean }
@@ -81,9 +104,9 @@ export async function listPublished(db: Db, limit = 50, viewer?: string): Promis
   return results.map(toPost);
 }
 
-/** The newest `n` published posts by accounts that are not disabled: the window the feed ranks (TRI-17). Counts come from the same SELECT as every other post read. */
+/** The newest `n` published posts with delivered media by accounts that are not disabled: the window the feed ranks (TRI-17). Counts come from the same SELECT as every other post read. */
 export async function listFeedWindow(db: Db, n: number, viewer?: string): Promise<Post[]> {
-  const { results } = await db.prepare(`${SELECT(viewer)} WHERE p.status = 'published' AND u.disabled_at IS NULL ORDER BY p.created_at DESC, p.id LIMIT ?`).bind(...viewerBind(viewer), n).all<Row>();
+  const { results } = await db.prepare(`${SELECT(viewer)} WHERE p.status = 'published' AND u.disabled_at IS NULL AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL AND m.format IS NOT NULL ORDER BY p.created_at DESC, p.id LIMIT ?`).bind(...viewerBind(viewer), n).all<Row>();
   return results.map(toPost);
 }
 
