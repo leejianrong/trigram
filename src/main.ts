@@ -37,6 +37,7 @@ try {
   // A tile or link to a post the feed does not hold yet (an API post outside the first page) fetches it first.
   const openAny = (id: string) => { if (!openPost(id)) void import("./feed/apiFeed").then((m) => m.openMissing(apiHost, id)).catch(() => undefined); };
   mountShell({ viewerReady, showTab, currentTab, openPost: openAny }, items); // pages and forms mount before the engine finishes loading
+  document.documentElement.dataset.shell = "true"; // shell mounted: tests that do not need the engine wait for this, not data-ready
   const viewer = await viewerReady;
   const { createTour, mountHud } = await import("./feed/viewer"); // the debug HUD and tour ride in the viewer chunk: off the entry budget
   const tour = createTour(viewer, slots, loads, firstPosterMs, reveal);
