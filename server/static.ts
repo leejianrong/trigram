@@ -38,12 +38,20 @@ export function staticAssets(dir: string): { fetch(input: Request | URL | string
       if (!found) return new Response("Not found", { status: 404 });
       const rootPage = found === page;
       const hashed = pathname.startsWith("/assets/");
+      const stat = fs.statSync(found);
       const headers = new Headers({
         "content-type": TYPES[path.extname(found).toLowerCase()] ?? "application/octet-stream",
-        "content-length": String(fs.statSync(found).size),
+        "content-length": String(stat.size),
         // Hashed bundles never change; the app page, service worker and manifest must be re-checked so a deploy reaches people.
         "cache-control": hashed ? "public, max-age=31536000, immutable" : rootPage || /^\/(sw\.js|workbox-.*|manifest\.webmanifest|registerSW\.js)$/.test(pathname) ? "no-cache" : "public, max-age=3600",
+        etag: `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`, // revalidation answers 304 instead of resending the file
       });
+      const sent = req.headers.get("if-none-match");
+      if (sent && sent.split(",").some((t) => t.trim() === headers.get("etag"))) {
+        headers.delete("content-length");
+        headers.delete("content-type");
+        return new Response(null, { status: 304, headers });
+      }
       if (req.method === "HEAD") return new Response(null, { headers });
       return new Response(Readable.toWeb(fs.createReadStream(found)) as ReadableStream, { headers });
     },

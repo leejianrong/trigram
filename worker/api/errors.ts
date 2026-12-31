@@ -1,3 +1,4 @@
+import { API_CACHE_CONTROL } from "../cache";
 import type { RejectCode } from "../validate/limits";
 
 /** Stable, machine-readable error codes. Clients switch on `code`; `message` is for humans and may change. */
@@ -11,5 +12,5 @@ export class ApiError extends Error {
   }
 }
 
-export const json = (body: unknown, status = 200): Response => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+export const json = (body: unknown, status = 200): Response => Response.json(body, { status, headers: { "cache-control": API_CACHE_CONTROL } });
 export const errorResponse = (e: ApiError): Response => json({ error: { code: e.code, message: e.message } }, STATUS[e.code] ?? 422); // validator rejections (bad file) are 422 unless listed above

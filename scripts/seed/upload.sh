@@ -8,5 +8,5 @@ for f in $(jq -r '.[]|.file,.poster' seed/manifest.json); do
   npx wrangler r2 object put "$BUCKET/$f" --file "seed/out/$f" --content-type "$(ct "$f")" --cache-control "public, max-age=31536000, immutable" --remote >/dev/null
   echo "uploaded $f"
 done
-npx wrangler r2 object put "$BUCKET/manifest.json" --file seed/manifest.json --content-type application/json --cache-control "public, max-age=60" --remote >/dev/null
+npx wrangler r2 object put "$BUCKET/manifest.json" --file seed/manifest.json --content-type application/json --cache-control "public, max-age=60, stale-while-revalidate=300" --remote >/dev/null
 echo "uploaded manifest.json"

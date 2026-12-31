@@ -5,10 +5,12 @@ Check it:      kubectl -n {{ .Release.Namespace }} get pods
 {{- if .Values.garage.enabled }}
 Garage setup:  the "{{ include "trigram.name" . }}-garage-bootstrap" job runs after install; kubectl -n {{ .Release.Namespace }} logs job/{{ include "trigram.name" . }}-garage-bootstrap
 {{- end }}
-{{- if .Values.cloudflared.enabled }}
+{{- if and .Values.cloudflared.enabled .Values.cloudflared.local.enabled }}
+Tunnel routes come from the chart (cloudflared.local). Proxied DNS and the cache rules are still Cloudflare dashboard steps: docs/cloudflare.md.
+{{- else if .Values.cloudflared.enabled }}
 Tunnel routes (set in the Cloudflare dashboard, Zero Trust > Networks > Tunnels > Public hostname):
   <your hostname>        -> http://{{ include "trigram.name" . }}:8080
-  <your media hostname>  -> http://{{ include "trigram.garageHost" . }}:3902   (the media site is served by bucket name, so name the hostname after the bucket, e.g. media.<domain>)
+  <your media hostname>  -> http://{{ include "trigram.garageHost" . }}:3902   (the media site is served by bucket name, so name the hostname after the bucket, e.g. media.<domain>; set "HTTP Host Header" to {{ .Values.mediaBucket }}.web.garage), cache rules: docs/cloudflare.md
 {{- else }}
 No tunnel is configured (cloudflared.enabled=false). Reach the app with port-forward, or set ingress.enabled.
 {{- end }}

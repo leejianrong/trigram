@@ -1,4 +1,30 @@
 {{- if .Values.cloudflared.enabled }}
+{{- $local := .Values.cloudflared.local }}
+{{- if $local.enabled }}
+# Locally managed tunnel: the hostnames and routes live here, not in the dashboard (TRI-52). Needs the tunnel's credentials JSON in a Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "trigram.name" . }}-cloudflared
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    tunnel: {{ required "cloudflared.local.tunnelId is required with cloudflared.local.enabled" $local.tunnelId | quote }}
+    credentials-file: /etc/cloudflared/creds/credentials.json
+    ingress:
+      - hostname: {{ required "cloudflared.local.hostnames.app is required with cloudflared.local.enabled" $local.hostnames.app | quote }}
+        service: http://{{ include "trigram.name" . }}:8080
+      {{- if $local.hostnames.media }}
+      {{- if not .Values.garage.enabled }}{{ fail "cloudflared.local.hostnames.media needs garage.enabled (the tunnel routes it to Garage's website port)" }}{{ end }}
+      # Garage picks the bucket from the Host header (<bucket>.web.garage), so the public name is rewritten.
+      - hostname: {{ $local.hostnames.media | quote }}
+        service: http://{{ include "trigram.garageHost" . }}:3902
+        originRequest:
+          httpHostHeader: {{ printf "%s.web.garage" .Values.mediaBucket | quote }}
+      {{- end }}
+      - service: http_status:404
+---
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,12 +44,24 @@ spec:
       containers:
         - name: cloudflared
           image: {{ .Values.cloudflared.image }}
+          {{- if $local.enabled }}
+          args: [tunnel, --no-autoupdate, --metrics, "0.0.0.0:2000", --config, /etc/cloudflared/config.yaml, run]
+          volumeMounts:
+            - { name: config, mountPath: /etc/cloudflared/config.yaml, subPath: config.yaml, readOnly: true }
+            - { name: creds, mountPath: /etc/cloudflared/creds, readOnly: true }
+          {{- else }}
           args: [tunnel, --no-autoupdate, --metrics, "0.0.0.0:2000", run]
           env:
             - name: TUNNEL_TOKEN
               valueFrom: { secretKeyRef: { name: {{ required "cloudflared.tokenSecret.name is required when cloudflared.enabled" .Values.cloudflared.tokenSecret.name }}, key: {{ .Values.cloudflared.tokenSecret.key }} } }
+          {{- end }}
           readinessProbe: { httpGet: { path: /ready, port: 2000 }, periodSeconds: 10 }
           livenessProbe: { httpGet: { path: /ready, port: 2000 }, periodSeconds: 30, failureThreshold: 4 }
           resources: {{- toYaml .Values.cloudflared.resources | nindent 12 }}
           securityContext: {{- include "trigram.containerSecurity" . | nindent 12 }}
+      {{- if $local.enabled }}
+      volumes:
+        - { name: config, configMap: { name: {{ include "trigram.name" . }}-cloudflared } }
+        - { name: creds, secret: { secretName: {{ required "cloudflared.local.credentialsSecret.name is required with cloudflared.local.enabled" $local.credentialsSecret.name | quote }}, items: [{ key: {{ $local.credentialsSecret.key | quote }}, path: credentials.json }] } }
+      {{- end }}
 {{- end }}

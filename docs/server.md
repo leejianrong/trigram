@@ -17,6 +17,9 @@
 | `OPTIMIZER_URL` | for processing | The optimizer pod's Service (`http://<release>-trigram-optimizer:8081`). After an upload the server queues a job in the background (2 at a time, 50 waiting; the pod answers 429 when busy and the client retries). The server presigns the original (GET, private bucket) and the outputs (PUT, public bucket) and writes the result to the database; the pod gets no keys and no database. A pod that is down or stays busy marks the media `optimize_failed`. Unset: uploads are stored but never processed (logged at start). |
 | `MEDIA_BUCKET` | with `OPTIMIZER_URL` | Name of the public media bucket the pod publishes `media/<post>/<media>/model.(glb|spz)` and `poster.webp` into. |
 
+## Response caching (TRI-52)
+The server sets `Cache-Control` per path: `/assets/*` immutable for a year, the app page, `sw.js` and the PWA manifest `no-cache`, other static files one hour (all with a weak `ETag`, answered 304 on `If-None-Match`), `/p/<id>` 60 s, and every `/api/*` answer `private, no-store`. Public media is not served by this server but by Garage on its own hostname; the optimizer publishes it as `public, max-age=31536000, immutable` (`worker/cache.ts`). The table and the Cloudflare rules are in `docs/cloudflare.md`.
+
 Secrets are never in the repo: they come from the cluster's secrets (TRI-49) or your shell.
 
 ## Run it locally
