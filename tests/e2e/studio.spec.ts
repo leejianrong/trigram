@@ -53,3 +53,87 @@ test("studio: add an asset from the library, undo and redo, with no errors and n
   expect(unmocked).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// TRI-66: a world can be built with no pointer events on the canvas at all.
+test("studio: build a world with the outline, number fields and buttons only", async ({ page }) => {
+  const { errors, unmocked } = await openStudio(page);
+  const studio = page.locator("[data-page=studio]");
+  const transform = studio.getByTestId("transform-summary");
+  const tf = async () => ((await transform.getAttribute("data-transform")) ?? "").split(",").map(Number);
+  await studio.getByTestId("tool-add").click();
+  const tile = page.locator(".sheet.library .tile");
+  await expect(tile).toHaveCount(1);
+  await tile.click();
+  await tile.click();
+  await expect(studio).toHaveAttribute("data-instances", "2");
+
+  await studio.getByTestId("outline-toggle").click();
+  const rows = studio.getByTestId("outline-row");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Mug 1");
+  await expect(rows.nth(1)).toContainText("Mug 2");
+  await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true"); // the last added
+  await rows.nth(0).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter"); // select the first
+  await expect(rows.nth(0)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
+
+  await studio.getByTestId("numbers-toggle").click();
+  const field = async (label: string, value: string) => { const f = studio.getByLabel(label, { exact: true }); await f.fill(value); await f.press("Enter"); };
+  await field("Position X", "3.14");
+  await field("Position Z", "-2.5");
+  await field("Rotation Y", "450");
+  await field("Scale", "2");
+  const [x, , z, rot, scale] = await tf();
+  expect([x, z, rot, scale]).toEqual([3.14, -2.5, 90, 2]); // exact: typed values are not snapped; 450 wraps to 90
+  await field("Position X", "999");
+  await expect(studio.getByTestId("field-error")).toContainText("-20 to 20");
+  expect((await tf())[0]).toBe(20);
+  await expect(studio.getByLabel("Position X", { exact: true })).toHaveAttribute("aria-describedby", "f-x-hint");
+
+  await studio.getByTestId("tool-duplicate").click();
+  await expect(studio).toHaveAttribute("data-instances", "3");
+  await studio.getByTestId("tool-delete").click();
+  await expect(studio).toHaveAttribute("data-instances", "2");
+  await studio.getByTestId("tool-undo").click();
+  await expect(studio).toHaveAttribute("data-instances", "3");
+  await studio.getByTestId("tool-redo").click();
+  await expect(studio).toHaveAttribute("data-instances", "2");
+  await expect(studio.getByTestId("publish")).toBeVisible();
+  expect(unmocked).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("studio: keyboard-only add, focus lands on the new row, announcements, delete, undo, help", async ({ page }) => {
+  const { errors, unmocked } = await openStudio(page);
+  const studio = page.locator("[data-page=studio]");
+  const say = studio.getByTestId("announcer");
+  await studio.getByTestId("tool-add").focus();
+  await page.keyboard.press("Enter");
+  const tile = page.locator(".sheet.library .tile");
+  await expect(tile).toHaveCount(1);
+  await tile.focus();
+  await page.keyboard.press("Enter");
+  await expect(studio).toHaveAttribute("data-instances", "1");
+  const row = studio.getByTestId("outline-row");
+  await expect(row).toBeFocused();
+  await expect(say).toHaveText("Added Mug 1");
+  await page.keyboard.press("Delete");
+  await expect(studio).toHaveAttribute("data-instances", "0");
+  await expect(say).toHaveText("Deleted Mug 1");
+  await page.keyboard.press("Control+z");
+  await expect(studio).toHaveAttribute("data-instances", "1");
+  await expect(say).toContainText("Undone");
+  await page.keyboard.press("?");
+  const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(help).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+  expect(unmocked).toEqual([]);
+  expect(errors).toEqual([]);
+});

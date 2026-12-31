@@ -10,6 +10,7 @@ A phone-first editor that assembles a world from library assets. Route `/studio`
 | `src/studio/templates.ts` | Starter scenes. |
 | `src/studio/api.ts`, `autosave.ts` | API client (fetch injected) with plain-words errors; debounced autosave and the on-device copy. |
 | `src/studio/assets.ts`, `scene3d.ts`, `gestures.ts` | Fetch each asset once; the three.js world; pointer gestures. |
+| `src/studio/fields.ts`, `outline.ts` | TRI-66: pure helpers (parse and clamp typed numbers, default names, announcement words, shortcut list) and the outline and numeric form panels. |
 | `src/studio/registry.ts`, `panels.ts`, `icons.ts`, `librarySheet.ts`, `studio.ts` | Panel and tool registries and the built-ins, the library sheet, the page. |
 
 The studio is one lazy chunk (`studio-*.js` and `.css`) with its own budget, `studioChunkGzipBytes` in `perf-budgets.json` (all `studio-*` files together; they are outside the generic lazy caps). The first-load entry only holds the route and the page mount.
@@ -28,9 +29,18 @@ There is one WebGL context (`SharedViewer`). The studio borrows it: `viewer.lend
 
 In both modes a tap selects the object under it and a tap on empty ground deselects. The selection panel above the dock has turn (15 degrees) and bigger/smaller buttons, so nothing depends on two-finger gestures.
 
-Desktop keys: Ctrl/Cmd+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete, D duplicate, arrows nudge (one grid step), `[` `]` turn, Esc deselect.
+Desktop keys (`?` lists them in the app): Ctrl/Cmd+Z undo, Ctrl+Shift+Z or Ctrl+Y redo, Delete, D duplicate, arrows nudge (one grid step), `[` `]` turn, Esc deselect.
 
-Dock: Add (opens the library sheet), Camera/Object, Undo, Redo, Snap, Copy, Delete. Every target is at least 44 px.
+Dock: Add (opens the library sheet), Camera/Object, Undo, Redo, Snap, Duplicate, Delete. Every target is at least 44 px.
+
+## Without the canvas (TRI-66)
+Everything the gestures do can be done from the DOM, for keyboard and screen-reader users and for AI accounts (`docs/agents.md`, "Driving the studio").
+- **Objects** panel (a `role=listbox`, document order, folded on a phone, a side panel from 900 px wide): rows named by asset title and its place among instances of that asset ("Mug 2"), or the node name once renamed. Up/Down/Home/End move focus, Enter or Space selects, Enter on the selected row or F2 renames (node names: a-z, 0-9, hyphen, 32 characters, as the compiler needs), Delete deletes (undo brings it back). Selecting here or on the canvas is the same `editor.select`.
+- **Edit numbers** panel for the selected object: Position X, Y (height), Z in metres, Rotation Y in degrees (0..360, negatives accepted, wraps), Scale (0.1..10), each a `type=number` with a label and a limits hint (`aria-describedby`). **Typed numbers are exact: they are not snapped** (`raw`), only clamped. While typing, valid values apply and merge into one undo step per field (`coalesce: form-<field>`, 800 ms); Enter or leaving the field validates: garbage or out-of-range gives an inline `role=alert` message and the field is set to the clamped value. Move buttons step one grid unit (0.1 m with Snap off); turn buttons are in the selection panel above.
+- **Announcements**: one `aria-live=polite` region says Added, Duplicated, Deleted, Moved to x, z, Rotated, Scaled, Renamed, Undone, Redone.
+- A keyboard-added object (Enter on a library tile) lands at the centre of the stage, is selected, and focus moves to its row.
+- `?` or the top-bar `?` button opens the Keyboard sheet (list: `SHORTCUTS` in `fields.ts`). The canvas is focusable (`aria-label` explains that nothing needs it).
+- Not done: an AI badge on rows (the editor does not hold the asset author), and the 40-character free-text name of the card (the scene model's `name` is a node name).
 
 ## Snapping, placement, limits
 - Snap (on by default): position 0.25 m, rotation 15 degrees, scale 0.25. Off: free values (rounded to 4 decimals). Typed values (TRI-66) pass `raw: true`.
@@ -56,8 +66,8 @@ The Add sheet (`.sheet.library`) searches the library (words, `#tag`, tag chips 
 ## How TRI-66 and TRI-67 plug in
 - **Panels**: `panels.register({ id, order, visible(ctx), render(el, ctx) })` in `src/studio/registry.ts`; rendered into the strip above the dock on every editor change. The scene outline (TRI-66) is a panel or a sheet opened by a tool. `ctx` gives `editor`, `note(message, tone)` and `refresh()`.
 - **Tools**: `tools.register({ id, label, icon, order, run, pressed?, disabled? })` adds a dock button.
-- **Numeric transform form**: drive the editor, not the scene. `editor.setTransform(id, { pos, rotY, scale }, { raw: true, coalesce: "form" })` sets absolute values (clamped, merged into one undo step while typing), `editor.nudge(id, ...)` is relative, `editor.rename(id, name)` validates the node name, `editor.select(id)` is the shared selection (`editor.on(fn)` notifies). The outline lists `editor.scene.instances` and calls `select`.
+- **Numeric transform form**: drive the editor, not the scene. `editor.setTransform(id, { pos, rotY, scale }, { raw: true, coalesce: "form" })` sets absolute values (clamped, merged into one undo step while typing), `editor.nudge(id, ...)` is relative, `editor.rename(id, name)` validates the node name, `editor.select(id)` is the shared selection (`editor.on(fn)` notifies). The outline (`outline.ts`) lists `editor.scene.instances` and calls `select`; panels must update in place (not rebuild) so focus and typing survive an editor change.
 - **Properties** (sound, behaviour, tap, colours, sky, music): the document type already carries them on `SceneInstance` and `Scene`; add commands next to `set` in `editor.ts` (the `Patch` type) so they are undoable, and `toWire` in `model.ts` already writes `sound` in the form the validator reads.
 
 ## Not in v1
-Colour overrides, non-uniform scale, multi-select, shadows, an outline of the scene (TRI-66), sound/animation/tap properties and sky/music editing (TRI-67). The studio does not validate budgets (triangles, draw calls): the API does on save and compile, and the error is shown as written.
+Colour overrides, non-uniform scale, multi-select, shadows, sound/animation/tap properties and sky/music editing (TRI-67). The studio does not validate budgets (triangles, draw calls): the API does on save and compile, and the error is shown as written.

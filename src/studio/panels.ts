@@ -1,6 +1,7 @@
 // The built-in panel and tools. Registered by studio.ts; other cards register theirs next to these.
 import { assetKey } from "./model";
 import { ico } from "./icons";
+import { act } from "./outline";
 import { panels, tools, type StudioContext } from "./registry";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -10,16 +11,15 @@ export interface Hooks { openLibrary(): void; mode(): "camera" | "object"; toggl
 
 export function registerBuiltins(h: Hooks): void {
   const sel = (c: StudioContext) => c.editor.selected;
-  const refuse = (c: StudioContext, r: { ok: boolean; message?: string }) => { if (!r.ok && r.message) c.note(r.message, "warn"); };
   tools.register({ id: "add", label: "Add", icon: "add", order: 10, primary: true, run: () => h.openLibrary() });
   tools.register({ id: "mode", label: "Camera", icon: "camera", order: 20, run: () => h.toggleMode(), pressed: () => h.mode() === "object", labelNow: () => (h.mode() === "camera" ? "Camera" : "Object") });
-  tools.register({ id: "undo", label: "Undo", icon: "undo", order: 30, run: (c) => void c.editor.undo(), disabled: (c) => !c.editor.canUndo });
-  tools.register({ id: "redo", label: "Redo", icon: "redo", order: 40, run: (c) => void c.editor.redo(), disabled: (c) => !c.editor.canRedo });
+  tools.register({ id: "undo", label: "Undo", icon: "undo", order: 30, run: (c) => act.undo(c), disabled: (c) => !c.editor.canUndo });
+  tools.register({ id: "redo", label: "Redo", icon: "redo", order: 40, run: (c) => act.redo(c), disabled: (c) => !c.editor.canRedo });
   tools.register({ id: "snap", label: "Snap", icon: "snap", order: 50, run: (c) => c.editor.setSnap({ on: !c.editor.snap.on }), pressed: (c) => c.editor.snap.on });
-  tools.register({ id: "duplicate", label: "Copy", icon: "copy", order: 60, run: (c) => refuse(c, c.editor.duplicate()), disabled: (c) => !sel(c) });
-  tools.register({ id: "delete", label: "Delete", icon: "trash", order: 70, run: (c) => void c.editor.remove(), disabled: (c) => !sel(c) });
+  tools.register({ id: "duplicate", label: "Duplicate", icon: "copy", order: 60, run: (c) => act.duplicate(c), disabled: (c) => !sel(c) });
+  tools.register({ id: "delete", label: "Delete", icon: "trash", order: 70, run: (c) => act.remove(c), disabled: (c) => !sel(c) });
 
-  // The selection panel: what is selected and step buttons, so rotating and scaling never depend on a two-finger gesture. TRI-66 adds the numeric form beside it.
+  // The selection panel: what is selected and step buttons, so rotating and scaling never depend on a two-finger gesture. The outline and numeric form (outline.ts, TRI-66) sit beside it.
   panels.register({
     id: "selection",
     order: 10,

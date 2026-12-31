@@ -6,6 +6,8 @@ import type { StudioIcon } from "./icons";
 export interface StudioContext {
   editor: Editor;
   note(message: string, tone?: "info" | "warn"): void;
+  /** Say something through the polite live region (screen readers). */
+  say(message: string): void;
   /** Re-run the document/selection dependent parts of the UI after a change made outside the editor. */
   refresh(): void;
 }

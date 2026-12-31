@@ -13,6 +13,8 @@ import { ico } from "./icons";
 import { openLibrarySheet, type LibrarySheet } from "./librarySheet";
 import { StudioCamera } from "./math";
 import { assetKey, CAPS, emptyScene, exportJson, importJson, normalise, type AssetInfo, type Scene } from "./model";
+import { act, nameOf, registerOutline, toggleHelp } from "./outline";
+import { said } from "./fields";
 import { registerBuiltins } from "./panels";
 import { panels, tools, type StudioContext } from "./registry";
 import { World3D } from "./scene3d";
@@ -27,8 +29,9 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   host.innerHTML = `<header class="studio-top">
       <input class="title" type="text" maxlength="120" value="Untitled world" aria-label="World title" enterkeyhint="done" />
       <output class="save" aria-live="polite"></output>
-      <button type="button" class="btn secondary menu-open" aria-label="More">${ico("menu")}</button>
-      <button type="button" class="btn publish">Publish</button>
+      <button type="button" class="btn secondary help-open" aria-label="Keyboard shortcuts" data-testid="help">?</button>
+      <button type="button" class="btn secondary menu-open" aria-label="More" data-testid="more">${ico("menu")}</button>
+      <button type="button" class="btn publish" aria-label="Publish" data-testid="publish">Publish</button>
     </header>
     <div class="stage">
       <output class="count" aria-label="Objects">0</output>
@@ -40,9 +43,10 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
       </div>
     </div>
     <div class="strip"></div>
+    <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="announcer"></p>
     <nav class="dock" role="toolbar" aria-label="Studio tools"></nav>`;
   const q = <T extends HTMLElement>(s: string) => host.querySelector<T>(s)!;
-  const stage = q("div.stage"), strip = q(".strip"), dock = q(".dock"), noteEl = q<HTMLElement>(".note"), titleEl = q<HTMLInputElement>(".title"), saveEl = q(".save"), publishEl = q<HTMLButtonElement>(".publish"), countEl = q(".count"), startEl = q(".start");
+  const stage = q("div.stage"), strip = q(".strip"), dock = q(".dock"), noteEl = q<HTMLElement>(".note"), titleEl = q<HTMLInputElement>(".title"), saveEl = q(".save"), publishEl = q<HTMLButtonElement>(".publish"), countEl = q(".count"), startEl = q(".start"), liveEl = q(".sr-only");
 
   const api = new StudioApi();
   const editor = new Editor(emptyScene());
@@ -66,7 +70,9 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     if (msg && action) { const b = document.createElement("button"); b.type = "button"; b.className = "btn secondary"; b.textContent = action.label; b.onclick = action.run; noteEl.append(b); }
     if (msg && tone === "info" && !action) noteTimer = window.setTimeout(() => (noteEl.hidden = true), 5000);
   };
-  const ctx: StudioContext = { editor, note: (m, t) => note(m, t), refresh: () => render() };
+  // Re-announcing the same words needs the text to change, so it is cleared first.
+  const say = (m: string) => { liveEl.textContent = ""; window.setTimeout(() => (liveEl.textContent = m), 30); };
+  const ctx: StudioContext = { editor, note: (m, t) => note(m, t), say, refresh: () => render() };
 
   // --- persistence
   const setStatus = (s: SaveStatus, detail?: string) => { saveEl.textContent = STATUS[s]; saveEl.dataset.state = s; if (detail && s === "offline") saveEl.title = detail; };
@@ -135,12 +141,13 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   };
   let startDismissed = false;
   const drawDock = () => {
-    dock.innerHTML = tools.list().map((t) => `<button type="button" class="tool${t.primary ? " primary" : ""}" data-tool="${t.id}" aria-label="${esc(t.label)}"${t.pressed ? ' aria-pressed="false"' : ""}>${ico(t.icon)}<span class="lbl">${esc(t.label)}</span></button>`).join("");
+    dock.innerHTML = tools.list().map((t) => `<button type="button" class="tool${t.primary ? " primary" : ""}" data-tool="${t.id}" data-testid="tool-${t.id}" aria-label="${esc(t.label)}"${t.pressed ? ' aria-pressed="false"' : ""}>${ico(t.icon)}<span class="lbl">${esc(t.label)}</span></button>`).join("");
   };
   dock.addEventListener("click", (e) => {
     const t = tools.list().find((x) => x.id === (e.target as Element).closest<HTMLElement>("[data-tool]")?.dataset.tool);
     if (t && !t.disabled?.(ctx)) { t.run(ctx); render(); }
   });
+  const outline = registerOutline();
   registerBuiltins({ openLibrary: () => openSheet(), mode: () => mode, toggleMode: () => { mode = mode === "camera" ? "object" : "camera"; render(); } });
   drawDock();
 
@@ -192,13 +199,15 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     const bottom = sheet ? Math.min(r.bottom, sheet.el.getBoundingClientRect().top) : r.bottom;
     return session.world.groundAt(r.left + r.width / 2, (r.top + bottom) / 2);
   };
-  const place = (card: Card) => {
+  const place = (card: Card, byKeyboard = false) => {
     const [x, z] = visibleCentre() ?? [0, 0];
     const info = toInfo(card);
     const r = editor.addInstance(info, { x, z });
     if (!r.ok) { note(r.message, "warn"); return; }
     startDismissed = true;
     note(`Added ${info.title}`);
+    say(said.added(nameOf(editor, r.id)));
+    if (byKeyboard) { render(); outline.focusRow(r.id); } // a keyboard user lands on the new row; a pointer user stays put
     void loadAssets([{ id: info.id, version: info.version }]);
   };
   function openSheet() {
@@ -262,6 +271,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     document.body.append(root);
   };
   q(".menu-open").addEventListener("click", menu);
+  q(".help-open").addEventListener("click", toggleHelp);
   startEl.querySelector(".starts")!.innerHTML = [["blank", "Blank"], ...TEMPLATES.map((t) => [t.id, t.title])].map(([id, t]) => `<button type="button" class="btn secondary" data-start="${id}">${t}</button>`).join("");
   startEl.addEventListener("click", (e) => { const s = (e.target as Element).closest<HTMLElement>("[data-start]")?.dataset.start; if (s) void start(s); });
 
@@ -296,14 +306,15 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
 
   // --- keyboard (desktop)
   const onKey = (e: KeyboardEvent) => {
-    if (host.hidden || (e.target as Element).closest("input, textarea, [contenteditable]")) return;
+    if (host.hidden || (e.target as Element).closest("input, textarea, [contenteditable], .sheet")) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
     const step = editor.snap.on ? editor.snap.pos : 0.1;
-    if (mod && k === "z") { e.preventDefault(); void (e.shiftKey ? editor.redo() : editor.undo()); }
-    else if (mod && k === "y") { e.preventDefault(); editor.redo(); }
-    else if (k === "delete" || k === "backspace") editor.remove();
-    else if (!mod && k === "d") { const r = editor.duplicate(); if (!r.ok) note(r.message, "warn"); }
+    if (k === "?") toggleHelp();
+    else if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) act.redo(ctx); else act.undo(ctx); }
+    else if (mod && k === "y") { e.preventDefault(); act.redo(ctx); }
+    else if (k === "delete" || k === "backspace") act.remove(ctx);
+    else if (!mod && k === "d") act.duplicate(ctx);
     else if (k === "escape") editor.select(null);
     else if (k === "[" || k === "]") editor.nudge(editor.selected, { dRot: k === "]" ? -15 : 15 });
     else if (k.startsWith("arrow") && editor.selected) {
@@ -328,6 +339,8 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     const camera = new StudioCamera();
     camera.frame(Math.max(editor.bounds.w, editor.bounds.d));
     lease.beforeRender = placeCamera;
+    lease.canvas.tabIndex = 0;
+    lease.canvas.setAttribute("aria-label", "World view. Everything here can also be done with the Objects list, the number fields and the buttons below.");
     loader ??= new AssetLoader(api, lease.loader);
     const unbind = bindGestures({ canvas: lease.canvas, editor, camera, mode: () => mode, pick: (x, y) => (placeCamera(), world.pick(x, y)), groundAt: (x, y) => (placeCamera(), world.groundAt(x, y)), changed: () => lease.invalidate() });
     session = { viewer, world, camera, unbind, lease };
@@ -341,6 +354,8 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     saver.flushNow((doc) => { if (postId && doc.length < 60_000) void api.saveScene(postId, doc, true).catch(() => undefined); });
     sheet?.close();
     session.unbind();
+    session.lease.canvas.removeAttribute("tabindex");
+    session.lease.canvas.removeAttribute("aria-label");
     session.world.destroy();
     session.lease.release();
     session = null;
