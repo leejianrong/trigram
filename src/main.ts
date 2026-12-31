@@ -6,7 +6,6 @@ import "./styles/upload.css";
 import "./styles/explore.css";
 import { mediaBase } from "./config";
 import { mountFeed } from "./feed/feed";
-import { createTour, mountHud } from "./debug/hud";
 import { loadManifest, type FeedItem } from "./feed/manifest";
 import { mountShell } from "./shell/shell";
 import { reloadWhenUpdated } from "./updates";
@@ -34,6 +33,7 @@ try {
   const { viewerReady, slots, loads, firstPosterMs, enterActive, leaveActive, reveal, showTab, currentTab, openPost } = mountFeed(root, items, () => import("./feed/viewer").then((m) => new m.SharedViewer()));
   const viewer = await viewerReady;
   mountShell({ viewer, showTab, currentTab, openPost }, items);
+  const { createTour, mountHud } = await import("./feed/viewer"); // the debug HUD and tour ride in the viewer chunk: off the entry budget
   const tour = createTour(viewer, slots, loads, firstPosterMs, reveal);
   if (new URLSearchParams(location.search).has("debug")) mountHud(viewer, loads, tour, { enterActive, leaveActive, slots, reveal });
   // Debug/test handle: GPU memory counters, per-item state and camera view, no behaviour.
