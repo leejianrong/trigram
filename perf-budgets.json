@@ -1,7 +1,9 @@
 {
   "bundle": {
     "entryGzipBytes": 20000,
-    "engineGzipBytes": 1250000
+    "engineGzipBytes": 1250000,
+    "lazyChunkGzipBytes": 30000,
+    "lazyTotalGzipBytes": 120000
   },
   "content": {
     "maxSplats": 1000000,

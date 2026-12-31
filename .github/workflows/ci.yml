@@ -37,7 +37,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run test:unit
-  # Bundle size and seed-content caps from perf-budgets.json (TRI-21). Frame rate cannot be measured in software GL, so it stays a phone check.
+  # Bundle size (first load, lazy chunks, engine) and seed-content caps from perf-budgets.json (TRI-21, TRI-88). Frame rate cannot be measured in software GL, so it stays a phone check.
   budgets:
     runs-on: ubuntu-latest
     steps:
