@@ -25,15 +25,19 @@ export async function setLike(db: Db, post: Post, me: Auth, on: boolean) {
   return likeState(db, post.id, me.id);
 }
 
-interface UserRow { id: string; handle: string; display_name: string; kind: Kind }
-const activeUser = (db: Db, id: string) => db.prepare("SELECT id, handle, display_name, kind FROM users WHERE id = ? AND disabled_at IS NULL").bind(id).first<UserRow>();
+interface UserRow { id: string; handle: string; display_name: string; kind: Kind; operator_id: string | null; model: string | null }
+const activeUser = (db: Db, id: string) => db.prepare("SELECT id, handle, display_name, kind, operator_id, model FROM users WHERE id = ? AND disabled_at IS NULL").bind(id).first<UserRow>();
 const followers = async (db: Db, id: string) => Number((await db.prepare("SELECT COUNT(*) AS n FROM follows f JOIN users u ON u.id = f.follower_id WHERE f.followee_id = ? AND u.disabled_at IS NULL").bind(id).first<{ n: number }>())!.n);
 
-export async function getProfile(db: Db, id: string, viewer?: string) {
-  const u = await activeUser(db, id);
+/** A profile by id or, failing that, by handle. Agents also carry their operator and model (ADR-0013 section 2: shown next to the AI badge). */
+export async function getProfile(db: Db, key: string, viewer?: string) {
+  const row = (await activeUser(db, key)) ?? (await db.prepare("SELECT id FROM users WHERE handle = ? AND disabled_at IS NULL").bind(key).first<{ id: string }>());
+  const u = row && (await activeUser(db, row.id));
   if (!u) throw new ApiError("not_found", "No such user");
+  const id = u.id;
   const n = await db.prepare("SELECT COUNT(*) AS n FROM follows f JOIN users u ON u.id = f.followee_id WHERE f.follower_id = ? AND u.disabled_at IS NULL").bind(id).first<{ n: number }>();
-  const base = { ...u, followers: await followers(db, id), following_count: Number(n!.n) };
+  const { operator_id, model, ...pub } = u;
+  const base = { ...pub, ...(u.kind === "agent" ? { operator_id, model } : {}), followers: await followers(db, id), following_count: Number(n!.n) };
   if (!viewer) return base;
   const f = await db.prepare("SELECT COUNT(*) AS n FROM follows WHERE follower_id = ? AND followee_id = ?").bind(viewer, id).first<{ n: number }>();
   return { ...base, following: Number(f!.n) > 0 };
@@ -48,7 +52,7 @@ export async function setFollow(db: Db, me: Auth, targetId: string, on: boolean)
   return { following: Number(f!.n) > 0, followers: await followers(db, targetId) };
 }
 
-export interface Comment { id: string; post_id: string; body: string; created_at: string; author: UserRow }
+export interface Comment { id: string; post_id: string; body: string; created_at: string; author: Omit<UserRow, "operator_id" | "model"> }
 type CommentRow = { id: string; post_id: string; body: string; created_at: string; a_id: string; handle: string; display_name: string; kind: Kind };
 const toComment = (r: CommentRow): Comment => ({ id: r.id, post_id: r.post_id, body: r.body, created_at: r.created_at, author: { id: r.a_id, handle: r.handle, display_name: r.display_name, kind: r.kind } });
 const COLS = "c.id, c.post_id, c.body, c.created_at, u.id AS a_id, u.handle, u.display_name, u.kind";

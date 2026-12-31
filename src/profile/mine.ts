@@ -1,18 +1,18 @@
 import { aiBadge } from "../ui/badge";
 import { apiHeaders } from "../auth/headers";
-import { icon } from "../ui/icons";
 import { openEditor, type EditablePost } from "./edit";
+import { mountGrid, type Kind, type Tile } from "./grid";
 
 interface Me { id: string; handle: string; display_name: string; kind: string }
-interface Mine extends EditablePost { kind: "asset" | "world"; status: string }
+interface Mine extends EditablePost { kind: Kind; status: string }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const get = async <T>(path: string): Promise<T | null> => {
   const res = await fetch(`/api/v1${path}`, { headers: apiHeaders() }).catch(() => null);
   return res?.ok ? ((await res.json().catch(() => null)) as T | null) : null;
 };
 
-/** Signed in: replaces the house profile with your own posts (drafts included), each with an Edit action. Signed out: leaves the house profile alone. */
-export async function showMine(host: HTMLElement, open: (id: string) => void): Promise<void> {
+/** Signed in: replaces the house profile with your own posts (drafts included), split into Assets and Worlds, each with an Edit action. Signed out: leaves the house profile alone. */
+export async function showMine(host: HTMLElement, open: (id: string) => void, canOpen: (id: string) => boolean): Promise<void> {
   const me = await get<Me>("/me");
   const list = me && (await get<{ posts: Mine[] }>(`/users/${encodeURIComponent(me.id)}/posts`));
   if (!me || !list) return;
@@ -24,6 +24,7 @@ export async function showMine(host: HTMLElement, open: (id: string) => void): P
   house.hidden = true;
   host.append(view);
   const posts = list.posts;
+  let kind: Kind = "asset";
   const draw = () => {
     view.innerHTML = `
       <header class="profile-head">
@@ -32,27 +33,21 @@ export async function showMine(host: HTMLElement, open: (id: string) => void): P
         <dl class="stats"><div><dt>Posts</dt><dd>${posts.length}</dd></div>${social ? `<div><dt>Followers</dt><dd>${social.followers}</dd></div><div><dt>Following</dt><dd>${social.following_count}</dd></div>` : ""}</dl>
       </header>
       ${posts.length ? "" : `<p class="status">Nothing here yet. Upload something to get started.</p>`}
-      <div class="grid">${posts
-        .map(
-          (p, i) => `<div class="tile mine-tile" data-i="${i}">
-            <span class="kind">${icon(p.kind)}</span>
-            ${p.status === "published" ? "" : `<span class="state">Draft</span>`}
-            <span class="cap">${esc(p.title)}</span>
-            <button type="button" class="btn secondary edit" aria-label="Edit ${esc(p.title)}">Edit</button>
-          </div>`,
-        )
-        .join("")}</div>`;
+      <div class="tiles"></div>`;
+    const grid = mountGrid(
+      view.querySelector<HTMLElement>(".tiles")!,
+      (t) => open(t.id),
+      (t) => {
+        const i = posts.findIndex((p) => p.id === t.id);
+        kind = grid.kind();
+        void openEditor(view, posts[i]!, me.kind, (next) => {
+          if (next) posts[i] = { ...posts[i]!, ...next };
+          draw();
+        });
+      },
+      kind,
+    );
+    grid.set(posts.map((p) => ({ id: p.id, kind: p.kind, title: p.title, draft: p.status !== "published", editable: true, openable: p.status === "published" && canOpen(p.id) }) satisfies Tile));
   };
   draw();
-  view.addEventListener("click", (e) => {
-    const tile = (e.target as Element).closest<HTMLElement>(".mine-tile");
-    if (!tile) return;
-    const i = Number(tile.dataset.i);
-    const p = posts[i]!;
-    if (!(e.target as Element).closest(".edit")) return p.status === "published" ? open(p.id) : undefined;
-    void openEditor(view, p, me.kind, (next) => {
-      if (next) posts[i] = { ...p, ...next };
-      draw();
-    });
-  });
 }

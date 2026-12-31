@@ -9,11 +9,18 @@ export function tabFromPath(pathname: string): Tab {
   return /^\/worlds(\/|$)/.test(pathname) ? "worlds" : "assets";
 }
 
-export type Page = "explore" | "upload" | "profile" | "login";
-export const PAGES: Page[] = ["explore", "upload", "profile", "login"];
+export type Page = "explore" | "upload" | "profile" | "login" | "user";
+export const PAGES: Page[] = ["explore", "upload", "profile", "login", "user"];
+
+/** /u/<handle-or-id> is a public profile. Returns the key, or null for any other path. */
+export function userFromPath(pathname: string): string | null {
+  const m = /^\/u\/([^/]+)\/?$/.exec(pathname);
+  return m ? decodeURIComponent(m[1]!) : null;
+}
 
 /** The non-feed page a URL path selects, or null for the feed (/, /assets, /worlds). */
 export function pageFromPath(pathname: string): Page | null {
+  if (userFromPath(pathname)) return "user";
   return PAGES.find((p) => new RegExp(`^/${p}(/|$)`).test(pathname)) ?? null;
 }
 
