@@ -185,7 +185,7 @@ export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolea
  * Edits the owner's metadata (TRI-14). `version` must equal the stored one, else `stale_version` carries the current post.
  * Fields are validated exactly like a new post by overlaying the patch on the stored values; kind and owner never change.
  */
-export async function updatePost(db: Db, post: Post, body: unknown): Promise<Post> {
+export async function updatePost(db: Db, post: Post, body: unknown, nowMs: number = Date.now()): Promise<Post> {
   if (typeof body !== "object" || body === null) throw new ApiError("invalid_body", "Body must be a JSON object");
   const b = body as Record<string, unknown>;
   if (!Number.isInteger(b.version)) throw new ApiError("invalid_body", "version must be the integer you last read");
@@ -193,8 +193,8 @@ export async function updatePost(db: Db, post: Post, body: unknown): Promise<Pos
   const next = parseNewPost({ kind: post.kind, title: post.title, description: post.description, tags: post.tags, license: post.license, download_allowed: post.download_allowed, price_cents: b.price_cents, currency: b.currency, ...pick(b, ["title", "description", "tags", "license", "download_allowed"]) });
   next.library = resolveLibrary(post.kind, next.license, b.library, { licence: post.license, library: post.library });
   const r = await db
-    .prepare("UPDATE posts SET title = ?, description = ?, tags = ?, license = ?, download_allowed = ?, lib_add = ?, in_feed = ?, approved_at = CASE WHEN status = 'published' THEN approved_at ELSE NULL END, approved_by = CASE WHEN status = 'published' THEN approved_by ELSE NULL END, version = version + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND version = ?")
-    .bind(next.title, next.description, JSON.stringify(next.tags), next.license, next.download_allowed ? 1 : 0, next.library.add ? 1 : 0, next.library.in_feed ? 1 : 0, post.id, b.version)
+    .prepare("UPDATE posts SET title = ?, description = ?, tags = ?, license = ?, download_allowed = ?, lib_add = ?, in_feed = ?, approved_at = CASE WHEN status = 'published' THEN approved_at ELSE NULL END, approved_by = CASE WHEN status = 'published' THEN approved_by ELSE NULL END, version = version + 1, updated_at = ? WHERE id = ? AND version = ?")
+    .bind(next.title, next.description, JSON.stringify(next.tags), next.license, next.download_allowed ? 1 : 0, next.library.add ? 1 : 0, next.library.in_feed ? 1 : 0, new Date(nowMs).toISOString(), post.id, b.version)
     .run();
   const now = (await getPost(db, post.id, post.owner_id))!;
   if (r.meta.changes === 0) throw new ApiError("stale_version", "This post changed since you opened it", { current: now });

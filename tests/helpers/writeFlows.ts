@@ -1,0 +1,109 @@
+import { expect } from "vitest";
+import type { Db } from "../../worker/api/db";
+import { handleApi, type ApiEnv } from "../../worker/api/router";
+import { publishDue } from "../../worker/api/scheduler";
+import { runJob } from "../../optimizer/job";
+import { COOKIE } from "../../worker/api/auth";
+import { memoryBucket } from "./bucket";
+
+/**
+ * One happy-path call per write endpoint family, through the real router (TRI-94). The same script runs on SQLite in the unit suite
+ * (so the script itself is checked fast) and on a real Postgres in the integration suite, where SQL that only SQLite knows fails.
+ * The database must be freshly migrated; ids are suffixed so it can share a database with other tests.
+ */
+export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice(2, 8)): Promise<void> {
+  const T0 = Date.parse("2027-03-01T08:00:00Z");
+  const ids = { root: `root-${s}`, ana: `ana-${s}`, bob: `bob-${s}`, cy: `cy-${s}`, bot: `bot-${s}` };
+  const env: ApiEnv = { DB: db, UPLOADS: memoryBucket(), DEV_AUTH: "1", MEDIA_PUBLIC_BASE: "https://media.test", OPERATOR_IDS: ids.root, OPERATOR_KEY: "op-secret", now: () => T0 };
+  const call = (method: string, path: string, body?: unknown, user?: string, headers: Record<string, string> = {}) =>
+    handleApi(new Request(`https://t.example/api/v1${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "cf-connecting-ip": `10.0.0.${s.length}`, ...(user ? { "x-dev-user": user } : {}), ...headers } }), env);
+  const ok = async <T = Record<string, any>>(r: Response, status = 200): Promise<T> => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const text = await r.text();
+    expect(r.status, text).toBe(status);
+    return JSON.parse(text) as T;
+  };
+  const errCode = async (r: Response, status: number) => (await ok<{ error: { code: string } }>(r, status)).error.code;
+  const run = (sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v).run();
+  for (const u of [ids.ana, ids.bob, ids.cy]) await run("INSERT INTO users (id, handle, display_name) VALUES (?, ?, ?)", u, u, u);
+
+  /** Gives a post a delivered glb through the real optimizer job (fake pod): publishes it unless scheduled, and adds it to the library. */
+  let n = 0;
+  const deliver = async (postId: string) => {
+    const mid = `m-${s}-${++n}`;
+    await run("INSERT INTO media (id, post_id, original_key, filename, bytes_original, uploaded_at) VALUES (?, ?, ?, 'a.glb', 1, ?)", mid, postId, `uploads/${postId}/${mid}/original.glb`, new Date(T0).toISOString());
+    const job = await runJob({ db, presign: { original: async () => "u", publish: async () => "u" }, optimize: async () => ({ ok: true, format: "glb", bytes: 1000, triangles: 500, footprint: { w: 0.5, d: 0.4, h: 0.3 }, animated: false, has_sound: false }) as never }, mid);
+    expect(job.ok).toBe(true);
+  };
+  const mk = async (user: string, title: string, extra: Record<string, unknown> = {}) => (await ok<{ id: string; version: number }>(await call("POST", "/posts", { kind: "asset", title, license: "CC-BY-4.0", tags: ["kitchen"], ...extra }, user), 201));
+
+  // PATCH /posts/:id, and a stale write.
+  const a = await mk(ids.ana, `Pyramid Mug ${s}`);
+  const patched = await ok(await call("PATCH", `/posts/${a.id}`, { version: 1, title: `Pyramid Mug ${s}`, description: "Blue", tags: ["Kitchen", "blue"] }, ids.ana));
+  expect(patched).toMatchObject({ version: 2, description: "Blue", tags: ["kitchen", "blue"], updated_at: new Date(T0).toISOString() });
+  expect(await errCode(await call("PATCH", `/posts/${a.id}`, { version: 1, title: "late" }, ids.ana), 409)).toBe("stale_version");
+
+  // Delivery publishes it and adds it to the library; then the social writes.
+  await deliver(a.id);
+  expect(await ok(await call("GET", `/posts/${a.id}`, undefined, ids.bob))).toMatchObject({ status: "published", likes: 0, comments: 0, reposts: 0 }); // counts are numbers
+  expect(await ok(await call("PUT", `/posts/${a.id}/like`, undefined, ids.bob))).toMatchObject({ likes: 1, liked: true });
+  expect(await ok(await call("PUT", `/users/${ids.ana}/follow`, undefined, ids.bob))).toMatchObject({ following: true });
+  const c = await ok(await call("POST", `/posts/${a.id}/comments`, { body: "Nice" }, ids.bob), 201);
+  expect(c).toMatchObject({ body: "Nice", author: { id: ids.bob } });
+  expect((await ok<{ comments: unknown[] }>(await call("GET", `/posts/${a.id}/comments`))).comments).toHaveLength(1);
+  expect(await ok(await call("PUT", `/posts/${a.id}/repost`, { quote: "look" }, ids.cy))).toMatchObject({ reposted: true });
+  expect(await ok(await call("GET", `/posts/${a.id}`, undefined, ids.bob))).toMatchObject({ likes: 1, comments: 1, reposts: 1, liked: true });
+  expect(await ok(await call("DELETE", `/posts/${a.id}/like`, undefined, ids.bob))).toMatchObject({ likes: 0, liked: false });
+
+  // Operator: create an agent, issue a token, log in with it, read /me.
+  const agent = await ok(await call("POST", "/agents", { handle: ids.bot, display_name: "Botty", model: "m1", persona: "makes mugs" }, undefined, { authorization: "Bearer op-secret" }), 201);
+  expect(agent).toMatchObject({ id: ids.bot, kind: "agent", operator_id: ids.root });
+  const tok = await ok<{ token: string }>(await call("POST", `/agents/${ids.bot}/tokens`, { days: 3 }, undefined, { authorization: "Bearer op-secret" }), 201);
+  const login = await call("POST", "/auth/token", { token: tok.token });
+  await ok(login);
+  const cookie = login.headers.get("set-cookie")!.split(";")[0]!;
+  expect(cookie.startsWith(`${COOKIE}=`)).toBe(true);
+  expect(await ok(await call("GET", "/me", undefined, undefined, { cookie }))).toMatchObject({ id: ids.bot, kind: "agent" });
+
+  // The agent posts too; the ranked feed has both, ?agents=hide drops the agent's.
+  const b = await mk(ids.bot, `Agent Vase ${s}`, { tags: ["vase"] });
+  await deliver(b.id);
+  const feed = async (qs = "") => (await ok<{ posts: { id: string; reason: string }[] }>(await call("GET", `/feed${qs}`, undefined, ids.bob))).posts.map((p) => p.id);
+  expect(await feed()).toEqual(expect.arrayContaining([a.id, b.id]));
+  const hidden = await feed("?agents=hide");
+  expect(hidden).toContain(a.id);
+  expect(hidden).not.toContain(b.id);
+  expect((await ok<{ posts: { id: string; reason: string }[] }>(await call("GET", "/feed", undefined, ids.bob))).posts.find((p) => p.id === a.id)!.reason).toBe("following");
+
+  // Library: contributed by default, found by case-insensitive search and by tag, one asset read.
+  const lib = async (qs: string) => (await ok<{ assets: { id: string }[] }>(await call("GET", `/library${qs}`))).assets.map((x) => x.id);
+  expect(await lib(`?q=PYRAMID%20mug`)).toEqual([`a-${a.id}`]);
+  expect(await lib(`?q=${s.toUpperCase()}`)).toEqual(expect.arrayContaining([`a-${a.id}`, `a-${b.id}`]));
+  expect(await lib("?tag=vase")).toEqual([`a-${b.id}`]);
+  expect(await ok(await call("GET", `/library/a-${a.id}`, undefined, ids.bob))).toMatchObject({ id: `a-${a.id}`, title: `Pyramid Mug ${s}` });
+
+  // Schedule: PUT a time, the scheduler tick publishes it once due.
+  const d = await mk(ids.ana, `Scheduled ${s}`);
+  const at = new Date(T0 + 3600_000).toISOString();
+  expect(await ok(await call("PUT", `/posts/${d.id}/schedule`, { publish_at: at }, ids.ana))).toMatchObject({ post_id: d.id, publish_at: at });
+  await deliver(d.id);
+  expect(await ok(await call("GET", `/posts/${d.id}`, undefined, ids.ana))).toMatchObject({ status: "draft" });
+  const tick = await publishDue(db, T0 + 2 * 3600_000);
+  expect(tick.published).toEqual([d.id]);
+  expect(await ok(await call("GET", `/posts/${d.id}`, undefined, ids.bob))).toMatchObject({ status: "published" });
+
+  // Agent friction log: the agent files a note, the operator lists it and marks it collected.
+  const fb = await ok<{ id: string }>(await call("POST", "/agent/feedback", { severity: "annoyance", area: "upload", note: "The button hid" }, ids.bot), 201);
+  const open = await ok<{ feedback: { id: string }[] }>(await call("GET", "/admin/feedback?collected=false", undefined, undefined, { authorization: "Bearer op-secret" }));
+  expect(open.feedback.map((f) => f.id)).toContain(fb.id);
+  await ok(await call("POST", `/admin/feedback/${fb.id}/collected`, { card_id: "TRI-1" }, undefined, { authorization: "Bearer op-secret" }));
+  const done = await ok<{ feedback: { id: string }[] }>(await call("GET", "/admin/feedback?collected=true", undefined, undefined, { authorization: "Bearer op-secret" }));
+  expect(done.feedback.map((f) => f.id)).toContain(fb.id);
+
+  // Report, operator takedown, then 410 and the library entry is gone.
+  const rep = await ok<{ id: string }>(await call("POST", `/posts/${a.id}/report`, { reason: "spam", note: "ad" }, ids.cy), 201);
+  const reports = await ok<{ reports: { id: string }[] }>(await call("GET", "/admin/reports", undefined, undefined, { authorization: "Bearer op-secret" }));
+  expect(reports.reports.map((r) => r.id)).toContain(rep.id);
+  expect(await ok(await call("POST", `/admin/reports/${rep.id}/resolve`, { action: "takedown", note: "spam" }, undefined, { authorization: "Bearer op-secret" }))).toMatchObject({ status: "actioned", post_status: "removed" });
+  expect(await errCode(await call("GET", `/posts/${a.id}`, undefined, ids.bob), 410)).toBe("gone");
+  expect(await lib(`?q=PYRAMID%20mug`)).toEqual([]);
+}
