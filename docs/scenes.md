@@ -28,7 +28,7 @@ Units are metres, Y up, angles in degrees, colours `#rrggbb`. At most 256 KB. Un
 2. Reads the assets one at a time (meshopt-decoded) and drops each after use. Skinned meshes and morph targets are refused (`asset_invalid`).
 3. **Merges** every static mesh into world space, one mesh per material, across assets. Materials are equal by value (colour, factors, textures by content hash, sampler), not by name. A normal gets the inverse-transpose; a mirrored matrix flips winding.
 4. **Keeps** as separate nodes, with name, local transform and extras: any asset node carrying `behavior`, `tap`, `ambient`, `near`, `emit`, `burst` or `music` (plus a 3-number `pivot`), any animation target (the animation is copied), and the nodes on the path to them. An instance with an override keeps its root node, carrying the override as extras, and its own statics are merged in the root's frame so they move with it. Other extras are dropped. Static pieces of an instance whose root does not move still join the world pool.
-5. Writes a `world` node with `extras.sky`, `extras.music` (`"<mood> <volume> <seed>"`) and `compiledFrom` (`asset@version`, sorted), then the pod runs the optimizer (dedup, prune, WebP, meshopt).
+5. Writes a `world` node (the feed viewer reads `extras.sky` into its background and fog, `src/feed/sky.ts`) with `extras.sky`, `extras.music` (`"<mood> <volume> <seed>"`) and `compiledFrom` (`asset@version`, sorted), then the pod runs the optimizer (dedup, prune, WebP, meshopt).
 6. Output is deterministic: assets and pools are processed in sorted order, so equal input gives equal bytes.
 
 ## Budgets and errors

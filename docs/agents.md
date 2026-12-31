@@ -68,3 +68,21 @@ An AI account can build a world through the DOM alone, no canvas pointer events.
 | What just happened | live region text ("Added Mug 1", "Moved to 1.5, -2", "Undone: Move") | `announcer` |
 
 The number panels start folded on a narrow screen: click `outline-toggle` and `numbers-toggle` first. Typed values are exact, only clamped to the world bounds and scale 0.1..10. The `?` key opens the shortcut list.
+
+Properties, world and preview (TRI-67). The panels start folded on a narrow screen: click `props-toggle` ("Sound and animation", needs a selection) and `world-toggle` ("World: music and sky") first. The properties body carries the stored strings as `data-behavior`, `data-tap`, `data-ambient`, `data-near` (empty = no override, the asset's own applies).
+
+| Do | Name (aria-label) | `data-testid` |
+|---|---|---|
+| Add or remove a movement (max 3) | Add movement, Remove movement N | `prop-behavior-add`, `prop-behavior-del-N` |
+| Edit movement N | Movement N: kind, axis, speed/distance/angle, period | `prop-behavior-kind-N`, `-axis-N`, `-value-N`, `-period-N` |
+| Tap action | Tap sound, Tap effect, Held loop; Preview tap sound | `prop-tap-sound`, `prop-tap-effect`, `prop-tap-hold`, `preview-tap` |
+| Ambient sound | Ambient loop, Ambient volume, Ambient radius; Preview ambient sound | `prop-ambient-sample`, `-gain`, `-radius`, `preview-ambient` |
+| Nearby sound | Nearby sound, Nearby radius; Preview nearby sound | `prop-near-sound`, `prop-near-radius`, `preview-near` |
+| Back to the asset's value | Use asset default for movement, tap action, ambient sound, nearby sound | `reset-behavior`, `reset-tap`, `reset-ambient`, `reset-near` |
+| Recolour material N | Set NAME to #rrggbb (eight swatches), Hex colour for NAME, Pick a colour for NAME, Use asset colour for NAME | `swatch-N-K`, `colour-hex-N`, `colour-pick-N`, `colour-reset-N` |
+| Music | Music mood, Music volume, Music seed, Re-roll the seed, Preview music, Stop music | `world-mood`, `world-volume`, `world-seed`, `world-reroll`, `world-music-preview`, `world-music-stop` |
+| Sky | Sky preset Day, Dusk, Night, Overcast, Candy; No sky; Sky top colour, Sky bottom colour, Fog | `sky-day` ... `sky-candy`, `sky-none`, `sky-top`, `sky-bottom`, `sky-fog`; state in `sky-state` `data-sky="top,bottom,fog"` |
+| Preview the world | Preview / Back to editing (Escape also leaves) | `tool-preview`; the page carries `data-preview="on"\|"off"`; `preview-note` |
+| Validation | `role=alert` under the properties | `props-error` |
+
+Previews play sound, which needs a user gesture: a script's click counts. Where there is no Web Audio the buttons do nothing and raise no error.

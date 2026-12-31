@@ -2,15 +2,19 @@
 import { assetKey, CAPS, emptyScene, SCALE, type AssetInfo, type Scene, type SceneInstance } from "./model";
 import { clampPos, DEFAULT_SNAP, snapPos, snapRot, snapScale, type Bounds, type SnapSettings } from "./snap";
 import { instanceBox, lookupIn, restHeight } from "./place";
+import { accepts, MAX_COLOUR_SLOTS, normaliseHex, validSlot, type PropKey } from "./props";
+import { cleanMusic, cleanSky, type Music, type Sky } from "./world";
 
 export type Transform = Partial<Pick<SceneInstance, "pos" | "rotY" | "scale">>;
-type Patch = Partial<Pick<SceneInstance, "pos" | "rotY" | "scale" | "name">>;
+type Patch = Partial<Pick<SceneInstance, "pos" | "rotY" | "scale" | "name" | "colours" | PropKey>>;
+type WorldPatch = { sky?: Scene["sky"]; music?: Scene["music"] };
 
 /** One undo step. `before`/`after` hold only the fields that changed, so a command is small and replays in either direction. */
 type Command =
   | { kind: "add"; inst: SceneInstance; index: number; label: string }
   | { kind: "remove"; inst: SceneInstance; index: number; label: string }
-  | { kind: "set"; id: string; before: Patch; after: Patch; label: string; key?: string; t: number };
+  | { kind: "set"; id: string; before: Patch; after: Patch; label: string; key?: string; t: number }
+  | { kind: "world"; before: WorldPatch; after: WorldPatch; label: string; key?: string; t: number };
 
 export type Refusal = { ok: false; reason: "instances" | "assets" | "missing"; message: string };
 export type Added = { ok: true; id: string } | Refusal;
@@ -183,6 +187,64 @@ export class Editor {
     return { ok: true };
   }
 
+  /**
+   * Set or remove one declared override of an instance (TRI-67): `behavior`, `tap`, `ambient` or `near`, as a string in the viewer's grammar. `undefined` removes it, so the asset's own
+   * value applies again. A string the validator would refuse is refused here (false). Typing the same key within the window merges into one undo step.
+   */
+  setProp(id: string | null, key: PropKey, value: string | undefined, o: { coalesce?: string } = {}): boolean {
+    const cur = this.instance(id);
+    if (!cur) return false;
+    const v = value === undefined ? undefined : value.trim();
+    if (v !== undefined && (v === "" || !accepts(key, v))) return v === "" ? this.setProp(id, key, undefined, o) : false;
+    if (cur[key] === v) return false;
+    return this.patch(cur.id, { [key]: v }, `Change ${key === "behavior" ? "movement" : key === "tap" ? "tap action" : key === "near" ? "nearby sound" : "ambient sound"}`, o.coalesce ?? (v === undefined ? undefined : `prop-${key}`)); // a reset is always its own step
+  }
+  /** Recolour one material of an instance (`#rrggbb`, also `#abc`); null puts the asset's colour back. False for a bad colour or name, or past the slot limit. */
+  setColour(id: string | null, slot: string, hex: string | null): boolean {
+    const cur = this.instance(id);
+    if (!cur || !validSlot(slot)) return false;
+    const colours = { ...cur.colours };
+    if (hex === null) delete colours[slot];
+    else {
+      const h = normaliseHex(hex);
+      if (!h) return false;
+      if (!(slot in colours) && Object.keys(colours).length >= MAX_COLOUR_SLOTS) return false;
+      colours[slot] = h;
+    }
+    if (JSON.stringify(colours) === JSON.stringify(cur.colours)) return false;
+    return this.patch(cur.id, { colours: Object.fromEntries(Object.entries(colours).sort(([a], [b]) => (a < b ? -1 : 1))) }, "Change colour", `colour-${slot}`);
+  }
+  /** The world's sky (colours and fog); undefined removes it. False for colours that are not `#rrggbb`. */
+  setSky(sky: Sky | undefined, o: { coalesce?: string } = {}): boolean {
+    const v = sky && cleanSky(sky);
+    if (sky && !v) return false;
+    return this.patchWorld({ sky: v ?? undefined }, "Change sky", o.coalesce);
+  }
+  /** The world's music (mood, volume 0..1, seed); undefined removes it. False for an unknown mood. */
+  setMusic(music: Music | undefined, o: { coalesce?: string } = {}): boolean {
+    const v = music && cleanMusic(music);
+    if (music && !v) return false;
+    return this.patchWorld({ music: v ?? undefined }, "Change music", o.coalesce);
+  }
+  private patchWorld(after: WorldPatch, label: string, coalesce?: string): boolean {
+    const before: WorldPatch = {};
+    for (const k of Object.keys(after) as (keyof WorldPatch)[]) {
+      if (JSON.stringify(this.scene[k]) === JSON.stringify(after[k])) return false;
+      (before as Record<string, unknown>)[k] = this.scene[k];
+    }
+    const top = this.undos.at(-1), t = this.now();
+    if (coalesce && top?.kind === "world" && top.key === coalesce && t - top.t <= this.coalesceMs) { top.after = { ...top.after, ...after }; top.t = t; this.redos = []; }
+    else this.push({ kind: "world", before, after, label, key: coalesce, t });
+    this.applyWorld(after);
+    this.emit();
+    return true;
+  }
+  private applyWorld(p: WorldPatch) {
+    const next = { ...this.scene, ...p } as Scene;
+    for (const k of Object.keys(p) as (keyof WorldPatch)[]) if (p[k] === undefined) delete next[k];
+    this.scene = next;
+  }
+
   private patch(id: string, after: Patch, label: string, coalesce?: string): boolean {
     const cur = this.instance(id)!;
     const before: Patch = {};
@@ -204,8 +266,8 @@ export class Editor {
     this.scene = { ...this.scene, instances: this.scene.instances.map((i) => (i.id === id ? this.merge(i, p) : i)) };
   }
   private merge(i: SceneInstance, p: Patch): SceneInstance {
-    const out = { ...i, ...p };
-    if ("name" in p && p.name === undefined) delete out.name;
+    const out: SceneInstance = { ...i, ...p };
+    for (const k of Object.keys(p) as (keyof Patch)[]) if (p[k] === undefined) delete out[k]; // undefined means "no override"
     return out;
   }
 
@@ -229,6 +291,7 @@ export class Editor {
   }
   private run(c: Command, dir: "undo" | "redo") {
     if (c.kind === "set") { this.apply(c.id, dir === "undo" ? c.before : c.after); return; }
+    if (c.kind === "world") { this.applyWorld(dir === "undo" ? c.before : c.after); return; }
     const adding = (c.kind === "add") === (dir === "redo");
     if (adding) this.scene = { ...this.scene, instances: [...this.scene.instances.slice(0, c.index), c.inst, ...this.scene.instances.slice(c.index)] };
     else {
