@@ -26,7 +26,7 @@ export async function renderPoster(o: Optimized): Promise<Uint8Array> {
     }
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: process.env.CHROMIUM_NO_SANDBOX ? ["--no-sandbox"] : [] }); // the pod is the sandbox: seccomp blocks the one Chromium makes
   try {
     const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
     await page.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/optimizer/poster.html?src=/model.glb`);

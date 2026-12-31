@@ -5,12 +5,11 @@ import { runJob, type JobDeps } from "../../optimizer/job";
 import { optimizeGlb, toSpz } from "../../optimizer/optimize";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { validateUpload } from "../../worker/validate";
-import { memoryBucket } from "../helpers/bucket";
 import { testDb } from "../helpers/d1";
 import { makeGlb, meshJson } from "../helpers/glb";
+import { fakeStore, inProcessPod, presign } from "../helpers/objectStore";
 
 const fixture = (f: string) => new Uint8Array(fs.readFileSync(path.resolve(import.meta.dirname, "../fixtures", f)));
-const poster = async () => new Uint8Array([1, 2, 3]);
 
 /** A 3D-Gaussian-splat PLY with `n` real-looking splats. */
 function splatPly(n: number): Uint8Array {
@@ -28,15 +27,15 @@ function splatPly(n: number): Uint8Array {
 
 async function setup(filename: string, original: Uint8Array) {
   const db = testDb();
-  const uploads = memoryBucket();
-  const publicMedia = memoryBucket();
+  const { uploads, publicMedia, fetch } = fakeStore();
   db.raw.exec("INSERT INTO users (id, handle, display_name) VALUES ('u1', 'ana', 'Ana')");
   db.raw.exec("INSERT INTO posts (id, owner_id, kind, title, license) VALUES ('p1', 'u1', 'asset', 'T', 'CC0-1.0')");
   const key = `uploads/p1/m1/original.${filename.split(".").pop()}`;
   await uploads.put(key, original);
   db.raw.prepare("INSERT INTO media (id, post_id, original_key, filename, bytes_original, uploaded_at) VALUES ('m1', 'p1', ?, ?, ?, '2026-12-30T00:00:00Z')").run(key, filename, original.length);
-  const deps: JobDeps = { db, uploads, publicMedia, poster };
-  return { db, uploads, publicMedia, deps };
+  const deps: JobDeps = { db, optimize: inProcessPod(fetch), presign };
+  const broken: JobDeps = { ...deps, optimize: inProcessPod(fetch, async () => { throw new Error("chromium died"); }) };
+  return { db, uploads, publicMedia, deps, broken };
 }
 const media = (db: { raw: import("node:sqlite").DatabaseSync }) => db.raw.prepare("SELECT * FROM media WHERE id = 'm1'").get() as Record<string, unknown>;
 const post = (db: { raw: import("node:sqlite").DatabaseSync }) => db.raw.prepare("SELECT status, media_id FROM posts WHERE id = 'p1'").get() as Record<string, unknown>;
@@ -116,8 +115,7 @@ describe("runJob", () => {
   });
 
   it("a crash in the poster step stores the error, stays a draft and writes nothing public; a rerun succeeds", async () => {
-    const { db, deps, publicMedia } = await setup("chair.glb", fixture("sphere.glb"));
-    const broken: JobDeps = { ...deps, poster: async () => { throw new Error("chromium died"); } };
+    const { db, deps, broken, publicMedia } = await setup("chair.glb", fixture("sphere.glb"));
     expect(await runJob(broken, "m1")).toEqual({ ok: false, code: "optimize_failed" });
     expect(publicMedia.keys()).toEqual([]);
     expect(post(db)).toEqual({ status: "draft", media_id: null });
