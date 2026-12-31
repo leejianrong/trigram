@@ -78,3 +78,15 @@ ingress:
 # Postgres and Garage accept connections only from the app (and the bootstrap job, and the tunnel for the media site).
 networkPolicy:
   enabled: true
+
+# The optimizer pod (TRI-50): parses and converts untrusted uploads in its own Deployment. It has no database or bucket credentials
+# (the app hands it presigned URLs), no service account token, and may reach only Garage and DNS. Build the image with `make image-optimizer`.
+optimizer:
+  image:
+    repository: trigram-optimizer
+    tag: ""            # defaults to the chart's appVersion
+  maxJobs: 1           # jobs at once; more get 429 and the app retries
+  jobTimeoutSeconds: 120
+  resources:
+    requests: { cpu: 250m, memory: 512Mi, ephemeral-storage: 256Mi }
+    limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 1Gi }

@@ -4,8 +4,23 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build && npm run build:server
+RUN npm run build && npm run build:server && npm run build:optimizer
 
+# The optimizer pod (TRI-50): untrusted files are parsed here, by sharp and Chromium. Build it with `--target optimizer`.
+# It holds no database or bucket credentials; the chart adds the network policy and the resource limits.
+FROM node:22-slim AS optimizer
+WORKDIR /app
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts && npx playwright install --with-deps chromium && npm cache clean --force
+ENV NODE_ENV=production HOME=/tmp CHROMIUM_NO_SANDBOX=1
+COPY --from=build /app/dist-optimizer ./dist-optimizer
+COPY optimizer/poster.html ./optimizer/poster.html
+USER node
+EXPOSE 8081
+CMD ["node", "dist-optimizer/main.js"]
+
+# Default target: the server.
 FROM node:22-slim
 ENV NODE_ENV=production
 WORKDIR /app

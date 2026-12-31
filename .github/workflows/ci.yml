@@ -81,6 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t trigram:ci .
+      - run: docker build --target optimizer -t trigram-optimizer:ci .
   # Smoke e2e gates every PR: the fast browser journeys, split over 2 runners. The job named `e2e` below is the required check.
   # Docs-only PRs (only *.md and docs/) skip the browsers; everything else, and every push to main, runs them.
   changes:

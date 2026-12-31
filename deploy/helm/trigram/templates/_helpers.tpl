@@ -47,3 +47,9 @@ allowPrivilegeEscalation: false
 readOnlyRootFilesystem: true
 capabilities: { drop: [ALL] }
 {{- end -}}
+{{- define "trigram.optimizerName" -}}{{ include "trigram.name" . }}-optimizer{{- end -}}
+{{- define "trigram.optimizerImage" -}}{{ .Values.optimizer.image.repository }}:{{ .Values.optimizer.image.tag | default .Chart.AppVersion }}{{- end -}}
+{{/* Where the optimizer may fetch and put objects: Garage's Service, or the external S3 endpoint. */}}
+{{- define "trigram.s3Origin" -}}
+{{- if .Values.garage.enabled }}http://{{ include "trigram.garageHost" . }}:3900{{ else }}{{ required "s3.endpoint is required when garage.enabled is false" .Values.s3.endpoint | trimSuffix "/" }}{{ end -}}
+{{- end -}}
