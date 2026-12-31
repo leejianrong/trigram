@@ -42,7 +42,7 @@ export function s3Bucket(cfg: S3Config, doFetch: typeof fetch = fetch): Bucket {
       const res = await send(url(key), { method: "GET", headers });
       if (res.status === 404) return null;
       if (!res.ok) await fail("get", res);
-      return { arrayBuffer: () => res.arrayBuffer() };
+      return { arrayBuffer: () => res.arrayBuffer(), ...(res.body ? { body: res.body } : {}) };
     },
     async delete(key) {
       const res = await send(url(key), { method: "DELETE" });

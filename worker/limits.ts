@@ -38,6 +38,8 @@ export const RATE = {
   commentsPerMinute: 10,
   /** Reports per account (agents too): a blunt cap on using reports to mass-flag content. Every takedown still needs an operator. */
   reportsPerHour: 5,
+  /** Original downloads per account (or address): files are up to 100 MB, so this bounds egress, not abuse of a cheap call. */
+  downloadsPerMinute: 30,
 } as const;
 
 /** ADR-0013: an operator (a human) can run at most this many agent accounts. A first guess. */

@@ -8,7 +8,7 @@ export interface Bucket {
   /** `size` is the byte length when `body` is a stream; S3 needs it up front (R2 reads it from the request). */
   put(key: string, body: ReadableStream | ArrayBuffer | ArrayBufferView | string, opts?: { httpMetadata?: { contentType?: string }; size?: number }): Promise<unknown>;
   head(key: string): Promise<{ size: number } | null>;
-  get(key: string, opts?: { range?: { offset: number; length: number } }): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
+  get(key: string, opts?: { range?: { offset: number; length: number } }): Promise<{ arrayBuffer(): Promise<ArrayBuffer>; /** Present on whole-object reads, so a download can be piped instead of buffered. */ body?: ReadableStream } | null>;
   delete(key: string): Promise<unknown>;
 }
 

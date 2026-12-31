@@ -16,7 +16,7 @@ export function openEditor(host: HTMLElement, post: EditablePost, authorKind: st
       <label>Tags<input name="tags" autocomplete="off" placeholder="#lowpoly #cozy" /></label>
       <label>Licence<select name="license">${LICENSES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
       <label class="check"><input type="checkbox" name="download" /> Let people download it</label>
-      <p class="hint">Off by default. Viewing streams the file to everyone, so this is a courtesy, not copy protection.</p>
+      <p class="hint">Turning download off hides the button and blocks the download link, but it is not copy protection: anyone who can view a 3D model in their browser can capture it (no DRM).</p>
       <p class="status" role="status"></p>
       <div class="composer-actions"><button type="button" class="btn pill secondary cancel">Cancel</button><button type="submit" class="btn pill">Save</button></div>
     </form>`;

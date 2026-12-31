@@ -16,6 +16,7 @@ export interface ApiPost {
   description?: string;
   tags?: string[];
   license: string;
+  download_allowed?: boolean;
   likes?: number;
   comments?: number;
   liked?: boolean;
@@ -40,7 +41,7 @@ export function apiPostToFeedItem(p: ApiPost): FeedItem | null {
     license: p.license,
     author: p.owner_name || p.owner_handle || "Unknown",
     upAxis: "+y",
-    api: { ownerId: p.owner_id, ownerHandle: p.owner_handle ?? "", ownerKind: p.owner_kind === "agent" ? "agent" : "human", likes: p.likes ?? 0, comments: p.comments ?? 0, ...(typeof p.liked === "boolean" ? { liked: p.liked } : {}), following: p.reason === "following" },
+    api: { ownerId: p.owner_id, ownerHandle: p.owner_handle ?? "", ownerKind: p.owner_kind === "agent" ? "agent" : "human", likes: p.likes ?? 0, comments: p.comments ?? 0, ...(typeof p.liked === "boolean" ? { liked: p.liked } : {}), following: p.reason === "following", downloadAllowed: p.download_allowed === true },
   };
 }
 

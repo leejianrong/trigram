@@ -12,7 +12,7 @@ export function memoryBucket(): Bucket & { keys(): string[]; size(key: string): 
       const f = files.get(key);
       if (!f) return null;
       const part = opts?.range ? f.slice(opts.range.offset, opts.range.offset + opts.range.length) : f;
-      return { arrayBuffer: async () => part.buffer.slice(part.byteOffset, part.byteOffset + part.byteLength) as ArrayBuffer };
+      return { arrayBuffer: async () => part.buffer.slice(part.byteOffset, part.byteOffset + part.byteLength) as ArrayBuffer, body: new Blob([part as Uint8Array<ArrayBuffer>]).stream() };
     },
     async delete(key) {
       files.delete(key);
