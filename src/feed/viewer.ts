@@ -14,6 +14,7 @@ import { sound } from "./sound";
 import { Soundscape } from "../audio/soundscape";
 import { musicLoop } from "../audio/music";
 import { sampleBuffer } from "../audio/samples";
+export { createTour, mountHud } from "../debug/hud";
 import { FlyControls } from "./flyControls";
 import { cameraDirection, OrbitState } from "./orbit";
 
