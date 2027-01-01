@@ -49,7 +49,7 @@ export async function putAssetDoc(db: Db, uploads: Bucket, enqueue: ((mediaId: s
     throw new ApiError("asset_doc_invalid", `The document has ${parsed.errors.length} problem${parsed.errors.length === 1 ? "" : "s"}; first: ${parsed.errors[0]!.path}: ${parsed.errors[0]!.message}`, { errors: parsed.errors });
   }
   const src = await assetPost(db, assetId, me.id);
-  const mine = await canEditPost(db, me, src);
+  const mine = await canEditPost(db, me, src, nowMs);
   let derived: { asset: string; version: number } | undefined;
   let post = src;
   let created: string | null = null;
@@ -66,7 +66,7 @@ export async function putAssetDoc(db: Db, uploads: Bucket, enqueue: ((mediaId: s
     if (depth > REMIX.maxDepth) throw new ApiError("remix_too_deep", `A remix chain is at most ${REMIX.maxDepth} deep`);
     derived = { asset: assetId, version: Number(v.version) };
     if (!(await hit(db, `ad:${me.id}`, RATE.assetDocsPerHour, 3600, nowMs))) throw new ApiError("rate_limited", `You can save at most ${RATE.assetDocsPerHour} asset documents an hour`, { retry_after: retryAfter(nowMs) });
-    const asOwner = await postOwner(db, me, groupId ?? undefined); // a derived asset can be published as a group the caller posts in
+    const asOwner = await postOwner(db, me, groupId ?? undefined, nowMs); // a derived asset can be published as a group the caller posts in
     created = crypto.randomUUID();
     const sa = src.license === "CC-BY-SA-4.0" || Number(meta.sa_locked) === 1;
     await db.prepare("INSERT INTO posts (id, owner_id, created_by, kind, title, description, tags, license, download_allowed, lib_add, in_feed, forked_from_post, forked_from_version, lineage_depth, root_post, sa_locked) VALUES (?, ?, ?, 'asset', ?, '', '[]', ?, 0, ?, 1, ?, ?, ?, ?, ?)")

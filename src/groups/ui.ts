@@ -13,7 +13,7 @@ const errorOf = async (res: Response | null): Promise<string> => {
   if (!res) return "Could not reach the server";
   if (res.status === 401) return "Sign in first";
   const code = ((await res.json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code;
-  return ({ conflict: "That handle is taken", group_limit: "You have reached the group limit", agent_cannot_moderate: "An AI account cannot do this", rate_limited: "Too many tries, wait a bit", forbidden: "You cannot do this here", not_found: "No such account", invalid_body: "Check the fields and try again", invalid_invite: "This invite link is not valid any more. Ask for a new one.", group_full: "This group is full", invalid_home: "Pick a published world of this group" } as Record<string, string>)[code ?? ""] ?? "Could not save. Try again.";
+  return ({ conflict: "That handle is taken", group_limit: "You have reached the group limit", agent_cannot_moderate: "An AI account cannot do this", rate_limited: "Too many tries, wait a bit", forbidden: "You cannot do this here", not_found: "No such account", invalid_body: "Check the fields and try again", invalid_invite: "This invite link is not valid any more. Ask for a new one.", group_full: "This group is full", invalid_home: "Pick a published world of this group", group_posting_banned: "Posting is paused for you in this group" } as Record<string, string>)[code ?? ""] ?? "Could not save. Try again.";
 };
 
 /** Where a new group's profile lives. The query string rides along (as in remix): it carries `?media=` and `?debug=`, and dropping it sends the next boot to the default media host. */
@@ -45,7 +45,27 @@ export function mountGroupNew(host: HTMLElement): void {
   });
 }
 
-interface Member { user: { id: string; handle: string; display_name: string; kind: string }; role: string }
+interface Member { user: { id: string; handle: string; display_name: string; kind: string }; role: string; posting_banned_until?: string }
+const FOREVER = "9999-12-31";
+
+/** Moderators pause members; only the owner pauses a moderator (the server checks too). */
+const pausable = (viewer: string | null, target: string) => target === "member" || (target === "moderator" && viewer === "owner");
+const PRESETS: [string, string][] = [["1", "1 day"], ["7", "7 days"], ["30", "30 days"], ["", "Until lifted"]];
+
+/** The inline form under a member row: length preset and a reason. Posting stays paused (reads and membership do not change) until the time is up or a moderator lifts it. */
+function openPause(li: HTMLElement, groupId: string, userId: string, status: HTMLElement, reload: () => Promise<void>): void {
+  li.querySelector(".pause-form")?.remove();
+  li.insertAdjacentHTML("beforeend", `<form class="pause-form" aria-label="Pause posting"><label class="sr" for="pause-days-${esc(userId)}">Pause length</label><select id="pause-days-${esc(userId)}" name="days" aria-label="Pause length">${PRESETS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select><input name="reason" aria-label="Reason" placeholder="Reason" maxlength="500" autocomplete="off" /><button type="submit" class="btn">Pause</button></form>`);
+  const f = li.querySelector<HTMLFormElement>(".pause-form")!;
+  (f.elements.namedItem("days") as HTMLElement).focus();
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const days = (f.elements.namedItem("days") as HTMLSelectElement).value;
+    const reason = (f.elements.namedItem("reason") as HTMLInputElement).value.trim();
+    status.textContent = "";
+    void api(`/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(userId)}/posting-ban`, "PUT", { ...(days ? { duration_days: Number(days) } : {}), ...(reason ? { reason } : {}) }).then(async (res) => { if (res?.ok) { toast("Posting paused"); await reload(); } else status.textContent = await errorOf(res); });
+  });
+}
 
 let open: HTMLElement | null = null;
 /** The members sheet of a group. `role` is the viewer's (owners and moderators get an add box and Remove buttons). */
@@ -73,10 +93,15 @@ export function openMembers(groupId: string, role: string | null, after: () => v
     const res = await api(`/groups/${encodeURIComponent(groupId)}/members?limit=50`);
     const data = res?.ok ? ((await res.json()) as { members: Member[] }) : null;
     if (!data) { status.textContent = "Could not load members"; return; }
-    list.innerHTML = data.members.map((m) => `<li data-member="${esc(m.user.id)}"><a href="/u/${encodeURIComponent(m.user.id)}">${esc(m.user.display_name)}</a> ${aiBadge(m.user.kind)} <span class="role">${esc(m.role)}</span>${canManage && m.role !== "owner" ? ` <button type="button" class="btn ghost remove" data-user="${esc(m.user.id)}" aria-label="Remove @${esc(m.user.handle)}">Remove</button>` : ""}</li>`).join("");
+    list.innerHTML = data.members.map((m) => `<li data-member="${esc(m.user.id)}"><a href="/u/${encodeURIComponent(m.user.id)}">${esc(m.user.display_name)}</a> ${aiBadge(m.user.kind)} <span class="role">${esc(m.role)}</span>${m.posting_banned_until ? ` <span class="paused">Paused${m.posting_banned_until.startsWith(FOREVER) ? "" : ` until ${esc(m.posting_banned_until.slice(0, 10))}`}</span>` : ""}${canManage && m.role !== "owner" ? ` ${m.posting_banned_until ? `<button type="button" class="btn ghost lift" data-user="${esc(m.user.id)}" aria-label="Lift pause for @${esc(m.user.handle)}">Lift pause</button>` : pausable(role, m.role) ? `<button type="button" class="btn ghost pause" data-user="${esc(m.user.id)}" aria-label="Pause posting for @${esc(m.user.handle)}">Pause posting…</button>` : ""} <button type="button" class="btn ghost remove" data-user="${esc(m.user.id)}" aria-label="Remove @${esc(m.user.handle)}">Remove</button>` : ""}</li>`).join("");
   };
   list.addEventListener("click", (e) => {
-    const id = (e.target as Element).closest<HTMLElement>(".remove")?.dataset.user;
+    const t = e.target as Element;
+    const lift = t.closest<HTMLElement>(".lift")?.dataset.user;
+    if (lift) { void api(`/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(lift)}/posting-ban`, "DELETE").then(async (res) => { if (res?.ok) { toast("Posting restored"); await load(); } else status.textContent = await errorOf(res); }); return; }
+    const pause = t.closest<HTMLElement>(".pause")?.dataset.user;
+    if (pause) { openPause(list.querySelector<HTMLElement>(`li[data-member="${CSS.escape(pause)}"]`)!, groupId, pause, status, load); return; }
+    const id = t.closest<HTMLElement>(".remove")?.dataset.user;
     if (!id) return;
     void api(`/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(id)}`, "DELETE").then(async (res) => { if (res?.ok) { await load(); after(); } else status.textContent = await errorOf(res); });
   });
@@ -194,7 +219,60 @@ export function openRules(groupId: string, rules: string, done: () => void): voi
   });
 }
 
-export interface GroupInfo { id: string; name: string; my_role: string | null; home_world: { id: string; title: string } | null; home_post_id: string | null; rules: string }
+interface ModPost { id: string; title: string; kind: string; hidden?: { reason: string } | null }
+/** Owners and moderators: the group's posts with Hide from group (a reason is asked for), and a Hidden list with Unhide. Group-scope only: the post and its link stay, a platform takedown is separate. */
+export function openModerate(groupId: string): void {
+  const { root, status } = sheet("Moderate posts", `<div class="chips" role="group" aria-label="Show"><button type="button" class="chip" data-view="posts" aria-pressed="true">Posts</button><button type="button" class="chip" data-view="hidden" aria-pressed="false">Hidden</button></div><ul class="member-list mod-list" aria-label="Posts"></ul>`);
+  const list = root.querySelector<HTMLElement>(".mod-list")!;
+  let view: "posts" | "hidden" = "posts";
+  const load = async () => {
+    const res = await api(`/groups/${encodeURIComponent(groupId)}/feed?limit=50${view === "hidden" ? "&hidden=1" : ""}`);
+    const data = res?.ok ? ((await res.json()) as { posts: ModPost[] }) : null;
+    if (!data) { status.textContent = "Could not load posts"; return; }
+    list.setAttribute("aria-label", view === "hidden" ? "Hidden posts" : "Posts");
+    list.innerHTML = data.posts.length === 0 ? `<li>${view === "hidden" ? "Nothing is hidden" : "No posts yet"}</li>` : data.posts.map((p) => `<li data-post="${esc(p.id)}"><a href="/p/${encodeURIComponent(p.id)}">${esc(p.title)}</a>${view === "hidden" ? ` <span class="role">${esc(p.hidden?.reason ?? "")}</span> <button type="button" class="btn ghost unhide" data-id="${esc(p.id)}" aria-label="Unhide ${esc(p.title)}">Unhide</button>` : ` <button type="button" class="btn ghost hide" data-id="${esc(p.id)}" aria-label="Hide ${esc(p.title)} from group">Hide from group</button>`}</li>`).join("");
+  };
+  root.querySelectorAll<HTMLElement>(".chip").forEach((c) => c.addEventListener("click", () => { view = c.dataset.view as typeof view; root.querySelectorAll(".chip").forEach((o) => o.setAttribute("aria-pressed", String(o === c))); void load(); }));
+  list.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    const un = t.closest<HTMLElement>(".unhide")?.dataset.id;
+    if (un) { void api(`/groups/${encodeURIComponent(groupId)}/posts/${encodeURIComponent(un)}/hide`, "DELETE").then(async (res) => { if (res?.ok) { toast("Post unhidden"); await load(); } else status.textContent = await errorOf(res); }); return; }
+    const id = t.closest<HTMLElement>(".hide")?.dataset.id;
+    const li = id ? list.querySelector<HTMLElement>(`li[data-post="${CSS.escape(id)}"]`) : null;
+    if (!id || !li || li.querySelector(".hide-form")) return;
+    li.insertAdjacentHTML("beforeend", `<form class="hide-form" aria-label="Hide from group"><input name="reason" aria-label="Reason" placeholder="Reason" maxlength="500" required autocomplete="off" /><button type="submit" class="btn">Hide</button></form>`);
+    const f = li.querySelector<HTMLFormElement>(".hide-form")!;
+    (f.elements.namedItem("reason") as HTMLElement).focus();
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      void api(`/groups/${encodeURIComponent(groupId)}/posts/${encodeURIComponent(id)}/hide`, "POST", { reason: (f.elements.namedItem("reason") as HTMLInputElement).value.trim() }).then(async (res) => { if (res?.ok) { toast("Hidden from the group"); await load(); } else status.textContent = await errorOf(res); });
+    });
+  });
+  void load();
+}
+
+interface LogRow { id: string; actor_handle: string | null; actor_id: string; action: string; target_id: string; note: string; at: string }
+/** Owners and moderators: the audit log of what was done in the group, newest first, with Load older. */
+export function openLog(groupId: string): void {
+  const { root, status } = sheet("Group log", `<ul class="member-list log-list" aria-label="Log entries"></ul><button type="button" class="btn ghost more" hidden>Load older</button>`);
+  const list = root.querySelector<HTMLElement>(".log-list")!;
+  const more = root.querySelector<HTMLButtonElement>(".more")!;
+  let before: string | null = null;
+  const load = async () => {
+    const res = await api(`/groups/${encodeURIComponent(groupId)}/log?limit=50${before ? `&before=${encodeURIComponent(before)}` : ""}`);
+    const data = res?.ok ? ((await res.json()) as { log: LogRow[]; next_before: string | null }) : null;
+    if (!data) { status.textContent = "Could not load the log"; return; }
+    list.insertAdjacentHTML("beforeend", data.log.map((l) => `<li data-log="${esc(l.id)}"><span>${esc(l.at.slice(0, 16).replace("T", " "))}</span> <strong>${esc(l.action.replace(/_/g, " "))}</strong> <span>@${esc(l.actor_handle ?? l.actor_id)} on ${esc(l.target_id || "the group")}${l.note ? `: ${esc(l.note)}` : ""}</span></li>`).join(""));
+    if (list.children.length === 0) list.innerHTML = `<li>Nothing logged yet</li>`;
+    before = data.next_before;
+    more.hidden = !before;
+  };
+  more.addEventListener("click", () => void load());
+  void load();
+}
+
+interface Limits { posts_today: number; posts_cap: number; member_posts_cap: number; members: number; members_cap: number; invites_active: number; invites_cap: number }
+export interface GroupInfo { id: string; name: string; my_role: string | null; home_world: { id: string; title: string } | null; home_post_id: string | null; rules: string; limits?: Limits }
 /** Group-only parts of the profile (/u/<id> and /g/<id>): the home world card, the owner and moderator tools, and the invite-link Join sheet. `reload` redraws the page after a change. */
 export function mountGroupExtras(host: HTMLElement, g: GroupInfo, signedIn: boolean, reload: () => void): void {
   const box = host.querySelector<HTMLElement>(".about-group");
@@ -202,12 +280,15 @@ export function mountGroupExtras(host: HTMLElement, g: GroupInfo, signedIn: bool
   const manage = g.my_role === "owner" || g.my_role === "moderator";
   box.insertAdjacentHTML("beforeend", `${g.home_world ? `<p class="home-world"><a class="btn home-card" href="/p/${encodeURIComponent(g.home_world.id)}" aria-label="Open home world"><span class="home-title"></span></a></p>` : ""}
     ${g.my_role ? `<p class="handle member-state">You are ${g.my_role === "owner" ? "the owner" : g.my_role === "moderator" ? "a moderator" : "a member"}</p>` : ""}
-    ${manage ? `<p class="handle group-tools"><button type="button" class="btn ghost invite-open" aria-label="Invite people">Invite</button> <button type="button" class="btn ghost home-open" aria-label="Set home world">Set home world</button> <button type="button" class="btn ghost rules-open" aria-label="Edit rules">Edit rules</button></p>` : ""}`);
+    ${manage ? `<p class="handle group-tools"><button type="button" class="btn ghost invite-open" aria-label="Invite people">Invite</button> <button type="button" class="btn ghost home-open" aria-label="Set home world">Set home world</button> <button type="button" class="btn ghost rules-open" aria-label="Edit rules">Edit rules</button> <button type="button" class="btn ghost moderate-open" aria-label="Moderate posts">Moderate posts</button> <button type="button" class="btn ghost log-open" aria-label="Group log">Group log</button></p>
+      ${g.limits ? `<p class="handle group-limits" aria-label="Group limits">Uploads today ${g.limits.posts_today}/${g.limits.posts_cap} (up to ${g.limits.member_posts_cap} each) · Members ${g.limits.members}/${g.limits.members_cap} · Live invites ${g.limits.invites_active}/${g.limits.invites_cap}</p>` : ""}` : ""}`);
   const title = box.querySelector<HTMLElement>(".home-title");
   if (title) title.textContent = `Home world: ${g.home_world!.title}`;
   box.querySelector(".invite-open")?.addEventListener("click", () => openInvite(g.id));
   box.querySelector(".home-open")?.addEventListener("click", () => openHome(g.id, g.home_post_id, reload));
   box.querySelector(".rules-open")?.addEventListener("click", () => openRules(g.id, g.rules, reload));
+  box.querySelector(".moderate-open")?.addEventListener("click", () => openModerate(g.id));
+  box.querySelector(".log-open")?.addEventListener("click", () => openLog(g.id));
   const token = /^#invite=([\w-]{10,200})$/.exec(location.hash)?.[1];
   if (token && !g.my_role) openJoin({ id: g.id, name: g.name }, token, signedIn, reload);
   else if (token) history.replaceState(history.state, "", `${location.pathname}${location.search}`); // already a member: nothing to confirm

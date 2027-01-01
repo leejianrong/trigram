@@ -67,7 +67,7 @@ export async function remixWorld(db: Db, me: Auth, sourceId: string, nowMs: numb
   const doc = JSON.stringify({ ...(JSON.parse(scene.doc) as object), derivedFrom: { post: src.id, scene: scene.id }, lineage: depth });
   if (doc.length > SCENE.maxDocBytes) throw new ApiError("not_remixable", "This scene is too large to copy");
   if (!(await hit(db, `rx:${me.id}`, RATE.remixesPerHour, 3600, nowMs))) throw new ApiError("rate_limited", `You can remix at most ${RATE.remixesPerHour} worlds an hour`, { retry_after: 3600 - (Math.floor(nowMs / 1000) % 3600) });
-  const owner = await postOwner(db, me, groupId);
+  const owner = await postOwner(db, me, groupId, nowMs);
   const id = crypto.randomUUID();
   const title = `Remix of ${src.title}`.slice(0, 120);
   const sa = src.license === "CC-BY-SA-4.0" || Number(meta.sa_locked) === 1;

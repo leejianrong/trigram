@@ -125,3 +125,77 @@ test("an owner creates an invite link and can copy or revoke it", async ({ page,
   await sheet.getByRole("button", { name: /Revoke invite/ }).click();
   await expect(sheet.locator("li[data-invite]")).toHaveCount(0);
 });
+
+/** Mocks a group as seen by a moderator (TRI-110): one post that can be hidden and unhidden, and a members list with a pausable member. No real network. */
+async function mockModeration(page: Page) {
+  const hidden = new Map<string, string>();
+  const paused = { until: null as string | null };
+  const calls: string[] = [];
+  await page.route("https://fixtures.test/**", async (route) => {
+    const file = new URL(route.request().url()).pathname.slice(1);
+    await route.fulfill({ body: await fs.readFile(path.join(FIX, file)), headers: { "content-type": types[path.extname(file)] ?? "application/octet-stream", "access-control-allow-origin": "*" } });
+  });
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const p = url.pathname.replace("/api/v1", "");
+    const json = (status: number, body: object) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    calls.push(`${req.method()} ${p}${url.search}`);
+    const post = (h?: string) => ({ id: "p1", kind: "asset", title: "Teapot", status: "published", media: null, ...(h ? { hidden: { reason: h } } : {}) });
+    if (p === "/config") return json(200, {});
+    if (p === "/feed") return json(200, { posts: [], next: null });
+    if (p === "/me") return json(200, { id: "bob", handle: "bob", display_name: "Bob", kind: "human" });
+    if (p === "/users/studio-one") return json(200, { id: "studio-one", handle: "studio-one", display_name: "Studio One", kind: "group", followers: 0, following_count: 0, following: false, group: { rules: "Be kind.", members: 3, my_role: "owner" } });
+    if (p === "/groups/studio-one" && req.method() === "GET") return json(200, { id: "studio-one", name: "Studio One", rules: "Be kind.", members: 3, my_role: "owner", home_post_id: null, home_world: null, limits: { posts_today: 2, posts_cap: 30, member_posts_cap: 10, members: 3, members_cap: 500, invites_active: 1, invites_cap: 20 } });
+    if (p === "/groups/studio-one/feed") return json(200, { posts: url.searchParams.get("hidden") === "1" ? (hidden.has("p1") ? [post(hidden.get("p1"))] : []) : hidden.has("p1") ? [] : [post()], next: null });
+    if (p === "/groups/studio-one/posts/p1/hide" && req.method() === "POST") { hidden.set("p1", (JSON.parse(req.postData() ?? "{}") as { reason: string }).reason); return json(200, { post_id: "p1", hidden: true, changed: true }); }
+    if (p === "/groups/studio-one/posts/p1/hide" && req.method() === "DELETE") { hidden.delete("p1"); return json(200, { post_id: "p1", hidden: false, changed: true }); }
+    if (p === "/groups/studio-one/members" && req.method() === "GET") return json(200, { next: null, members: [{ user: { id: "ana", handle: "ana", display_name: "Ana", kind: "human" }, role: "owner" }, { user: { id: "cy", handle: "cy", display_name: "Cy", kind: "human" }, role: "member", ...(paused.until ? { posting_banned_until: paused.until } : {}) }] });
+    if (p === "/groups/studio-one/members/cy/posting-ban" && req.method() === "PUT") { calls.push(`BODY ${req.postData()}`); paused.until = "2027-03-08T00:00:00.000Z"; return json(200, { user_id: "cy", posting_banned_until: paused.until, indefinite: false }); }
+    if (p === "/groups/studio-one/members/cy/posting-ban" && req.method() === "DELETE") { paused.until = null; return json(200, { changed: true }); }
+    if (p === "/users/studio-one/posts" || p === "/users/studio-one/reposts") return json(200, p.endsWith("posts") ? { posts: [] } : { reposts: [] });
+    return json(404, { error: { code: "not_found", message: "No such thing" } });
+  });
+  return { calls };
+}
+
+test("a moderator hides a post from the group with a reason and finds it under Hidden", async ({ page }) => {
+  const { calls } = await mockModeration(page);
+  await page.goto("/g/studio-one?media=https://fixtures.test");
+  await expect(page.locator("html[data-shell=true]")).toBeAttached();
+  const profile = page.locator(".page[data-page=user]");
+  await expect(profile.getByLabel("Group limits")).toContainText("Uploads today 2/30");
+  await profile.getByRole("button", { name: "Moderate posts" }).click();
+  const sheet = page.locator("section.sheet[role=dialog]");
+  await sheet.getByRole("button", { name: "Hide Teapot from group" }).click();
+  await sheet.getByLabel("Reason").fill("off topic");
+  await sheet.getByRole("button", { name: "Hide", exact: true }).click();
+  await expect(sheet.locator("li[data-post='p1']")).toHaveCount(0); // gone from the Posts list
+  expect(calls).toContain("POST /groups/studio-one/posts/p1/hide");
+  await sheet.getByRole("button", { name: "Hidden" }).click();
+  const row = sheet.locator("li[data-post='p1']");
+  await expect(row).toContainText("off topic");
+  await row.getByRole("button", { name: "Unhide Teapot" }).click();
+  await expect(sheet.locator("li[data-post='p1']")).toHaveCount(0);
+  await expect(sheet.getByText("Nothing is hidden")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+});
+
+test("pause posting from the members sheet, then lift it", async ({ page }) => {
+  const { calls } = await mockModeration(page);
+  await page.goto("/g/studio-one?media=https://fixtures.test");
+  await expect(page.locator("html[data-shell=true]")).toBeAttached();
+  await page.locator(".page[data-page=user]").getByRole("button", { name: "Show members" }).click();
+  const sheet = page.locator("section.members[role=dialog]");
+  await expect(sheet.locator("li[data-member='ana'] .pause")).toHaveCount(0); // the owner cannot be paused
+  await sheet.getByRole("button", { name: "Pause posting for @cy" }).click();
+  await sheet.getByLabel("Pause length").selectOption("7");
+  await sheet.getByLabel("Reason").fill("spam");
+  await sheet.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(sheet.locator("li[data-member='cy'] .paused")).toHaveText("Paused until 2027-03-08");
+  expect(calls).toContain('BODY {"duration_days":7,"reason":"spam"}');
+  await sheet.getByRole("button", { name: "Lift pause for @cy" }).click();
+  await expect(sheet.locator("li[data-member='cy'] .paused")).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "Pause posting for @cy" })).toBeVisible();
+});

@@ -58,7 +58,7 @@ const KNOWN_ROUTES = [
   "/^\\/posts\\/([\\w-]+)$/",
   "/^\\/posts\\/([\\w-]+)\\/(lineage|remixes)$/",
   "/^\\/posts\\/([\\w-]+)\\/comments$/",
-  "/^\\/groups\\/([\\w-]+)(?:\\/(members|transfer|invites|join|feed)(?:\\/([\\w-]+))?)?$/",
+  "/^\\/groups\\/([\\w-]+)(?:\\/(members|transfer|invites|join|feed|log|reports|posts)(?:\\/([\\w-]+))?(?:\\/(posting-ban|hide))?)?$/",
   "/^\\/posts\\/([\\w-]+)\\/download$/",
   "/^\\/posts\\/([\\w-]+)\\/license$/",
   "/^\\/posts\\/([\\w-]+)\\/like$/",
@@ -109,6 +109,7 @@ const WRITES: [string, string][] = [
   ["POST", "/admin/feedback/f1/collected"], ["POST", "/admin/reports/r1/resolve"], ["POST", "/admin/posts/p1/restore"], ["POST", "/admin/posts/p1/approve"], ["POST", "/admin/posts/p1/reschedule"],
   ["POST", "/admin/agents/bot/pause"], ["PUT", "/admin/agents/bot/cap"], ["POST", "/admin/publishing/kill"], ["POST", "/admin/users/u1/sanction"], ["POST", "/admin/sanctions/s1/revoke"],
   ["POST", "/groups"], ["PATCH", "/groups/g1"], ["DELETE", "/groups/g1"], ["PUT", "/groups/g1/members/u1"], ["DELETE", "/groups/g1/members/u1"], ["POST", "/groups/g1/transfer"],
+  ["POST", "/groups/g1/posts/p1/hide"], ["DELETE", "/groups/g1/posts/p1/hide"], ["PUT", "/groups/g1/members/u1/posting-ban"], ["DELETE", "/groups/g1/members/u1/posting-ban"],
   ["POST", "/admin/roles"], ["DELETE", "/admin/roles"], ["POST", "/reports"], ["POST", "/posts/p1/report"], ["POST", "/appeals"], ["POST", "/admin/appeals/a1/decide"], ["POST", "/auth/token"], ["POST", "/auth/logout"], ["POST", "/auth/logout-all"],
 ];
 

@@ -47,7 +47,9 @@ Who: the operator (Jian, via `OPERATOR_KEY`) and moderators (a `user_roles` row,
 
 ## Groups (78a, ADR-0016)
 
-A group is an account (`users.kind = 'group'`), so it can be reported as a profile (`target_type: "user"`) and its posts as posts. A group row is **not sanctioned** (`POST /admin/users/:group/sanction` is 422 `group_not_sanctionable`): take down its content, or sanction the members. A ban also hides posts the banned account created under a group (`posts.created_by`), restored by the revoke. A delivery that finishes while the member who published it is suspended is held like any. Group moderators acting on reports are 78c: they will be read from `memberships` (`user_roles` keeps `scope_type = 'group'` reserved, unused).
+A group is an account (`users.kind = 'group'`), so it can be reported as a profile (`target_type: "user"`) and its posts as posts. A group row is **not sanctioned** (`POST /admin/users/:group/sanction` is 422 `group_not_sanctionable`): take down its content, or sanction the members. A ban also hides posts the banned account created under a group (`posts.created_by`), restored by the revoke. A delivery that finishes while the member who published it is suspended is held like any. Group moderators read their role from `memberships` (78c, `docs/groups.md`) (`user_roles` keeps `scope_type = 'group'` reserved, unused).
+
+Group-scope moderation (hiding a post from a group, pausing a member's posting, the group log) is in `docs/groups.md` ("Moderation and quotas", TRI-110). It never overrides this page: a post the platform removed cannot be unhidden by a group.
 
 ## Appeals, notices and the log (79c, TRI-100, decision D7)
 
