@@ -21,6 +21,8 @@ async function openStudio(page: Page) {
     if (pathname === "/api/v1/me") return json(route, 200, {}); // no id: signed out, without a failed-request console error
     if (pathname === "/api/v1/library") return json(route, 200, { assets: [card], next: null });
     if (pathname === "/api/v1/library/a-1/versions/1") return json(route, 200, { ...card, glb_url: "https://fixtures.test/sphere.glb" });
+    if (pathname === "/api/v1/assets/a-1/doc") return json(route, 200, { asset_id: "a-1", version: 1, status: "ok", doc: { v: 1, name: "Mug", parts: [{ id: "p1", prim: "box", size: [1, 1, 1], pos: [0, 0.5, 0], rot: [0, 0, 0], colour: "#d94b4b" }], groups: [] } }); // TRI-104: the studio asks whether a selected asset has a source document
+    if (pathname === "/api/v1/posts/1") return json(route, 200, { can_edit: false });
     if (pathname === "/api/v1/feed") return json(route, 200, { posts: [], next: null });
     unmocked.push(pathname);
     return json(route, 404, { error: { code: "not_found", message: "x" } });
@@ -215,6 +217,27 @@ test("studio: Preview runs the world and Back to editing (or Escape) returns", a
   await expect(studio).toHaveAttribute("data-preview", "on");
   await page.keyboard.press("Escape");
   await expect(studio).toHaveAttribute("data-preview", "off");
+  expect(unmocked).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// TRI-104: a selected instance of an editor-made asset offers its source document in the asset editor, as a copy.
+test("studio: Edit a copy in the asset editor opens the asset's document", async ({ page }) => {
+  const { errors, unmocked } = await openStudio(page);
+  const studio = page.locator("[data-page=studio]");
+  await studio.getByTestId("tool-add").click();
+  await page.locator(".sheet.library .tile").click();
+  await expect(studio).toHaveAttribute("data-instances", "1");
+  const edit = studio.getByTestId("edit-copy");
+  await expect(edit).toBeVisible();
+  await expect(edit).toHaveAttribute("href", "/studio/asset/1?media=https://fixtures.test"); // the probe answered 200
+  await edit.click();
+  await page.waitForURL(/\/studio\/asset\/1\?/);
+  const editor = page.locator('[data-page="studio-asset"]');
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  await expect(editor).toBeVisible();
+  await expect(editor).toHaveAttribute("data-parts", "1");
+  await expect(editor.getByTestId("copy-banner")).toBeVisible();
   expect(unmocked).toEqual([]);
   expect(errors).toEqual([]);
 });

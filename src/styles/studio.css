@@ -3,6 +3,7 @@
 .page.studio[hidden] { display: none; }
 .studio .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .studio .btn { min-height: 44px; }
+.studio .copy .btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 var(--space-4); text-decoration: none; }
 .studio .btn.secondary { background: color-mix(in srgb, var(--stage-ink) 10%, transparent); color: var(--stage-ink); box-shadow: none; }
 .studio .btn:focus-visible, .studio .tool:focus-visible, .studio .title:focus-visible, .studio .tile:focus-visible { outline: 2px solid var(--stage-accent); outline-offset: 2px; }
 

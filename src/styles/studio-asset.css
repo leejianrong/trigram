@@ -53,3 +53,21 @@
 .asset-editor .strip > .panel { flex: none; }
 .asset-editor #asset-parts { flex: none; }
 .asset-editor #asset-parts li.empty { pointer-events: none; }
+
+/* TRI-104: groups panel. The body is the same grid as the part form; the list and the selected group's form span it. */
+.asset-editor .groups[hidden] { display: none; }
+.asset-editor .glist { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; max-height: 9rem; overflow-y: auto; flex: none; }
+.asset-editor .glist li { display: flex; justify-content: space-between; gap: var(--space-3); min-height: 44px; align-items: center; padding: 0 var(--space-3); border-radius: var(--radius-sm); cursor: pointer; }
+.asset-editor .glist li.empty { color: var(--stage-muted); cursor: default; font-size: var(--text-sm); pointer-events: none; }
+.asset-editor .glist li[aria-selected=true] { background: color-mix(in srgb, var(--stage-accent) 30%, transparent); box-shadow: inset 0 0 0 1.5px var(--stage-accent); }
+.asset-editor .glist li:focus-visible { outline: 2px solid var(--stage-accent); outline-offset: 2px; }
+.asset-editor .glist .nm em { color: var(--stage-muted); font-style: normal; font-size: var(--text-xs); }
+.asset-editor .glist .ti { color: var(--stage-muted); font-size: var(--text-xs); }
+.asset-editor .gform { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-2); }
+.asset-editor .gform[hidden] { display: none; }
+.asset-editor .gform .wide { grid-column: 1 / -1; }
+.asset-editor .groups .f.act { align-content: end; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.asset-editor .groups .row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); padding: var(--space-1) 0; }
+.asset-editor .groups .row .f { display: grid; gap: 2px; min-width: 0; font-size: var(--text-xs); }
+.asset-editor .groups select, .asset-editor .groups input[type=number] { min-height: 44px; min-width: 72px; padding: 0 var(--space-2); border: 1px solid color-mix(in srgb, var(--stage-ink) 25%, transparent); border-radius: var(--radius-sm); background: var(--stage); color: var(--stage-ink); font: var(--text-sm) var(--font); }
+.asset-editor .groups .field-err { grid-column: 1 / -1; }

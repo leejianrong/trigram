@@ -1,5 +1,5 @@
 import { ColorUtils, Document, NodeIO, type Material } from "@gltf-transform/core";
-import { DEFAULT_SEGMENTS, primitiveGeometry } from "../worker/validate/assetGeometry";
+import { DEFAULT_SEGMENTS, primitiveGeometry, rotation } from "../worker/validate/assetGeometry";
 import { splitParts, validateAssetDoc, type AssetDoc, type AssetDocIssue, type AssetPart } from "../worker/validate/assetDoc";
 
 /** A document that failed validation, with every path the validator found. */
@@ -9,13 +9,6 @@ export class AssetDocError extends Error {
   }
 }
 export interface AssetCompiled { glb: Uint8Array; triangles: number; /** One per mesh: each mesh has one primitive and the one shared material. */ drawCalls: number; meshes: number }
-
-/** Rotation matrix for three.js' Euler order XYZ (Rx * Ry * Rz), degrees, row-major 3x3. */
-function rotation(r: readonly number[]): number[] {
-  const [a, b, c] = r.map((d) => (d * Math.PI) / 180) as [number, number, number];
-  const [sa, ca, sb, cb, sc, cc] = [Math.sin(a), Math.cos(a), Math.sin(b), Math.cos(b), Math.sin(c), Math.cos(c)];
-  return [cb * cc, -cb * sc, sb, ca * sc + sa * sb * cc, ca * cc - sa * sb * sc, -sa * cb, sa * sc - ca * sb * cc, sa * cc + ca * sb * sc, ca * cb];
-}
 
 /** The geometry of some parts in the asset's frame, moved by `-origin`, with one linear RGB colour per vertex. Flat normals. */
 function bake(parts: AssetPart[], origin: readonly number[]) {

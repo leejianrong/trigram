@@ -70,6 +70,10 @@ export class StudioApi {
   async forkedFrom(id: string): Promise<ForkedFrom | null> {
     try { return (await this.call<{ remix?: { forked_from?: ForkedFrom | null } }>("load", "GET", `/posts/${encodeURIComponent(id)}`)).remix?.forked_from ?? null; } catch { return null; }
   }
+  /** HTTP status of GET /assets/:id/doc (200: has a source document and shares it, 404 uploaded as a file, 403 not shared), null when the call fails. The body is not read. */
+  async docStatus(assetId: string): Promise<number | null> {
+    try { return (await this.f(`/api/v1/assets/${encodeURIComponent(assetId)}/doc`, { credentials: "include", headers: this.headers() })).status; } catch { return null; }
+  }
   async library(query: string): Promise<{ assets: Card[]; next: string | null }> {
     return this.call("library", "GET", `/library${query}`);
   }
