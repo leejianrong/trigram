@@ -6,7 +6,7 @@ import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { ViewGizmo } from "./gizmo";
 import { upAxisQuaternion, type FeedItem } from "./manifest";
 import { FrameStats, type FrameSummary } from "../debug/frameStats";
-import { percentileBox } from "./bounds";
+import { percentileBox, type Box } from "./bounds";
 import { FlyState, enterZoom, flySpeed } from "./fly";
 import { Animator } from "./animator";
 import { Emitters } from "./emitters";
@@ -18,7 +18,7 @@ import { sampleBuffer } from "../audio/samples";
 export { createTour, mountHud } from "../debug/hud";
 export { Animator, Soundscape, applySky };
 // What the studio chunk builds its scene from. The studio imports three.js only through here, so there is one copy, in this chunk (TRI-65).
-export { Box3, BoxGeometry, BufferGeometry, Color, DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute, Fog, GridHelper, Group, LineBasicMaterial, LineSegments, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3 } from "three";
+export { Box3, BoxGeometry, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute, Fog, GridHelper, Group, Line, LineBasicMaterial, LineSegments, Matrix4, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Ray, Raycaster, RingGeometry, Scene, Vector2, Vector3 } from "three";
 export type { Texture, Material } from "three";
 import { FlyControls } from "./flyControls";
 import type { XrHost } from "./xr";
@@ -68,6 +68,7 @@ export class SharedViewer {
   private currentId: string | null = null;
   private target = new THREE.Vector3();
   private radius = 1;
+  private bounds: Box = { min: [0, 0, 0], max: [0, 0, 0] };
   private orbit = new OrbitState();
   private gizmo = new ViewGizmo(this.orbit);
   readonly frames = new FrameStats();
@@ -191,7 +192,10 @@ export class SharedViewer {
     if (!this.current || this.current instanceof SplatMesh || this.lent) return null;
     return {
       renderer: this.renderer, scene: this.scene, camera: this.camera, rig: new THREE.Group(),
+      radius: this.radius, bounds: this.bounds,
       tick: (ms) => { if (this.animator.count && !this.reducedMotion) this.animator.update(ms / 1000); },
+      tap: (ray) => this.tapRay(ray), press: (ray) => this.press(ray), release: () => this.stopHold(),
+      audio: () => { if (sound.enabled) sound.set(true); },
       restore: () => { this.renderer.setAnimationLoop(() => this.frame()); this.setPixelRatio(false); },
     };
   }
@@ -290,6 +294,7 @@ export class SharedViewer {
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     this.target.copy(sphere.center);
     this.radius = sphere.radius || 1;
+    this.bounds = { min: box.min.toArray(), max: box.max.toArray() };
     this.baseZoom = item.kind === "world" ? 0.8 : 1;
     this.camera.near = this.radius / 100;
     this.camera.far = this.radius * 100;
@@ -434,7 +439,11 @@ export class SharedViewer {
   }
 
   private tapAt(x: number, y: number): void {
-    const ray = this.rayAt(x, y);
+    this.tapRay(this.rayAt(x, y));
+  }
+
+  /** A tap along a ray: the one path for a finger (DOM) and a controller, pinch or gaze (WebXR). */
+  private tapRay(ray: THREE.Ray): void {
     const tap = this.animator.pick(ray);
     if (tap?.sound) sound.play(tap.sound);
     else if (!tap && !this.reducedMotion) this.emitters.burst(ray, performance.now() / 1000);
@@ -442,7 +451,11 @@ export class SharedViewer {
 
   /** Pressing a node that declares a hold, and not letting go for a moment, loops its sample (a purr) until release. */
   private startHold(x: number, y: number): void {
-    const hold = this.animator.peek(this.rayAt(x, y))?.hold;
+    this.press(this.rayAt(x, y));
+  }
+
+  private press(ray: THREE.Ray): void {
+    const hold = this.animator.peek(ray)?.hold;
     if (hold) this.holdTimer = window.setTimeout(() => sound.hold(hold), HOLD_MS);
   }
 
