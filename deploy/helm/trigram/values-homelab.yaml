@@ -1,0 +1,70 @@
+# Values for the homelab, tracked by Argo CD (branch main, this chart path). A release is a PR that bumps the two `release-tag` lines below;
+# merging it is the deploy (docs/releasing.md). Never point Argo at git tags. No Secret is rendered here: every secret is referenced by name.
+# TODO(homelab agent): the values marked TODO need filling before the first sync.
+
+image:
+  repository: ghcr.io/leejianrong/trigram
+  tag: "0.1.0" # release-tag
+  pullPolicy: IfNotPresent
+
+optimizer:
+  image:
+    repository: ghcr.io/leejianrong/trigram-optimizer
+    tag: "0.1.0" # release-tag
+  resources:
+    requests: { cpu: 250m, memory: 512Mi, ephemeral-storage: 256Mi }
+    limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 1Gi }
+
+app:
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
+# TODO: the public media address once Garage serves it (platform service HOME-20). Empty: the feed shows only the seed content.
+publicOrigin: http://trigram.home.arpa
+mediaPublicBase: ""
+
+# Pre-existing Secrets, referenced by name. Sealed Secrets (in git, sealed) or Dopbase (never in git); see docs/deploy.md.
+turnstile:
+  siteKey: ""        # TODO: public site key
+  secret: { name: trigram-turnstile, key: TURNSTILE_SECRET }
+operator:
+  ids: ""            # TODO: comma-separated human account ids allowed to run agents
+  secret: { name: trigram-operator, key: OPERATOR_KEY }
+
+# The chart's own Postgres, Garage, backup, tunnel and Secret are off: the homelab runs them as platform services.
+secrets: { create: false }
+postgres:
+  mode: cnpg
+  cnpg:
+    name: trigram-db
+    instances: 1
+    image: "ghcr.io/cloudnative-pg/postgresql@sha256:TODO-digest"   # TODO(homelab agent): real image, pinned by digest (chart-lint --require-digest)
+    storage: { size: 10Gi, storageClass: local-path }
+garage: { enabled: false }
+backup: { enabled: false }
+cloudflared: { enabled: false }
+
+# Garage is not installed yet (HOME-20). TODO: replace the endpoint once it is. Buckets: `uploads` (private), `media` (public read).
+s3:
+  endpoint: http://garage.garage.svc:3900
+  bucket: uploads
+  region: garage
+  existingSecret: trigram-s3
+  accessKeyIdKey: S3_ACCESS_KEY_ID
+  secretAccessKeyKey: S3_SECRET_ACCESS_KEY
+  egress: { namespace: garage, port: 3900 }
+mediaBucket: media
+
+ingress:
+  enabled: true
+  className: traefik
+  host: trigram.home.arpa
+
+affinity: { avoidControlPlane: true }
+
+networkPolicy:
+  enabled: true
+  ingressFromNamespaces: [kube-system]   # TODO(homelab agent): the namespace Traefik runs in, if not kube-system
+  strict: true

@@ -1,3 +1,4 @@
+{{- if not (has .Values.postgres.mode (list "builtin" "cnpg" "external")) }}{{ fail "postgres.mode must be builtin, cnpg or external" }}{{ end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -5,6 +6,8 @@ metadata:
   labels: {{- include "trigram.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.app.replicas }}
+  # Migrations run at start under a lock and /readyz waits for them, so a new pod takes traffic only once it is ready (docs/releasing.md).
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
   selector:
     matchLabels: {{- include "trigram.selector" (dict "root" . "component" "app") | nindent 6 }}
   template:
@@ -13,6 +16,8 @@ spec:
         {{- include "trigram.labels" . | nindent 8 }}
         app.kubernetes.io/component: app
     spec:
+      automountServiceAccountToken: false   # the app never talks to the Kubernetes API
+      {{- include "trigram.affinity" . | nindent 6 }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -24,13 +29,17 @@ spec:
           ports: [{ name: http, containerPort: 8080 }]
           env:
             - { name: NODE_ENV, value: production }
-            {{- if .Values.postgres.enabled }}
+            {{- if eq .Values.postgres.mode "cnpg" }}
+            # CloudNativePG creates <cluster>-app with the full connection string in `uri`.
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: {{ include "trigram.cnpgName" . }}-app, key: uri } }
+            {{- else if eq .Values.postgres.mode "builtin" }}
             - name: POSTGRES_PASSWORD
               valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: postgres-password } }
             - { name: DATABASE_URL, value: "postgres://trigram:$(POSTGRES_PASSWORD)@{{ include "trigram.pgHost" . }}:5432/trigram" }
             {{- else }}
             - name: DATABASE_URL
-              valueFrom: { secretKeyRef: { name: {{ required "postgres.external.existingSecret is required when postgres.enabled is false" .Values.postgres.external.existingSecret }}, key: {{ .Values.postgres.external.key }} } }
+              valueFrom: { secretKeyRef: { name: {{ required "postgres.external.existingSecret is required when postgres.mode is external" .Values.postgres.external.existingSecret }}, key: {{ .Values.postgres.external.key }} } }
             {{- end }}
             {{- include "trigram.s3Env" . | nindent 12 }}
             {{- with .Values.publicOrigin }}

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install hooks check stack stack-down integration image image-optimizer chart
+.PHONY: help install hooks check stack stack-down integration image image-optimizer chart release-check
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -24,6 +24,9 @@ image-optimizer: ## Build the optimizer pod image
 
 chart: ## Lint and schema-check the Helm chart (needs helm and kubeconform)
 	./scripts/check-chart.sh
+
+release-check: ## Check package.json and Chart.yaml versions agree (TAG=vX.Y.Z also checks the tag)
+	node scripts/release-version.mjs $(TAG)
 
 hooks: ## Install the pre-push hook
 	./scripts/install-hooks.sh

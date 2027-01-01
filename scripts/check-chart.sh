@@ -7,7 +7,7 @@ helm lint "$CHART"
 for args in \
   "" \
   "--set cloudflared.enabled=true,cloudflared.tokenSecret.name=cf,ingress.enabled=true,ingress.host=x.example,ingress.tls.enabled=true,ingress.tls.secretName=tls" \
-  "--set garage.enabled=false,s3.endpoint=https://s3.example,s3.existingSecret=s3s,postgres.enabled=false,postgres.external.existingSecret=pg,networkPolicy.enabled=false" \
+  "--set garage.enabled=false,s3.endpoint=https://s3.example,s3.existingSecret=s3s,postgres.mode=external,postgres.external.existingSecret=pg,networkPolicy.enabled=false" \
   "--set garage.enabled=false,s3.endpoint=https://s3.example,s3.existingSecret=s3s"; do
   # shellcheck disable=SC2086
   helm template rel "$CHART" $args | kubeconform -strict -summary -kubernetes-version 1.31.0
@@ -83,8 +83,24 @@ lan=$(helm template rel "$CHART" "${BK[@]}" --set 'backup.offsite.cidrs={192.168
 grep -qF "192.168.1.20/32" <<<"$lan" && grep -qF "port: 9000" <<<"$lan" || fail "LAN off-site target not honoured"
 if helm template rel "$CHART" --set backup.enabled=true >/dev/null 2>&1; then fail "backup without an off-site target should fail"; fi
 if helm template rel "$CHART" --set backup.enabled=true,backup.offsite.endpoint=e,backup.offsite.bucket=b >/dev/null 2>&1; then fail "backup without an off-site secret should fail"; fi
-if helm template rel "$CHART" "${BK[@]}" --set postgres.enabled=false,postgres.external.existingSecret=pg >/dev/null 2>&1; then fail "backup with external Postgres should fail"; fi
+if helm template rel "$CHART" "${BK[@]}" --set postgres.mode=external,postgres.external.existingSecret=pg >/dev/null 2>&1; then fail "backup with external Postgres should fail"; fi
 # The scripts in the ConfigMap are the files in scripts/backup (a symlink to the chart's copy).
 [ "$(readlink scripts/backup)" = ../deploy/helm/trigram/files/backup ] || fail "scripts/backup must link to the chart's files/backup"
 for f in lib dump ship restore; do grep -qF "$(sed -n 2p "$CHART/files/backup/$f.sh")" <<<"$(doc ConfigMap backup-scripts <<<"$bk")" || fail "$f.sh missing from the ConfigMap"; done
+# The homelab values (TRI-116): what Argo CD renders. The CRD (CNPG Cluster) has no schema here, so missing schemas are skipped; chart-lint
+# enforces the AppProject and pod-security rules (no cluster-scoped kinds, no Secret, restricted pods, limits). The digest rule is advisory
+# until the homelab agent pins the database image (TODO-digest in values-homelab.yaml).
+HL=(-f "$CHART/values-homelab.yaml")
+helm template rel "$CHART" "${HL[@]}" | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.31.0
+helm template rel "$CHART" "${HL[@]}" | node scripts/chart-lint.mjs --homelab
+if digest=$(helm template rel "$CHART" "${HL[@]}" | node scripts/chart-lint.mjs --require-digest 2>&1); then :; else echo "note: $digest" | grep digest || true; fi
+hl=$(helm template rel "$CHART" "${HL[@]}")
+cl=$(awk -v RS='\n---\n' '$0 ~ "kind: Cluster\n"' <<<"$hl")
+grep -qF "Prune=false,Delete=false" <<<"$cl" || fail "CNPG Cluster must not be pruned or deleted by Argo CD"
+grep -A1 "name: DATABASE_URL" <<<"$hl" | grep -qF 'name: trigram-db-app, key: uri' || fail "app must read DATABASE_URL from trigram-db-app"
+grep -qF "maxUnavailable: 0" <<<"$hl" || fail "app rollout must keep maxUnavailable 0"
+grep -qF "cnpg-system" <<<"$hl" && grep -qF "port: 9187" <<<"$hl" || fail "database policy lacks the operator and monitoring rules"
+grep -qE "kind: (PersistentVolumeClaim|StatefulSet|CronJob)" <<<"$hl" && fail "homelab values must not render the chart's own Postgres, Garage or backup"
+if helm template rel "$CHART" --set postgres.mode=cnpg >/dev/null 2>&1; then fail "cnpg without an image should fail"; fi
+if helm template rel "$CHART" --set postgres.mode=bogus >/dev/null 2>&1; then fail "an unknown postgres.mode should fail"; fi
 echo "chart ok"

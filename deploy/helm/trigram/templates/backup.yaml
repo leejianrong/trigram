@@ -1,6 +1,6 @@
 {{- if .Values.backup.enabled }}
 {{- /* Nightly pg_dump and Garage bucket copy to a second location (TRI-51, docs/backup.md). */ -}}
-{{- if not (and .Values.postgres.enabled .Values.garage.enabled) }}{{ fail "backup.enabled backs up the in-chart Postgres and Garage; managed services have their own backups" }}{{ end }}
+{{- if not (and (eq .Values.postgres.mode "builtin") .Values.garage.enabled) }}{{ fail "backup.enabled backs up the in-chart Postgres and Garage; managed services have their own backups" }}{{ end }}
 {{- $o := .Values.backup.offsite }}
 {{- $name := printf "%s-backup" (include "trigram.name" .) }}
 apiVersion: v1
@@ -36,6 +36,7 @@ spec:
         spec:
           restartPolicy: Never
           automountServiceAccountToken: false
+          {{- include "trigram.affinity" . | nindent 10 }}
           enableServiceLinks: false
           {{- with .Values.imagePullSecrets }}
           imagePullSecrets: {{- toYaml . | nindent 12 }}

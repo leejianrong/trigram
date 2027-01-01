@@ -1,0 +1,35 @@
+{{- if eq .Values.postgres.mode "cnpg" }}
+{{- /* One CloudNativePG cluster per app (the operator is a platform service). Argo CD must never prune or delete it: that would drop the data. */ -}}
+{{- $c := .Values.postgres.cnpg }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "trigram.cnpgName" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  instances: {{ $c.instances }}
+  imageName: {{ required "postgres.cnpg.image is required when postgres.mode is cnpg (pin it by digest)" $c.image | quote }}
+  bootstrap:
+    initdb: { database: trigram, owner: trigram }
+  storage:
+    size: {{ $c.storage.size }}
+    {{- with $c.storage.storageClass }}
+    storageClass: {{ . }}
+    {{- end }}
+  resources: {{- toYaml $c.resources | nindent 4 }}
+  inheritedMetadata:
+    labels:
+      app.kubernetes.io/name: trigram-db
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: postgres
+  {{- if .Values.affinity.avoidControlPlane }}
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
+  {{- end }}
+{{- end }}

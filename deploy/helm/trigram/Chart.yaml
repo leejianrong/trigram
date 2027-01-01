@@ -3,4 +3,4 @@ name: trigram
 description: Trigram on k3s - the Node server, Postgres, Garage (S3) and an optional Cloudflare Tunnel (ADR-0011)
 type: application
 version: 0.1.0
-appVersion: "dev"
+appVersion: "0.1.0"

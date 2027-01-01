@@ -33,7 +33,28 @@ Passwords and keys live in the `<release>-trigram-secrets` Secret, created on fi
 Uploads need a Cloudflare Turnstile widget. Set `TURNSTILE_SECRET` (secret, via `dopbase`) and `TURNSTILE_SITE_KEY` (public) on the app container; see `docs/server.md`. On the Worker they are a secret (`wrangler secret put TURNSTILE_SECRET`) and a var. Until the secret is set, production refuses uploads (`captcha_unavailable`). The chart passes them to the app: `--set turnstile.siteKey=<site key>` and `--set turnstile.secret.name=<Secret>` (key `turnstile.secret.key`, default `secret`; create that Secret yourself, the chart never holds it). `scripts/check-chart.sh` asserts the env is wired. The chart also sets `OPTIMIZER_URL` (the optimizer Service) and `MEDIA_BUCKET` (`mediaBucket`, default `media`) on the app so uploads get processed.
 
 ## Moving a part to a cloud provider
-Turn the part off and point at the managed one: `postgres.enabled=false` with `postgres.external.existingSecret` (a Secret holding `DATABASE_URL`), and `garage.enabled=false` with `s3.endpoint`, `s3.bucket`, `s3.existingSecret`. Nothing else changes: the app only speaks Postgres and the S3 API.
+Turn the part off and point at the managed one: `postgres.mode=external` with `postgres.external.existingSecret` (a Secret holding `DATABASE_URL`), and `garage.enabled=false` with `s3.endpoint`, `s3.bucket`, `s3.existingSecret`. Nothing else changes: the app only speaks Postgres and the S3 API.
 
 ## Not covered here
 Backups and the restore drill: `docs/backup.md` (TRI-51; `backup.enabled` turns on the nightly job). Tunnel routes, DNS, cache rules and the HIT drill for media: `docs/cloudflare.md` (TRI-52). Seed media on Garage is still to do.
+
+## Homelab (Argo CD, TRI-116)
+The homelab installs the chart through Argo CD, with `deploy/helm/trigram/values-homelab.yaml` (release flow: `docs/releasing.md`). Argo's project allows no cluster-scoped objects, so the chart renders none (no Namespace, ClusterRole, CRD); `scripts/chart-lint.mjs` checks this and the pod-security rules in CI.
+
+What the values turn on and off:
+- `postgres.mode: cnpg`: the chart ships a CloudNativePG `Cluster` (`trigram-db`, local-path storage, image pinned by digest, annotated `Prune=false,Delete=false`). The operator creates the Secret `trigram-db-app`; the app reads `DATABASE_URL` from its `uri` key. The database pods get their own NetworkPolicy (app; `cnpg-system` on 8000 and 5432; `monitoring` on 9187). Other modes: `builtin` (StatefulSet, the default) and `external` (`postgres.external.existingSecret`).
+- `garage.enabled`, `backup.enabled`, `cloudflared.enabled` are false; `secrets.create: false` renders no Secret at all. Garage is a platform service (HOME-20) and not installed yet: `s3.endpoint` is a placeholder.
+- Ingress: Traefik, `trigram.home.arpa`, LAN only. No tunnel.
+- Every pod is pod-security `restricted` (non-root numeric uid, no privilege escalation, drop ALL, RuntimeDefault seccomp, read-only root with an emptyDir `/tmp`), has requests and limits, no service account token, and stays off control-plane nodes (`affinity.avoidControlPlane`). `networkPolicy.strict` adds default-deny plus the app's egress (DNS, database, S3, optimizer, public 443 for Turnstile) and `networkPolicy.ingressFromNamespaces` sets where Traefik runs.
+- The app Deployment rolls with `maxUnavailable: 0`. Migrations run at start under a lock and `/readyz` waits for them. Each release's migrations must stay compatible with the previous version (expand/contract, `docs/releasing.md`).
+
+Secrets, all created outside this chart and referenced by name:
+
+| Secret | Keys | Created by | Where it lives |
+|---|---|---|---|
+| `trigram-db-app` | `uri` | CloudNativePG operator | in cluster only |
+| `trigram-s3` | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | homelab agent | sealed (Sealed Secrets), in git |
+| `trigram-turnstile` | `TURNSTILE_SECRET` | Jian via `dopbase` | in cluster only, never in git |
+| `trigram-operator` | `OPERATOR_KEY` | Jian via `dopbase` | in cluster only, never in git |
+
+Values the homelab agent fills in `values-homelab.yaml` (marked `TODO`): the database image digest, the Garage endpoint once HOME-20 exists, `mediaPublicBase`, `turnstile.siteKey`, `operator.ids`, and the Traefik namespace if it is not `kube-system`.
