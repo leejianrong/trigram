@@ -1,6 +1,6 @@
 import type { Db } from "./db";
 import { ApiError } from "./errors";
-import { canEditPost } from "./groups";
+import { canEditPost, editDenied } from "./groups";
 import { goneError } from "./social";
 import { DEFAULT_DAILY_CAP, publishingEnabled } from "./scheduler";
 
@@ -34,7 +34,7 @@ const scheduled = (p: Row) => p.status === "draft" && p.publish_at !== null;
 /** Owner: schedule (or move) a draft. The owner changing the time clears any approval, so an agent cannot get a slot approved and then move it. Media is checked when it is due, not now: the optimizer may still be working. */
 export async function setSchedule(db: Db, who: string, postId: string, body: unknown, nowMs: number) {
   const p = await row(db, postId);
-  if (!(await canEditPost(db, who, p))) throw new ApiError("forbidden", "This is not your post");
+  if (!(await canEditPost(db, who, p, nowMs))) throw await editDenied(db, who, p, "This is not your post", nowMs);
   const at = parsePublishAt((body as { publish_at?: unknown } | null)?.publish_at, nowMs);
   await writeSchedule(db, p, at, nowMs, true);
   return { post_id: p.id, publish_at: at, approved: false };
@@ -49,7 +49,7 @@ async function writeSchedule(db: Db, p: Row, at: string, nowMs: number, clearApp
 /** Owner: back to a plain draft. Nothing to undo once it is published (409). */
 export async function clearSchedule(db: Db, who: string, postId: string, nowMs: number) {
   const p = await row(db, postId);
-  if (!(await canEditPost(db, who, p))) throw new ApiError("forbidden", "This is not your post");
+  if (!(await canEditPost(db, who, p, nowMs))) throw await editDenied(db, who, p, "This is not your post", nowMs);
   if (p.status !== "draft") throw new ApiError("conflict", "This post is already published");
   await db.prepare("UPDATE posts SET publish_at = NULL, approved_at = NULL, approved_by = NULL, updated_at = ? WHERE id = ? AND status = 'draft'").bind(iso(nowMs), p.id).run();
   return { post_id: p.id, publish_at: null };

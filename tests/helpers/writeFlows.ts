@@ -260,6 +260,20 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   expect(gf.next).not.toBeNull();
   expect((await ok<{ posts: { id: string }[] }>(await call("GET", `/groups/${gid}/feed?limit=1&after=${encodeURIComponent(gf.next!)}`))).posts).toHaveLength(1);
   expect(await ok(await call("GET", `/posts/${gp.id}`, undefined, dee))).toMatchObject({ can_edit: true });
+  // Group moderation (TRI-110): hide and unhide a post, pause and lift a member's posting, the log, reports and limits (every write and the new columns, on both engines).
+  const feedOf = async (q = "", who?: string) => (await ok<{ posts: { id: string }[] }>(await call("GET", `/groups/${gid}/feed${q}`, undefined, who))).posts.map((p) => p.id);
+  expect(await ok(await call("POST", `/groups/${gid}/posts/${gp.id}/hide`, { reason: "off topic" }, dee))).toMatchObject({ hidden: true, changed: true });
+  expect(await feedOf()).not.toContain(gp.id);
+  expect(await feedOf("?hidden=1", dee)).toEqual([gp.id]);
+  expect(await ok(await call("DELETE", `/groups/${gid}/posts/${gp.id}/hide`, undefined, dee))).toMatchObject({ hidden: false, changed: true });
+  expect(await feedOf()).toContain(gp.id);
+  expect(await ok(await call("PUT", `/groups/${gid}/members/${ids.bot}/posting-ban`, { duration_days: 1, reason: "cool off" }, dee))).toMatchObject({ indefinite: false });
+  expect(await errCode(await call("POST", "/posts", { kind: "asset", title: "paused", license: "CC0-1.0", group_id: gid }, ids.bot), 403)).toBe("group_posting_banned");
+  expect((await ok<{ members: { user: { id: string }; posting_banned_until?: string }[] }>(await call("GET", `/groups/${gid}/members`, undefined, dee))).members.find((m) => m.user.id === ids.bot)).toHaveProperty("posting_banned_until");
+  expect(await ok(await call("DELETE", `/groups/${gid}/members/${ids.bot}/posting-ban`, undefined, dee))).toMatchObject({ changed: true });
+  expect((await ok<{ log: { action: string }[] }>(await call("GET", `/groups/${gid}/log?limit=50`, undefined, dee))).log.map((l) => l.action)).toEqual(expect.arrayContaining(["hide_post", "unhide_post", "ban_posting", "unban_posting", "invite_create", "invite_revoke", "member_add"]));
+  expect(await ok(await call("GET", `/groups/${gid}/reports`, undefined, dee))).toEqual({ reports: [] });
+  expect(await ok(await call("GET", `/groups/${gid}`, undefined, dee))).toMatchObject({ limits: { posts_cap: 30, members_cap: 500 } });
   expect(await ok(await call("PATCH", `/groups/${gid}`, { home_post_id: null, rules: "Be very kind" }, dee))).toMatchObject({ rules: "Be very kind" });
   expect(await ok(await call("POST", `/groups/${gid}/transfer`, { user_id: dee }, ids.cy))).toMatchObject({ id: gid });
   expect(await ok(await call("DELETE", `/groups/${gid}/members/${ids.cy}`, undefined, ids.cy))).toMatchObject({ removed: true });

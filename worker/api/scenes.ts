@@ -2,7 +2,7 @@ import type { Db } from "./db";
 import { ApiError, type ErrorCode } from "./errors";
 import { creditLine } from "./library";
 import type { Bucket } from "./media";
-import { canEditPost } from "./groups";
+import { canEditPost, editDenied } from "./groups";
 import { getPost, type Post } from "./posts";
 import { hit } from "./ratelimit";
 import { goneError } from "./social";
@@ -41,18 +41,18 @@ export async function readCappedText(req: Request, max: number, what = "A scene"
 }
 
 /** The world post the caller can edit (their own, or their group's), or the right error (404, 410, 403, 422 for an asset post). */
-async function ownWorld(db: Db, postId: string, who: string): Promise<Post> {
+async function ownWorld(db: Db, postId: string, who: string, nowMs: number = Date.now()): Promise<Post> {
   const post = await getPost(db, postId);
   if (!post) throw new ApiError("not_found", "No such post");
   if (post.status === "removed") throw goneError();
-  if (!(await canEditPost(db, who, post))) throw new ApiError("forbidden", "This is not your post");
+  if (!(await canEditPost(db, who, post, nowMs))) throw await editDenied(db, who, post, "This is not your post", nowMs);
   if (post.kind !== "world") throw new ApiError("invalid_body", "Only a world post has a scene");
   return post;
 }
 
 /** PUT: stores a new immutable version of the post's scene. The document is validated and normalised (unknown fields dropped, numbers clamped); what is stored is the normalised JSON. */
-export async function putScene(db: Db, owner: string, postId: string, req: Request) {
-  const post = await ownWorld(db, postId, owner);
+export async function putScene(db: Db, owner: string, postId: string, req: Request, nowMs: number = Date.now()) {
+  const post = await ownWorld(db, postId, owner, nowMs);
   let scene: Scene;
   try {
     scene = parseSceneJson(await readCappedText(req, SCENE.maxDocBytes));
@@ -132,7 +132,7 @@ export const sceneAssetMeta = (a: FoundAsset) => ({ id: a.id, version: a.version
  * compile succeeds, by the same rules as an upload (a scheduled post waits for its time, an agent's for approval).
  */
 export async function publishScene(db: Db, uploads: Bucket, enqueue: ((mediaId: string) => void) | undefined, owner: string, postId: string, body: unknown, nowMs: number) {
-  const post = await ownWorld(db, postId, owner);
+  const post = await ownWorld(db, postId, owner, nowMs);
   if (!enqueue) throw new ApiError("not_supported", "Compiling scenes needs the optimizer pod, which this deployment does not have");
   const asked = (body as { version?: unknown } | null)?.version;
   if (asked !== undefined && (typeof asked !== "number" || !Number.isInteger(asked) || asked < 1)) throw new ApiError("invalid_body", "version must be a whole number from 1");

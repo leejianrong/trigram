@@ -65,7 +65,7 @@ const COLS = `a.id, a.version, a.post_id, a.owner_id, a.title, a.description, a.
   u.handle AS u_handle, m.optimized_key AS m_key, m.poster_key AS m_poster, m.bytes_optimized AS m_bytes`;
 const FROM = "FROM assets a JOIN posts p ON p.id = a.post_id JOIN users u ON u.id = a.owner_id LEFT JOIN users cb ON cb.id = p.created_by JOIN media m ON m.id = a.glb_media_id";
 /** What a viewer may see of an asset row: the post is published, the owner is active, the version is not removed and its delivered files exist. */
-const LIVE = "a.removed_at IS NULL AND p.status = 'published' AND u.disabled_at IS NULL AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL";
+const LIVE = "a.removed_at IS NULL AND p.status = 'published' AND p.group_hidden_at IS NULL AND u.disabled_at IS NULL AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL";
 
 const card = (r: Row) => ({
   id: r.id, version: Number(r.version), post_id: r.post_id, title: r.title, description: r.description, tags: JSON.parse(r.tags) as string[], licence: r.licence, credit_line: creditLine(r),

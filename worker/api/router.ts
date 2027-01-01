@@ -20,7 +20,8 @@ import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access
 import { setRepost, parseQuote } from "./reposts";
 import { approvePost, adminSchedule, clearSchedule, mySchedule, parsePublishAt, reschedulePost, setDailyCap, setPaused, setPublishing, setSchedule } from "./schedule";
 import { lineage, listRemixes, remixFields, remixWorld } from "./remix";
-import { createGroup, createInvite, deleteGroup, groupFeed, joinGroup, listInvites, revokeInvite, getGroup, listMembers, postOwner, removeMember, setMember, transferGroup, updateGroup, userGroups, canEditPost } from "./groups";
+import { groupLog, groupReports, hidePost, liftPostingBan, setPostingBan, unhidePost } from "./groupMod";
+import { createGroup, createInvite, deleteGroup, groupFeed, joinGroup, listInvites, revokeInvite, getGroup, listMembers, postOwner, removeMember, setMember, transferGroup, updateGroup, userGroups, canEditPost, editDenied } from "./groups";
 import { getAssetDoc, putAssetDoc } from "./assetDocs";
 import { getScene, publishScene, putScene, sceneFields } from "./scenes";
 import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
@@ -221,7 +222,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
         const me = mustAuth(auth);
         const b = await readJson(req);
         await ensureDevUser(env.DB, me);
-        const owner = await postOwner(env.DB, me, (b as { group_id?: unknown } | null)?.group_id); // the caller, or a group they can post in (ADR-0016)
+        const owner = await postOwner(env.DB, me, (b as { group_id?: unknown } | null)?.group_id, now); // the caller, or a group they can post in (ADR-0016)
         const at = (b as { publish_at?: unknown } | null)?.publish_at; // schedule at creation: the optimizer then leaves it a draft instead of publishing at once
         const when = at === undefined || at === null ? null : parsePublishAt(at, now);
         const created = await createPost(env.DB, owner, parseNewPost(b), undefined, me.id);
@@ -289,16 +290,24 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       await ensureDevUser(env.DB, me);
       return json(await createGroup(env.DB, me, await readJson(req), now), 201);
     }
-    const gr = /^\/groups\/([\w-]+)(?:\/(members|transfer|invites|join|feed)(?:\/([\w-]+))?)?$/.exec(path);
+    const gr = /^\/groups\/([\w-]+)(?:\/(members|transfer|invites|join|feed|log|reports|posts)(?:\/([\w-]+))?(?:\/(posting-ban|hide))?)?$/.exec(path);
     if (gr) {
-      const [, gid, sub, uid] = gr as unknown as [string, string, string | undefined, string | undefined];
+      const [, gid, sub, uid, act] = gr as unknown as [string, string, string | undefined, string | undefined, string | undefined];
       if (!sub) {
-        if (method === "GET") return json(await getGroup(env.DB, gid, auth?.id));
-        if (method === "PATCH") return json(await updateGroup(env.DB, mustAuth(auth), gid, await readJson(req)));
+        if (method === "GET") return json(await getGroup(env.DB, gid, auth?.id, now));
+        if (method === "PATCH") return json(await updateGroup(env.DB, mustAuth(auth), gid, await readJson(req), now));
         if (method === "DELETE") return json(await deleteGroup(env.DB, mustAuth(auth), gid, now));
       } else if (sub === "members" && !uid) {
-        if (method === "GET") return json(await listMembers(env.DB, gid, Number(url.searchParams.get("limit")), url.searchParams.get("after")));
-      } else if (sub === "members") {
+        if (method === "GET") return json(await listMembers(env.DB, gid, Number(url.searchParams.get("limit")), url.searchParams.get("after"), auth?.id, now));
+      } else if (sub === "members" && act === "posting-ban") {
+        if (method === "PUT") return json(await setPostingBan(env.DB, mustAuth(auth), gid, uid!, await req.json().catch(() => ({})), now));
+        if (method === "DELETE") return json(await liftPostingBan(env.DB, mustAuth(auth), gid, uid!, now));
+      } else if (sub === "posts" && uid && act === "hide") {
+        if (method === "POST") return json(await hidePost(env.DB, mustAuth(auth), gid, uid, await req.json().catch(() => ({})), now));
+        if (method === "DELETE") return json(await unhidePost(env.DB, mustAuth(auth), gid, uid, now));
+      } else if (sub === "log" && !uid && method === "GET") return json(await groupLog(env.DB, mustAuth(auth), gid, Number(url.searchParams.get("limit")), url.searchParams.get("before")));
+      else if (sub === "reports" && !uid && method === "GET") return json(await groupReports(env.DB, mustAuth(auth), gid));
+      else if (sub === "members" && !act) {
         if (method === "PUT") {
           const me = mustAuth(auth);
           await ensureDevUser(env.DB, me);
@@ -306,13 +315,13 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
           return json(res, "created" in res && res.created ? 201 : 200);
         }
         if (method === "DELETE") return json(await removeMember(env.DB, mustAuth(auth), gid, uid!, now));
-      } else if (sub === "feed" && !uid && method === "GET") return json(await groupFeed(env.DB, gid, Number(url.searchParams.get("limit")), url.searchParams.get("after"), auth?.id, parseAgents(url.searchParams) === "hide"));
+      } else if (sub === "feed" && !uid && method === "GET") return json(await groupFeed(env.DB, gid, Number(url.searchParams.get("limit")), url.searchParams.get("after"), auth?.id, parseAgents(url.searchParams) === "hide", url.searchParams.get("hidden") === "1"));
       else if (sub === "invites" && !uid) {
         if (method === "POST") { const me = mustAuth(auth); await ensureDevUser(env.DB, me); return json(await createInvite(env.DB, me, gid, await req.json().catch(() => ({})), now), 201); }
         if (method === "GET") return json(await listInvites(env.DB, mustAuth(auth), gid, now));
       } else if (sub === "invites" && method === "DELETE") return json(await revokeInvite(env.DB, mustAuth(auth), gid, uid!, now));
       else if (sub === "join" && !uid && method === "POST") { const me = mustAuth(auth); await ensureDevUser(env.DB, me); return json(await joinGroup(env.DB, me, gid, await readJson(req), now)); }
-      else if (sub === "transfer" && !uid && method === "POST") return json(await transferGroup(env.DB, mustAuth(auth), gid, await readJson(req)));
+      else if (sub === "transfer" && !uid && method === "POST") return json(await transferGroup(env.DB, mustAuth(auth), gid, await readJson(req), now));
       throw new ApiError("method_not_allowed", `${method} is not supported here`);
     }
 
@@ -422,7 +431,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (method !== "PUT") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const me = mustAuth(auth);
       await ensureDevUser(env.DB, me);
-      return json(await putScene(env.DB, me.id, sn[1]!, req), 201);
+      return json(await putScene(env.DB, me.id, sn[1]!, req, now), 201);
     }
     const sp2 = /^\/posts\/([\w-]+)\/publish-scene$/.exec(path);
     if (sp2) {
@@ -441,7 +450,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
         const me = mustAuth(auth);
         if (post?.status === "removed") throw goneError();
         if (!post) throw new ApiError("not_found", "No such post");
-        if (!(await canEditPost(env.DB, me, post))) throw new ApiError("forbidden", "This is not your post");
+        if (!(await canEditPost(env.DB, me, post, now))) throw await editDenied(env.DB, me, post, "This is not your post", now);
         const patch = await readJson(req);
         const updated = await updatePost(env.DB, post, patch, now, me.id);
         await syncLibrary(env.DB, post.id, { withdraw: (patch as { library?: { add?: unknown } }).library?.add === false });
@@ -462,7 +471,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const post = await getPost(env.DB, up[1]!);
       if (!post) throw new ApiError("not_found", "No such post");
       if (post.status === "removed") throw goneError();
-      if (!(await canEditPost(env.DB, me, post))) throw new ApiError("forbidden", "This is not your post");
+      if (!(await canEditPost(env.DB, me, post, now))) throw await editDenied(env.DB, me, post, "This is not your post", now);
       const nm = parseNewMedia(await readJson(req));
       await requireHuman(req, env, me.kind);
       await checkQuota(env.DB, post.owner_id, nm.bytes, now, me.id);
@@ -478,7 +487,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const post = await getPost(env.DB, imp[1]!);
       if (!post) throw new ApiError("not_found", "No such post");
       if (post.status === "removed") throw goneError();
-      if (!(await canEditPost(env.DB, me, post))) throw new ApiError("forbidden", "This is not your post");
+      if (!(await canEditPost(env.DB, me, post, now))) throw await editDenied(env.DB, me, post, "This is not your post", now);
       const url = parseImportUrl(((await readJson(req)) as { url?: unknown } | null)?.url);
       await requireHuman(req, env, me.kind);
       const { res, bytes } = await fetchImport(env.fetch ?? fetch, url);
@@ -498,7 +507,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const post = media && (await getPost(env.DB, media.post_id));
       if (!media || !post) throw new ApiError("not_found", "No such upload");
       if (post.status === "removed") throw goneError();
-      if (!(await canEditPost(env.DB, me, post))) throw new ApiError("forbidden", "This is not your upload");
+      if (!(await canEditPost(env.DB, me, post, now))) throw await editDenied(env.DB, me, post, "This is not your upload", now);
       const done = await storeOriginal(env.DB, env.UPLOADS, media, req);
       env.afterUpload?.(done.id);
       return json({ media_id: done.id, bytes: done.bytes_original, uploaded_at: done.uploaded_at });

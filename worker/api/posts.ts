@@ -71,7 +71,7 @@ export const publicUrl = (key: string): string | null => (mediaPublicBase ? `${m
 type Row = Omit<Post, "created_by" | "download_allowed" | "tags" | "liked" | "reposted" | "media" | "approved" | "library" | "remix_allowed" | "remix_enabled"> & {
   created_by: string | null; cb_id: string | null; cb_handle: string | null; cb_name: string | null; cb_kind: "human" | "agent" | "group" | null;
   remix_allowed: number; sa_locked: number; forked_from_post: string | null; forked_from_version: number | null; lineage_depth: number; root_post: string | null;
-  lib_add: number; in_feed: number; approved_at: string | null; approved_by: string | null; download_allowed: number; tags: string; liked: number | null; reposted: number | null;
+  lib_add: number; in_feed: number; group_hidden_at: string | null; group_hidden_by: string | null; group_hidden_reason: string | null; approved_at: string | null; approved_by: string | null; download_allowed: number; tags: string; liked: number | null; reposted: number | null;
   m_key: string | null; m_poster: string | null; m_format: PostMedia["format"] | null; m_bytes: number | null; m_triangles: number | null; m_splats: number | null;
 };
 /** Only the optimizer's output: a row with no optimized file and poster (still processing, or failed) has no media. */
@@ -80,8 +80,8 @@ const toMedia = (r: Row): PostMedia | null =>
     ? { format: r.m_format, url: `${mediaPublicBase}/${r.m_key}`, bytes: Number(r.m_bytes), poster_url: `${mediaPublicBase}/${r.m_poster}`, ...(r.m_triangles !== null ? { triangles: Number(r.m_triangles) } : {}), ...(r.m_splats !== null ? { splats: Number(r.m_splats) } : {}) }
     : null;
 const toPost = (r: Row): Post => {
-  const { created_by, cb_id, cb_handle, cb_name, cb_kind, liked, reposted, lib_add, in_feed, remix_allowed, sa_locked, forked_from_post, forked_from_version, lineage_depth, root_post, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, ...rest } = r;
-  void created_by; void approved_by; void sa_locked; void forked_from_post; void forked_from_version; void lineage_depth; void root_post; void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
+  const { created_by, cb_id, cb_handle, cb_name, cb_kind, liked, reposted, lib_add, in_feed, remix_allowed, sa_locked, forked_from_post, forked_from_version, lineage_depth, root_post, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, group_hidden_at, group_hidden_by, group_hidden_reason, ...rest } = r;
+  void created_by; void approved_by; void group_hidden_at; void group_hidden_by; void group_hidden_reason; void sa_locked; void forked_from_post; void forked_from_version; void lineage_depth; void root_post; void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
   const by = cb_id ? { id: cb_id, handle: cb_handle!, display_name: cb_name!, kind: cb_kind! } : { id: r.owner_id, handle: r.owner_handle, display_name: r.owner_name, kind: r.owner_kind }; // NULL created_by: the owner did it
   return { ...rest, created_by: by, remix_enabled: Number(remix_allowed) === 1, remix_allowed: Number(remix_allowed) === 1 && REMIX_LICENCES.includes(r.license), remixes: Number(r.remixes), library: { add: Number(lib_add) === 1, in_feed: Number(in_feed) === 1 }, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
 };
@@ -155,11 +155,11 @@ export async function getPost(db: Db, id: string, viewer?: string): Promise<Post
 }
 
 export async function listPublished(db: Db, limit = 50, viewer?: string): Promise<Post[]> {
-  const { results } = await db.prepare(`${SELECT(viewer)} WHERE p.status = 'published' AND p.in_feed = 1 ORDER BY p.created_at DESC, p.id LIMIT ?`).bind(...viewerBind(viewer), Math.min(limit, 100)).all<Row>();
+  const { results } = await db.prepare(`${SELECT(viewer)} WHERE p.status = 'published' AND p.in_feed = 1 AND p.group_hidden_at IS NULL ORDER BY p.created_at DESC, p.id LIMIT ?`).bind(...viewerBind(viewer), Math.min(limit, 100)).all<Row>();
   return results.map(toPost);
 }
 
-const DELIVERED = "p.status = 'published' AND p.in_feed = 1 AND u.disabled_at IS NULL AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL AND m.format IS NOT NULL";
+const DELIVERED = "p.status = 'published' AND p.in_feed = 1 AND p.group_hidden_at IS NULL AND u.disabled_at IS NULL AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL AND m.format IS NOT NULL";
 
 /** The newest `n` published posts with delivered media by accounts that are not disabled: the window the feed ranks (TRI-17). Counts come from the same SELECT as every other post read. */
 export async function listFeedWindow(db: Db, n: number, viewer?: string): Promise<Post[]> {
@@ -176,7 +176,7 @@ const REPOST_JOIN = " JOIN reposts r ON r.post_id = p.id JOIN users ru2 ON ru2.i
 
 /** One user's reposts, newest first. Only originals that are published, not removed and by an active account; a removed post vanishes with its takedown. */
 export async function listRepostsBy(db: Db, userId: string, limit = 100, viewer?: string): Promise<RepostedPost[]> {
-  const { results } = await db.prepare(`${SELECT(viewer, REPOST_COLS, REPOST_JOIN)} WHERE r.user_id = ? AND p.status = 'published' AND p.in_feed = 1 AND u.disabled_at IS NULL ORDER BY r.created_at DESC, r.id LIMIT ?`).bind(...viewerBind(viewer), userId, Math.min(limit, 100)).all<RepostRow>();
+  const { results } = await db.prepare(`${SELECT(viewer, REPOST_COLS, REPOST_JOIN)} WHERE r.user_id = ? AND p.status = 'published' AND p.in_feed = 1 AND p.group_hidden_at IS NULL AND u.disabled_at IS NULL ORDER BY r.created_at DESC, r.id LIMIT ?`).bind(...viewerBind(viewer), userId, Math.min(limit, 100)).all<RepostRow>();
   return results.map(toReposted);
 }
 
@@ -189,7 +189,7 @@ export async function listFollowedReposts(db: Db, viewer: string, n: number): Pr
 /** Direct forks of a world (TRI-63): published, author active, newest first. `from` is the last row of the previous page. */
 export async function listForks(db: Db, postId: string, limit: number, from: { at: string; id: string } | null, viewer?: string): Promise<Post[]> {
   const { results } = await db
-    .prepare(`${SELECT(viewer)} WHERE p.forked_from_post = ? AND p.status = 'published' AND u.disabled_at IS NULL${from ? " AND (p.created_at < ? OR (p.created_at = ? AND p.id > ?))" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
+    .prepare(`${SELECT(viewer)} WHERE p.forked_from_post = ? AND p.status = 'published' AND p.group_hidden_at IS NULL AND u.disabled_at IS NULL${from ? " AND (p.created_at < ? OR (p.created_at = ? AND p.id > ?))" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
     .bind(...viewerBind(viewer), postId, ...(from ? [from.at, from.at, from.id] : []), limit)
     .all<Row>();
   return results.map(toPost);
@@ -198,16 +198,16 @@ export async function listForks(db: Db, postId: string, limit: number, from: { a
 /** Published and draft posts of one owner, newest first. Pass `publishedOnly` for anyone but the owner. */
 export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolean, limit = 100, viewer?: string, hideAgents = false): Promise<Post[]> {
   const { results } = await db
-    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ?${publishedOnly ? " AND p.status = 'published' AND p.in_feed = 1" : " AND p.status != 'removed'"}${hideAgents ? " AND u.kind != 'agent' AND (cb.kind IS NULL OR cb.kind != 'agent')" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
+    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ?${publishedOnly ? " AND p.status = 'published' AND p.in_feed = 1 AND p.group_hidden_at IS NULL" : " AND p.status != 'removed'"}${hideAgents ? " AND u.kind != 'agent' AND (cb.kind IS NULL OR cb.kind != 'agent')" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
     .bind(...viewerBind(viewer), ownerId, Math.min(limit, 100))
     .all<Row>();
   return results.map(toPost);
 }
 
 /** A group's published posts (TRI-109), newest first, paged by `from` (the last row of the previous page). Same filters as a profile list, `created_by` included for the AI filter. */
-export async function listGroupPosts(db: Db, groupId: string, limit: number, from: { at: string; id: string } | null, viewer?: string, hideAgents = false): Promise<Post[]> {
+export async function listGroupPosts(db: Db, groupId: string, limit: number, from: { at: string; id: string } | null, viewer?: string, hideAgents = false, hidden = false): Promise<Post[]> {
   const { results } = await db
-    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ? AND p.status = 'published' AND p.in_feed = 1${hideAgents ? " AND u.kind != 'agent' AND (cb.kind IS NULL OR cb.kind != 'agent')" : ""}${from ? " AND (p.created_at < ? OR (p.created_at = ? AND p.id > ?))" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
+    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ? AND p.status = 'published' AND ${hidden ? "p.group_hidden_at IS NOT NULL" : "p.in_feed = 1 AND p.group_hidden_at IS NULL"}${hideAgents ? " AND u.kind != 'agent' AND (cb.kind IS NULL OR cb.kind != 'agent')" : ""}${from ? " AND (p.created_at < ? OR (p.created_at = ? AND p.id > ?))" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
     .bind(...viewerBind(viewer), groupId, ...(from ? [from.at, from.at, from.id] : []), limit)
     .all<Row>();
   return results.map(toPost);

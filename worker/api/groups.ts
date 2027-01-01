@@ -6,6 +6,7 @@ import { can, ROLES, type GroupRole } from "../groupRoles";
 import { GROUPS, RATE } from "../limits";
 import { randomSecret, sha256Hex } from "./auth";
 import { listGroupPosts } from "./posts";
+import { groupLimits, hiddenFacts, logGroup, postingBan } from "./groupMod";
 
 /** Groups (TRI-108, ADR-0016, docs/groups.md). A group is a `users` row of kind 'group' with a `groups` detail row; memberships say who acts for it. */
 
@@ -27,28 +28,39 @@ const idOf = (w: Who | null | undefined) => (typeof w === "string" ? w : w?.id);
  * calls this instead (a test scans `worker/` for the old comparison). True for the account that owns it, or for a member of the owning group whom `can(role, 'edit_post')` allows:
  * owners and moderators on any post of the group, a plain member only on posts they created. `created_by` is read from the row when the caller's copy of the post lacks it.
  */
-export async function canEditPost(db: Db, user: Who | null | undefined, post: { id: string; owner_id: string; created_by?: string | { id: string } | null }): Promise<boolean> {
+export async function canEditPost(db: Db, user: Who | null | undefined, post: { id: string; owner_id: string; created_by?: string | { id: string } | null }, nowMs: number = Date.now()): Promise<boolean> {
   const uid = idOf(user);
   if (!uid) return false;
   if (post.owner_id === uid) return true;
   const role = await roleOf(db, post.owner_id, uid);
   if (!role) return false;
+  if (await postingBan(db, post.owner_id, uid, nowMs)) return false; // a paused member cannot edit or publish as the group (78c); reading is not affected
   if (role !== "member") return can(role, "edit_post");
   const by = post.created_by !== undefined ? post.created_by : (await db.prepare("SELECT created_by FROM posts WHERE id = ?").bind(post.id).first<{ created_by: string | null }>())?.created_by;
   return can(role, "edit_post", { own: (typeof by === "object" && by !== null ? by.id : by) === uid });
 }
 
+/** The error for a refused edit: `group_posting_banned` (with the end of the pause) for a paused member of the owning group, else plain 403. */
+export async function editDenied(db: Db, user: Who | null | undefined, post: { owner_id: string }, message: string, nowMs: number = Date.now()): Promise<ApiError> {
+  const uid = idOf(user);
+  const until = uid ? await postingBan(db, post.owner_id, uid, nowMs) : null;
+  return until ? bannedError(until) : new ApiError("forbidden", message);
+}
+const bannedError = (until: string) => new ApiError("group_posting_banned", "A group moderator has paused your posting in this group", { until });
+
 /** The account a new post is published as: the caller, or the group named by `group_id` when the caller may post in it. */
-export async function postOwner(db: Db, me: Auth, groupId: unknown): Promise<string> {
+export async function postOwner(db: Db, me: Auth, groupId: unknown, nowMs: number = Date.now()): Promise<string> {
   if (groupId === undefined || groupId === null) return me.id;
   if (typeof groupId !== "string" || !ID.test(groupId)) throw new ApiError("invalid_body", "group_id must be a group id");
   await activeGroup(db, groupId);
   if (!can(await roleOf(db, groupId, me.id), "post")) throw new ApiError("forbidden", "You are not a member of this group, so you cannot post as it");
+  const until = await postingBan(db, groupId, me.id, nowMs);
+  if (until) throw bannedError(until);
   return groupId;
 }
 
 interface GroupRow { id: string; handle: string; display_name: string; created_at: string; rules: string; home_post_id: string | null; created_by: string }
-async function activeGroup(db: Db, id: string): Promise<GroupRow> {
+export async function activeGroup(db: Db, id: string): Promise<GroupRow> {
   const g = await db.prepare("SELECT u.id, u.handle, u.display_name, u.created_at, g.rules, g.home_post_id, g.created_by FROM users u JOIN groups g ON g.id = u.id WHERE u.id = ? AND u.kind = 'group' AND u.disabled_at IS NULL").bind(id).first<GroupRow>();
   if (!g) throw new ApiError("not_found", "No such group");
   return g;
@@ -56,13 +68,13 @@ async function activeGroup(db: Db, id: string): Promise<GroupRow> {
 const count = async (db: Db, sql: string, ...v: unknown[]) => Number((await db.prepare(sql).bind(...v).first<{ n: number }>())!.n);
 
 /** GET /groups/:id: public. `my_role` only when signed in and a member. */
-export async function getGroup(db: Db, id: string, viewer?: string) {
+export async function getGroup(db: Db, id: string, viewer?: string, nowMs: number = Date.now()) {
   const g = await activeGroup(db, id);
   const members = await count(db, "SELECT COUNT(*) AS n FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.group_id = ? AND u.disabled_at IS NULL", id);
   const followers = await count(db, "SELECT COUNT(*) AS n FROM follows f JOIN users u ON u.id = f.follower_id WHERE f.followee_id = ? AND u.disabled_at IS NULL", id);
   const home = g.home_post_id ? await db.prepare("SELECT id, title, kind FROM posts WHERE id = ? AND status = 'published'").bind(g.home_post_id).first<{ id: string; title: string; kind: string }>() : null;
   const my_role = viewer ? await roleOf(db, id, viewer) : null;
-  return { id: g.id, handle: g.handle, name: g.display_name, display_name: g.display_name, kind: "group" as const, rules: g.rules, members, followers, home_post_id: g.home_post_id, home_world: home, created_by: g.created_by, created_at: g.created_at, ...(viewer ? { my_role } : {}) };
+  return { id: g.id, handle: g.handle, name: g.display_name, display_name: g.display_name, kind: "group" as const, rules: g.rules, members, followers, home_post_id: g.home_post_id, home_world: home, created_by: g.created_by, created_at: g.created_at, ...(viewer ? { my_role } : {}), ...(can(my_role, "remove_from_group") ? { limits: await groupLimits(db, id, nowMs) } : {}) };
 }
 
 const text = (v: unknown, name: string, min: number, max: number): string => {
@@ -100,7 +112,7 @@ export async function createGroup(db: Db, me: Auth, body: unknown, nowMs: number
 }
 
 /** PATCH /groups/:id: `name` and `rules` need edit_rules, `home_post_id` needs set_home (a post the group owns, or null to clear). */
-export async function updateGroup(db: Db, me: Auth, id: string, body: unknown) {
+export async function updateGroup(db: Db, me: Auth, id: string, body: unknown, nowMs: number = Date.now()) {
   await activeGroup(db, id);
   const role = await roleOf(db, id, me.id);
   const b = obj(body);
@@ -122,21 +134,24 @@ export async function updateGroup(db: Db, me: Auth, id: string, body: unknown) {
   }
   if (rules !== undefined) await db.prepare("UPDATE groups SET rules = ? WHERE id = ?").bind(rules, id).run();
   if (home !== undefined) await db.prepare("UPDATE groups SET home_post_id = ? WHERE id = ?").bind(home, id).run();
-  return getGroup(db, id, me.id);
+  if (name !== undefined || rules !== undefined) await logGroup(db, id, me.id, "rules_edit", "group", id, [name !== undefined && "name", rules !== undefined && "rules"].filter(Boolean).join(" and "), nowMs);
+  if (home !== undefined) await logGroup(db, id, me.id, "set_home", "post", home ?? "", home ? "" : "cleared", nowMs);
+  return getGroup(db, id, me.id, nowMs);
 }
 
 /** GET /groups/:id/members: public, in join order, paged by `after` (the `next` of the previous page). Each member carries the account kind, for the AI label. */
-export async function listMembers(db: Db, id: string, limitParam: number, after: string | null) {
+export async function listMembers(db: Db, id: string, limitParam: number, after: string | null, viewer?: string, nowMs: number = Date.now()) {
   await activeGroup(db, id);
+  const mod = !!viewer && can(await roleOf(db, id, viewer), "remove_from_group"); // who is paused is for moderators
   const limit = Math.max(1, Math.min(limitParam || GROUPS.pageSize, GROUPS.pageSize));
   const cur = after === null ? null : /^(.+)~([\w-]+)$/.exec(after);
   if (after !== null && !cur) throw new ApiError("invalid_cursor", "after must be the next value of the previous page");
   const { results } = await db
-    .prepare(`SELECT m.user_id, m.role, m.joined_at, u.handle, u.display_name, u.kind FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.group_id = ? AND u.disabled_at IS NULL${cur ? " AND (m.joined_at > ? OR (m.joined_at = ? AND m.user_id > ?))" : ""} ORDER BY m.joined_at, m.user_id LIMIT ?`)
+    .prepare(`SELECT m.user_id, m.role, m.joined_at, m.posting_banned_until, m.ban_reason, u.handle, u.display_name, u.kind FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.group_id = ? AND u.disabled_at IS NULL${cur ? " AND (m.joined_at > ? OR (m.joined_at = ? AND m.user_id > ?))" : ""} ORDER BY m.joined_at, m.user_id LIMIT ?`)
     .bind(id, ...(cur ? [cur[1], cur[1], cur[2]] : []), limit + 1)
-    .all<{ user_id: string; role: GroupRole; joined_at: string; handle: string; display_name: string; kind: "human" | "agent" }>();
+    .all<{ user_id: string; role: GroupRole; joined_at: string; posting_banned_until: string | null; ban_reason: string | null; handle: string; display_name: string; kind: "human" | "agent" }>();
   const page = results.slice(0, limit);
-  return { members: page.map((r) => ({ user: { id: r.user_id, handle: r.handle, display_name: r.display_name, kind: r.kind }, role: r.role, joined_at: r.joined_at })), next: results.length > limit ? `${page[page.length - 1]!.joined_at}~${page[page.length - 1]!.user_id}` : null };
+  return { members: page.map((r) => ({ user: { id: r.user_id, handle: r.handle, display_name: r.display_name, kind: r.kind }, role: r.role, joined_at: r.joined_at, ...(mod && r.posting_banned_until && r.posting_banned_until > iso(nowMs) ? { posting_banned_until: r.posting_banned_until, ban_reason: r.ban_reason ?? "" } : {}) })), next: results.length > limit ? `${page[page.length - 1]!.joined_at}~${page[page.length - 1]!.user_id}` : null };
 }
 
 /**
@@ -162,6 +177,7 @@ export async function setMember(db: Db, me: Auth, groupId: string, userId: strin
   if (old === null && (await count(db, "SELECT COUNT(*) AS n FROM memberships WHERE group_id = ?", groupId)) >= GROUPS.maxMembers) throw new ApiError("conflict", `A group has at most ${GROUPS.maxMembers} members`);
   if (old === null) await db.prepare("INSERT INTO memberships (group_id, user_id, role, joined_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(groupId, userId, role, iso(nowMs)).run();
   else await db.prepare("UPDATE memberships SET role = ? WHERE group_id = ? AND user_id = ?").bind(role, groupId, userId).run();
+  await logGroup(db, groupId, me.id, old === null ? "member_add" : "role_change", "user", userId, old === null ? role : `${old} to ${role}`, nowMs);
   const row = (await db.prepare("SELECT joined_at FROM memberships WHERE group_id = ? AND user_id = ?").bind(groupId, userId).first<{ joined_at: string }>())!;
   return { group_id: groupId, user_id: userId, role: role as GroupRole, joined_at: row.joined_at, changed: true, created: old === null };
 }
@@ -178,11 +194,12 @@ export async function removeMember(db: Db, me: Auth, groupId: string, userId: st
     if (!(await hit(db, `gm:${me.id}`, RATE.groupChangesPerHour, 3600, nowMs))) throw new ApiError("rate_limited", `You can change at most ${RATE.groupChangesPerHour} memberships an hour`);
   }
   await db.prepare("DELETE FROM memberships WHERE group_id = ? AND user_id = ?").bind(groupId, userId).run();
+  if (userId !== me.id) await logGroup(db, groupId, me.id, "kick", "user", userId, target, nowMs);
   return { group_id: groupId, user_id: userId, removed: true };
 }
 
 /** POST /groups/:id/transfer {user_id}: a current member (a person, never an agent) becomes the owner and the old owner becomes a moderator. */
-export async function transferGroup(db: Db, me: Auth, groupId: string, body: unknown) {
+export async function transferGroup(db: Db, me: Auth, groupId: string, body: unknown, nowMs: number = Date.now()) {
   await activeGroup(db, groupId);
   if (!can(await roleOf(db, groupId, me.id), "transfer_owner")) throw new ApiError("forbidden", "Only the owner can transfer the group");
   const to = obj(body).user_id;
@@ -193,7 +210,8 @@ export async function transferGroup(db: Db, me: Auth, groupId: string, body: unk
   if (u?.kind !== "human") throw new ApiError("agent_cannot_moderate", "An agent account cannot own a group");
   await db.prepare("UPDATE memberships SET role = 'owner' WHERE group_id = ? AND user_id = ?").bind(groupId, to).run();
   await db.prepare("UPDATE memberships SET role = 'moderator' WHERE group_id = ? AND user_id = ?").bind(groupId, me.id).run();
-  return getGroup(db, groupId, me.id);
+  await logGroup(db, groupId, me.id, "transfer", "user", to, "", nowMs);
+  return getGroup(db, groupId, me.id, nowMs);
 }
 
 /** DELETE /groups/:id: owner only, and only while the group owns no published post (409 group_not_empty). The account is disabled and its memberships go; the row stays so ids and history stay valid. */
@@ -243,6 +261,7 @@ export async function createInvite(db: Db, me: Auth, groupId: string, body: unkn
   const token = randomSecret("gi_");
   const expires_at = iso(nowMs + days * DAY);
   await db.prepare("INSERT INTO group_invites (id, group_id, token_hash, role, max_uses, uses, expires_at, created_by, created_at) VALUES (?, ?, ?, 'member', ?, 0, ?, ?, ?)").bind(id, groupId, await sha256Hex(token), max_uses, expires_at, me.id, iso(nowMs)).run();
+  await logGroup(db, groupId, me.id, "invite_create", "invite", id, `${max_uses} uses, ${days} days`, nowMs);
   return { id, group_id: groupId, max_uses, uses: 0, expires_at, link: `/g/${groupId}#invite=${token}` };
 }
 
@@ -260,7 +279,8 @@ export async function revokeInvite(db: Db, me: Auth, groupId: string, inviteId: 
   if (!can(await roleOf(db, groupId, me.id), "invite")) throw new ApiError("forbidden", "Only an owner or moderator can revoke invites");
   const r = await db.prepare("SELECT id FROM group_invites WHERE id = ? AND group_id = ?").bind(inviteId, groupId).first();
   if (!r) throw new ApiError("not_found", "No such invite");
-  await db.prepare("UPDATE group_invites SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").bind(iso(nowMs), inviteId).run();
+  const revoked = await db.prepare("UPDATE group_invites SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").bind(iso(nowMs), inviteId).run();
+  if (revoked.meta.changes > 0) await logGroup(db, groupId, me.id, "invite_revoke", "invite", inviteId, "", nowMs);
   return { id: inviteId, revoked: true };
 }
 
@@ -297,13 +317,20 @@ export async function joinGroup(db: Db, me: Auth, groupId: string, body: unknown
 }
 
 /** GET /groups/:id/feed?limit=&after=: public. The group's published posts, newest first, the same shape and AI filter as a profile list (`hideAgents` also drops posts an agent published as the group). */
-export async function groupFeed(db: Db, id: string, limitParam: number, after: string | null, viewer: string | undefined, hideAgents: boolean) {
+export async function groupFeed(db: Db, id: string, limitParam: number, after: string | null, viewer: string | undefined, hideAgents: boolean, hidden = false) {
   await activeGroup(db, id);
+  const role = hidden ? await roleOf(db, id, viewer ?? "") : null;
+  if (hidden && !role) throw new ApiError("forbidden", "Only members of the group can see its hidden posts");
   const limit = Math.max(1, Math.min(limitParam || GROUPS.pageSize, GROUPS.pageSize));
   const cur = after === null ? null : /^(.+)~([\w-]+)$/.exec(after);
   if (after !== null && !cur) throw new ApiError("invalid_cursor", "after must be the next value of the previous page");
-  const rows = await listGroupPosts(db, id, limit + 1, cur ? { at: cur[1]!, id: cur[2]! } : null, viewer, hideAgents);
-  const posts = rows.slice(0, limit);
+  const rows = await listGroupPosts(db, id, limit + 1, cur ? { at: cur[1]!, id: cur[2]! } : null, viewer, hideAgents, hidden);
+  let posts = rows.slice(0, limit);
   const last = posts[posts.length - 1];
+  if (hidden) {
+    const facts = await hiddenFacts(db, posts.map((p) => p.id));
+    posts = posts.filter((p) => can(role, "remove_from_group") || can(role, "edit_post", { own: p.created_by.id === viewer })); // a member sees only their own hidden posts
+    return { posts: posts.map((p) => ({ ...p, hidden: facts[p.id] ?? null })), next: rows.length > limit && last ? `${last.created_at}~${last.id}` : null };
+  }
   return { posts, next: rows.length > limit && last ? `${last.created_at}~${last.id}` : null };
 }
