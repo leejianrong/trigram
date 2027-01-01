@@ -1,5 +1,6 @@
 import type { Db } from "./db";
 import { ApiError } from "./errors";
+import { canEditPost } from "./groups";
 import type { Post } from "./posts";
 import type { Auth } from "./auth";
 
@@ -28,7 +29,7 @@ const state = async (db: Db, postId: string, userId: string) => {
  */
 export async function setRepost(db: Db, post: Post, me: Auth, on: boolean, quote: string) {
   if (on) {
-    if (post.owner_id === me.id) throw new ApiError("invalid_body", "You cannot repost your own post");
+    if (await canEditPost(db, me, post)) throw new ApiError("invalid_body", "You cannot repost your own post");
     const owner = await db.prepare("SELECT 1 AS ok FROM users WHERE id = ? AND disabled_at IS NULL").bind(post.owner_id).first();
     if (!owner || post.status !== "published") throw new ApiError("not_found", "No such post");
     await db.prepare("INSERT INTO reposts (id, user_id, post_id, quote) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, post_id) DO UPDATE SET quote = excluded.quote").bind(crypto.randomUUID(), me.id, post.id, quote).run();

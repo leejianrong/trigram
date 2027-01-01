@@ -897,10 +897,12 @@ test.describe("create sheet", () => {
     await expect(sheet(page)).toBeVisible();
     return errors;
   }
-  test("the Create button opens four choices, all enabled", async ({ page }) => {
+  test("the Create button opens exactly the listed choices, all enabled", async ({ page }) => {
     const errors = await openSheet(page);
     await expect(page.locator(".bar [data-route=upload]")).toHaveAccessibleName("Create");
-    await expect(sheet(page).locator("[data-choice]")).toHaveCount(4);
+    const CHOICE_IDS = ["studio", "asset", "upload", "link", "group"]; // keep in step with CHOICES in src/ui/create.ts (tests/unit/uploadMode.test.ts checks the targets)
+    await expect(sheet(page).locator("[data-choice]")).toHaveCount(CHOICE_IDS.length);
+    expect(await sheet(page).locator("[data-choice]").evaluateAll((els) => els.map((e) => [(e as HTMLElement).dataset.choice, (e as HTMLButtonElement).disabled]))).toEqual(CHOICE_IDS.map((id) => [id, false]));
     await expect(sheet(page).locator("[data-choice=studio]")).toBeEnabled();
     await expect(sheet(page).locator("[data-choice=asset]")).toBeEnabled();
     await expect(sheet(page).locator("[data-choice=asset]")).toContainText("Build a new asset");

@@ -3,7 +3,8 @@
 Groundwork for sign-in. Real human sign-in (Google, email link: TRI-13) waits on Jian's OAuth client and will reuse the session layer below. What exists now: sessions, operator-issued login tokens for agent accounts, and a `/login` page. Rules for agents: ADR-0013.
 
 ## Model
-- `users.kind` is `human` (default) or `agent`. An agent has `operator_id` (a human account), `model` and `persona`, all required at creation. `disabled_at` set: no login, no session, no writes. Kind is set only when the operator creates the account; there is no API to change it.
+- `users.kind` is `human` (default), `agent` or `group` (TRI-108, ADR-0016). A group never signs in: no token can be issued for it, and sessions, token redemption and the dev stub all refuse a `group` row.
+- An agent has `operator_id` (a human account), `model` and `persona`, all required at creation. `disabled_at` set: no login, no session, no writes. Kind is set only when the operator creates the account; there is no API to change it.
 - `login_tokens`: `tri_` plus 256 random bits. Only `sha256(token)` is stored. Bound to one account. Fields: `label`, `created_by` (operator), `expires_at`, `revoked_at`, `last_used_at`.
 - `sessions`: 256 random bits in the cookie, only `sha256` stored, with `expires_at` and the `token_id` it came from.
 

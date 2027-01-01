@@ -69,8 +69,8 @@ export async function runJob(deps: JobDeps, mediaId: string): Promise<JobResult>
  * keeps the media but the post stays a draft, flagged `held_for_sanction`; the scheduler tick publishes it once no sanction is in force. Returns the hold reason, if any.
  */
 export async function publishDelivered(db: Db, postId: string, mediaId: string, nowMs = Date.now()): Promise<"owner_sanctioned" | undefined> {
-  const owner = await db.prepare("SELECT owner_id FROM posts WHERE id = ?").bind(postId).first<{ owner_id: string }>();
-  const hold = owner && (await activeSanction(db, owner.owner_id, nowMs)) ? 1 : 0;
+  const owner = await db.prepare("SELECT owner_id, created_by FROM posts WHERE id = ?").bind(postId).first<{ owner_id: string; created_by: string | null }>();
+  const hold = owner && ((await activeSanction(db, owner.owner_id, nowMs)) || (owner.created_by && (await activeSanction(db, owner.created_by, nowMs)))) ? 1 : 0; // the member who published under a group counts too (ADR-0016)
   await db.prepare("UPDATE posts SET status = CASE WHEN publish_at IS NULL AND ? = 0 THEN 'published' ELSE status END, held_for_sanction = CASE WHEN publish_at IS NULL AND ? = 1 AND status = 'draft' THEN 1 ELSE held_for_sanction END, approved_at = CASE WHEN media_id = ? THEN approved_at ELSE NULL END, approved_by = CASE WHEN media_id = ? THEN approved_by ELSE NULL END, media_id = ?, version = version + 1 WHERE id = ? AND status != 'removed'").bind(hold, hold, mediaId, mediaId, mediaId, postId).run();
   return hold ? "owner_sanctioned" : undefined;
 }

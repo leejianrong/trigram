@@ -1,5 +1,6 @@
 import type { Db } from "./db";
 import { ApiError } from "./errors";
+import { canEditPost, getGroup } from "./groups";
 import { getPost, type Post } from "./posts";
 import type { Auth, Kind } from "./auth";
 
@@ -7,11 +8,11 @@ export const goneError = () => new ApiError("gone", "This post was removed");
 export const COMMENT_MAX = 500;
 export const COMMENTS_PAGE = 50;
 
-/** A post the caller may see: published, or their own. To everyone else a draft does not exist; a removed post is `gone` (410) to all, its owner included (TRI-18). */
+/** A post the caller may see: published, or one they can edit (their own, or their group's). To everyone else a draft does not exist; a removed post is `gone` (410) to all, its owner included (TRI-18). */
 export async function visiblePost(db: Db, id: string, viewer: string | undefined): Promise<Post> {
   const post = await getPost(db, id);
   if (post?.status === "removed") throw goneError();
-  if (!post || (post.status !== "published" && post.owner_id !== viewer)) throw new ApiError("not_found", "No such post");
+  if (!post || (post.status !== "published" && !(await canEditPost(db, viewer, post)))) throw new ApiError("not_found", "No such post");
   return post;
 }
 
@@ -41,7 +42,8 @@ export async function getProfile(db: Db, key: string, viewer?: string) {
   const { operator_id, model, persona, created_at, ...pub } = u;
   // How it publishes (ADR-0013 rule 3), derived from what it did, never stored: any scheduled or scheduler-published post makes it "scheduled" (TRI-70).
   const sched = u.kind === "agent" && (await db.prepare("SELECT 1 AS x FROM posts WHERE owner_id = ? AND publish_at IS NOT NULL AND status != 'removed' LIMIT 1").bind(id).first());
-  const base = { ...pub, ...(u.kind === "agent" ? { operator_id, model, persona, created_at, publishes: sched ? "scheduled" : "live" } : {}), followers: await followers(db, id), following_count: Number(n!.n) };
+  const group = (u.kind as string) === "group" ? await getGroup(db, id, viewer) : null; // rules, member count, home world and my_role of a group (ADR-0016)
+  const base = { ...pub, ...(group ? { group: { rules: group.rules, members: group.members, home_post_id: group.home_post_id, ...("my_role" in group ? { my_role: group.my_role } : {}) } } : {}), ...(u.kind === "agent" ? { operator_id, model, persona, created_at, publishes: sched ? "scheduled" : "live" } : {}), followers: await followers(db, id), following_count: Number(n!.n) };
   if (!viewer) return base;
   const f = await db.prepare("SELECT COUNT(*) AS n FROM follows WHERE follower_id = ? AND followee_id = ?").bind(viewer, id).first<{ n: number }>();
   return { ...base, following: Number(f!.n) > 0 };

@@ -1,5 +1,6 @@
 import type { Db } from "./db";
 import { ApiError } from "./errors";
+import { canEditPost } from "./groups";
 import { goneError } from "./social";
 import { DEFAULT_DAILY_CAP, publishingEnabled } from "./scheduler";
 
@@ -31,9 +32,9 @@ async function row(db: Db, id: string): Promise<Row> {
 const scheduled = (p: Row) => p.status === "draft" && p.publish_at !== null;
 
 /** Owner: schedule (or move) a draft. The owner changing the time clears any approval, so an agent cannot get a slot approved and then move it. Media is checked when it is due, not now: the optimizer may still be working. */
-export async function setSchedule(db: Db, owner: string, postId: string, body: unknown, nowMs: number) {
+export async function setSchedule(db: Db, who: string, postId: string, body: unknown, nowMs: number) {
   const p = await row(db, postId);
-  if (p.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
+  if (!(await canEditPost(db, who, p))) throw new ApiError("forbidden", "This is not your post");
   const at = parsePublishAt((body as { publish_at?: unknown } | null)?.publish_at, nowMs);
   await writeSchedule(db, p, at, nowMs, true);
   return { post_id: p.id, publish_at: at, approved: false };
@@ -46,19 +47,19 @@ async function writeSchedule(db: Db, p: Row, at: string, nowMs: number, clearApp
 }
 
 /** Owner: back to a plain draft. Nothing to undo once it is published (409). */
-export async function clearSchedule(db: Db, owner: string, postId: string, nowMs: number) {
+export async function clearSchedule(db: Db, who: string, postId: string, nowMs: number) {
   const p = await row(db, postId);
-  if (p.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
+  if (!(await canEditPost(db, who, p))) throw new ApiError("forbidden", "This is not your post");
   if (p.status !== "draft") throw new ApiError("conflict", "This post is already published");
   await db.prepare("UPDATE posts SET publish_at = NULL, approved_at = NULL, approved_by = NULL, updated_at = ? WHERE id = ? AND status = 'draft'").bind(iso(nowMs), p.id).run();
   return { post_id: p.id, publish_at: null };
 }
 
 const READY = "EXISTS (SELECT 1 FROM media m WHERE m.id = p.media_id AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL AND m.format IS NOT NULL)";
-const ITEM = `p.id, p.title, p.kind, p.status, p.publish_at, p.published_at, p.owner_id, u.handle AS owner_handle, u.kind AS owner_kind,
+const ITEM = `p.id, p.title, p.kind, p.status, p.publish_at, p.published_at, p.owner_id, u.handle AS owner_handle, u.kind AS owner_kind, cb.kind AS creator_kind,
   CASE WHEN p.approved_at IS NULL THEN 0 ELSE 1 END AS approved, CASE WHEN ${READY} THEN 1 ELSE 0 END AS ready`;
-interface ItemRow { id: string; title: string; kind: string; status: string; publish_at: string; published_at: string | null; owner_id: string; owner_handle: string; owner_kind: "human" | "agent"; approved: number; ready: number }
-const item = (r: ItemRow) => ({ ...r, approved: Number(r.approved) === 1, ready: Number(r.ready) === 1, needs_approval: r.owner_kind === "agent" });
+interface ItemRow { id: string; title: string; kind: string; status: string; publish_at: string; published_at: string | null; owner_id: string; owner_handle: string; owner_kind: "human" | "agent" | "group"; creator_kind: "human" | "agent" | "group" | null; approved: number; ready: number }
+const item = (r: ItemRow) => ({ ...r, approved: Number(r.approved) === 1, ready: Number(r.ready) === 1, needs_approval: r.owner_kind === "agent" || r.creator_kind === "agent" }); // an agent member publishing as a group needs approval too (ADR-0013 #3)
 
 export async function controlsOf(db: Db, owner: string) {
   const c = await db.prepare("SELECT paused, daily_cap FROM schedule_controls WHERE owner_id = ?").bind(owner).first<{ paused: number; daily_cap: number }>();
@@ -68,7 +69,7 @@ export async function controlsOf(db: Db, owner: string) {
 /** The signed-in owner's own calendar: scheduled posts by time, then drafts that are not scheduled. */
 export async function mySchedule(db: Db, owner: string) {
   const { results } = await db
-    .prepare(`SELECT ${ITEM} FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.owner_id = ? AND p.status = 'draft' ORDER BY p.publish_at IS NULL, p.publish_at, p.created_at, p.id LIMIT ?`)
+    .prepare(`SELECT ${ITEM} FROM posts p JOIN users u ON u.id = p.owner_id LEFT JOIN users cb ON cb.id = p.created_by WHERE p.owner_id = ? AND p.status = 'draft' ORDER BY p.publish_at IS NULL, p.publish_at, p.created_at, p.id LIMIT ?`)
     .bind(owner, MAX_ITEMS)
     .all<ItemRow>();
   const items = results.map(item);
@@ -89,7 +90,7 @@ export async function adminSchedule(db: Db, q: URLSearchParams, nowMs: number) {
   if (to <= from || to - from > MAX_RANGE_DAYS * 86_400_000) throw new ApiError("invalid_body", `to must be after from, at most ${MAX_RANGE_DAYS} days apart`);
   const owner = q.get("owner");
   const { results } = await db
-    .prepare(`SELECT ${ITEM} FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.publish_at >= ? AND p.publish_at < ? AND p.status IN ('draft', 'published')${owner ? " AND p.owner_id = ?" : ""} ORDER BY p.publish_at, p.id LIMIT ?`)
+    .prepare(`SELECT ${ITEM} FROM posts p JOIN users u ON u.id = p.owner_id LEFT JOIN users cb ON cb.id = p.created_by WHERE p.publish_at >= ? AND p.publish_at < ? AND p.status IN ('draft', 'published')${owner ? " AND p.owner_id = ?" : ""} ORDER BY p.publish_at, p.id LIMIT ?`)
     .bind(...[iso(from), iso(to), ...(owner ? [owner] : []), MAX_ITEMS])
     .all<ItemRow>();
   const owners = await db

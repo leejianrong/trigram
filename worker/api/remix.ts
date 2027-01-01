@@ -1,6 +1,7 @@
 import type { Auth } from "./auth";
 import type { Db } from "./db";
 import { ApiError } from "./errors";
+import { postOwner } from "./groups";
 import { creditLine } from "./library";
 import { getPost, listForks, REMIX_LICENCES, type Post } from "./posts";
 import { hit } from "./ratelimit";
@@ -49,7 +50,8 @@ export async function lineage(db: Db, post: Post) {
   return { post_id: post.id, depth: chain.length, chain: [...chain, self] };
 }
 
-export async function remixWorld(db: Db, me: Auth, sourceId: string, nowMs: number): Promise<{ id: string }> {
+/** `groupId`: publish the remix as a group the caller can post in (ADR-0016); the remix is a draft owned by the group, created by the caller. */
+export async function remixWorld(db: Db, me: Auth, sourceId: string, nowMs: number, groupId?: unknown): Promise<{ id: string }> {
   const src = await getPost(db, sourceId);
   if (src?.status === "removed") throw goneError();
   const author = src && (await db.prepare("SELECT disabled_at FROM users WHERE id = ?").bind(src.owner_id).first<{ disabled_at: string | null }>());
@@ -65,11 +67,12 @@ export async function remixWorld(db: Db, me: Auth, sourceId: string, nowMs: numb
   const doc = JSON.stringify({ ...(JSON.parse(scene.doc) as object), derivedFrom: { post: src.id, scene: scene.id }, lineage: depth });
   if (doc.length > SCENE.maxDocBytes) throw new ApiError("not_remixable", "This scene is too large to copy");
   if (!(await hit(db, `rx:${me.id}`, RATE.remixesPerHour, 3600, nowMs))) throw new ApiError("rate_limited", `You can remix at most ${RATE.remixesPerHour} worlds an hour`, { retry_after: 3600 - (Math.floor(nowMs / 1000) % 3600) });
+  const owner = await postOwner(db, me, groupId);
   const id = crypto.randomUUID();
   const title = `Remix of ${src.title}`.slice(0, 120);
   const sa = src.license === "CC-BY-SA-4.0" || Number(meta.sa_locked) === 1;
-  await db.prepare("INSERT INTO posts (id, owner_id, kind, title, description, tags, license, download_allowed, lib_add, in_feed, forked_from_post, forked_from_version, lineage_depth, root_post, sa_locked) VALUES (?, ?, 'world', ?, '', '[]', ?, 0, 0, 1, ?, ?, ?, ?, ?)")
-    .bind(id, me.id, title, src.license, src.id, scene.version, depth, meta.root_post ?? src.id, sa ? 1 : 0).run();
+  await db.prepare("INSERT INTO posts (id, owner_id, created_by, kind, title, description, tags, license, download_allowed, lib_add, in_feed, forked_from_post, forked_from_version, lineage_depth, root_post, sa_locked) VALUES (?, ?, ?, 'world', ?, '', '[]', ?, 0, 0, 1, ?, ?, ?, ?, ?)")
+    .bind(id, owner, me.id, title, src.license, src.id, scene.version, depth, meta.root_post ?? src.id, sa ? 1 : 0).run();
   try {
     await db.prepare("INSERT INTO scenes (id, post_id, version, owner_id, doc) VALUES (?, ?, 1, ?, ?)").bind(crypto.randomUUID(), id, me.id, doc).run();
   } catch (e) {

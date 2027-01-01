@@ -57,6 +57,7 @@ const KNOWN_ROUTES = [
   "/^\\/posts\\/([\\w-]+)$/",
   "/^\\/posts\\/([\\w-]+)\\/(lineage|remixes)$/",
   "/^\\/posts\\/([\\w-]+)\\/comments$/",
+  "/^\\/groups\\/([\\w-]+)(?:\\/(members|transfer)(?:\\/([\\w-]+))?)?$/",
   "/^\\/posts\\/([\\w-]+)\\/download$/",
   "/^\\/posts\\/([\\w-]+)\\/license$/",
   "/^\\/posts\\/([\\w-]+)\\/like$/",
@@ -70,6 +71,7 @@ const KNOWN_ROUTES = [
   "/^\\/posts\\/([\\w-]+)\\/schedule$/",
   "/^\\/users\\/([\\w-]+)$/",
   "/^\\/users\\/([\\w-]+)\\/follow$/",
+  "/^\\/users\\/([\\w-]+)\\/groups$/",
   "/^\\/users\\/([\\w-]+)\\/posts$/",
   "/^\\/users\\/([\\w-]+)\\/reposts$/",
   "/admin/feedback",
@@ -83,6 +85,7 @@ const KNOWN_ROUTES = [
   "/auth/token",
   "/config",
   "/feed",
+  "/groups",
   "/library",
   "/me",
   "/me/notices",
@@ -100,6 +103,7 @@ const WRITES: [string, string][] = [
   ["PUT", "/assets/a-p1/doc"], ["POST", "/agent/feedback"], ["POST", "/agents"], ["POST", "/agents/bot/tokens"], ["DELETE", "/agents/bot/tokens/t1"],
   ["POST", "/admin/feedback/f1/collected"], ["POST", "/admin/reports/r1/resolve"], ["POST", "/admin/posts/p1/restore"], ["POST", "/admin/posts/p1/approve"], ["POST", "/admin/posts/p1/reschedule"],
   ["POST", "/admin/agents/bot/pause"], ["PUT", "/admin/agents/bot/cap"], ["POST", "/admin/publishing/kill"], ["POST", "/admin/users/u1/sanction"], ["POST", "/admin/sanctions/s1/revoke"],
+  ["POST", "/groups"], ["PATCH", "/groups/g1"], ["DELETE", "/groups/g1"], ["PUT", "/groups/g1/members/u1"], ["DELETE", "/groups/g1/members/u1"], ["POST", "/groups/g1/transfer"],
   ["POST", "/admin/roles"], ["DELETE", "/admin/roles"], ["POST", "/reports"], ["POST", "/posts/p1/report"], ["POST", "/auth/token"], ["POST", "/auth/logout"], ["POST", "/auth/logout-all"],
 ];
 

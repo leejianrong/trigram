@@ -193,4 +193,34 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   expect(evi.evidence).toHaveLength(1);
   expect(await purgeExpiredEvidence(db, T0 + 100 * 86_400_000)).toBeGreaterThanOrEqual(1);
   expect(await ok(await call("DELETE", `/admin/roles?user_id=${ids.cy}`, undefined, undefined, mop))).toMatchObject({ active: false });
+  // Groups (TRI-108, ADR-0016): create, add members, publish as the group, edit as a member, profile and follow, transfer, leave, the delete refusal, no sanction on a group row.
+  const gid = `grp-${s}`;
+  const dee = `dee-${s}`;
+  await run("INSERT INTO users (id, handle, display_name) VALUES (?, ?, ?)", dee, dee, dee);
+  expect(await ok(await call("POST", "/groups", { name: `Group ${s}`, handle: gid, rules: "Be kind" }, ids.cy), 201)).toMatchObject({ id: gid, kind: "group", members: 1, my_role: "owner" });
+  expect(await errCode(await call("POST", "/groups", { name: "Bots", handle: `bots-${s}` }, ids.bot), 422)).toBe("agent_cannot_moderate");
+  expect(await ok(await call("PUT", `/groups/${gid}/members/${dee}`, { role: "moderator" }, ids.cy), 201)).toMatchObject({ role: "moderator", created: true });
+  expect(await ok(await call("PUT", `/groups/${gid}/members/${ids.bot}`, {}, ids.cy), 201)).toMatchObject({ role: "member" });
+  expect(await errCode(await call("PUT", `/groups/${gid}/members/${ids.bot}`, { role: "moderator" }, ids.cy), 422)).toBe("agent_cannot_moderate");
+  const gp = await ok<{ id: string; owner_id: string; created_by: { id: string } }>(await call("POST", "/posts", { kind: "asset", title: `Group Mug ${s}`, license: "CC-BY-4.0", group_id: gid }, dee), 201);
+  expect(gp).toMatchObject({ owner_id: gid, created_by: { id: dee } });
+  expect(await errCode(await call("POST", "/posts", { kind: "asset", title: "no", license: "CC0-1.0", group_id: gid }, ids.bob), 403)).toBe("forbidden");
+  expect(await errCode(await call("PATCH", `/posts/${gp.id}`, { version: 1, title: "nope" }, ids.bot), 403)).toBe("forbidden"); // a plain member cannot edit another's post
+  expect(await ok(await call("PATCH", `/posts/${gp.id}`, { version: 1, title: `Group Mug ${s}`, description: "edited by the owner" }, ids.cy))).toMatchObject({ description: "edited by the owner", owner_id: gid });
+  expect(await ok(await call("PUT", `/posts/${gp.id}/schedule`, { publish_at: new Date(T0 + 3600_000).toISOString() }, dee))).toMatchObject({ post_id: gp.id });
+  expect(await ok(await call("DELETE", `/posts/${gp.id}/schedule`, undefined, dee))).toMatchObject({ publish_at: null });
+  await deliver(gp.id);
+  expect(await ok(await call("GET", `/posts/${gp.id}`, undefined, ids.bob))).toMatchObject({ status: "published", owner_kind: "group", created_by: { id: dee } });
+  expect(await ok(await call("PUT", `/users/${gid}/follow`, undefined, ids.bob))).toMatchObject({ following: true, followers: 1 });
+  expect(await ok(await call("GET", `/users/${gid}`, undefined, ids.bob))).toMatchObject({ kind: "group", following: true, group: { rules: "Be kind", members: 3 } });
+  expect(await ok(await call("GET", `/groups/${gid}`, undefined, dee))).toMatchObject({ members: 3, my_role: "moderator" });
+  expect((await ok<{ members: { user: { id: string; kind: string }; role: string }[] }>(await call("GET", `/groups/${gid}/members?limit=2`))).members).toHaveLength(2);
+  expect((await ok<{ groups: { id: string }[] }>(await call("GET", `/users/${dee}/groups`))).groups.map((g) => g.id)).toEqual([gid]);
+  expect((await ok<{ posts: { id: string; owner_kind: string }[] }>(await call("GET", "/feed", undefined, ids.bob))).posts.find((p) => p.id === gp.id)).toMatchObject({ owner_kind: "group", reason: "following" });
+  expect(await errCode(await call("POST", `/admin/users/${gid}/sanction`, { kind: "ban", reason: "x" }, undefined, mop), 422)).toBe("group_not_sanctionable");
+  expect(await errCode(await call("DELETE", `/groups/${gid}`, undefined, ids.cy), 409)).toBe("group_not_empty");
+  expect(await ok(await call("PATCH", `/groups/${gid}`, { home_post_id: null, rules: "Be very kind" }, dee))).toMatchObject({ rules: "Be very kind" });
+  expect(await ok(await call("POST", `/groups/${gid}/transfer`, { user_id: dee }, ids.cy))).toMatchObject({ id: gid });
+  expect(await ok(await call("DELETE", `/groups/${gid}/members/${ids.cy}`, undefined, ids.cy))).toMatchObject({ removed: true });
+  expect(await errCode(await call("DELETE", `/groups/${gid}/members/${dee}`, undefined, dee), 409)).toBe("last_owner");
 }

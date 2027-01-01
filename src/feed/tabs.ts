@@ -9,8 +9,8 @@ export function tabFromPath(pathname: string): Tab {
   return /^\/worlds(\/|$)/.test(pathname) ? "worlds" : "assets";
 }
 
-export type Page = "explore" | "upload" | "profile" | "login" | "user" | "admin" | "about-ai" | "library" | "library-terms" | "studio" | "studio-asset";
-export const PAGES: Page[] = ["explore", "upload", "profile", "login", "user", "admin", "about-ai", "library", "library-terms", "studio", "studio-asset"];
+export type Page = "explore" | "upload" | "profile" | "login" | "user" | "admin" | "about-ai" | "library" | "library-terms" | "studio" | "studio-asset" | "groups";
+export const PAGES: Page[] = ["explore", "upload", "profile", "login", "user", "admin", "about-ai", "library", "library-terms", "studio", "studio-asset", "groups"];
 
 /** /u/<handle-or-id> is a public profile. Returns the key, or null for any other path. */
 export function userFromPath(pathname: string): string | null {

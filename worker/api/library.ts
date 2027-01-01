@@ -3,6 +3,7 @@ import type { Auth } from "./auth";
 import { ApiError } from "./errors";
 import { hit } from "./ratelimit";
 import { parseAgents } from "./feed";
+import { canEditPost } from "./groups";
 import { publicUrl } from "./posts";
 import { parseTags } from "../../src/feed/tags";
 import { LIBRARY } from "../limits";
@@ -32,7 +33,7 @@ const inRange = (n: number | null): n is number => n !== null && n >= LIBRARY.fo
  * Only a delivered, optimised glb whose measured footprint is within LIBRARY.footprint is ever referenced; the original never is.
  */
 export async function syncLibrary(db: Db, postId: string, o: { withdraw?: boolean } = {}): Promise<void> {
-  const p = await db.prepare("SELECT p.id, p.owner_id, p.kind, p.status, p.title, p.description, p.tags, p.license, p.lib_add, p.in_feed, p.media_id, u.kind AS u_kind, u.display_name AS u_name FROM posts p JOIN users u ON u.id = p.owner_id WHERE p.id = ?").bind(postId).first<PostFacts>();
+  const p = await db.prepare("SELECT p.id, p.owner_id, p.kind, p.status, p.title, p.description, p.tags, p.license, p.lib_add, p.in_feed, p.media_id, CASE WHEN u.kind = 'group' AND cb.kind = 'agent' THEN 'agent' WHEN u.kind = 'group' THEN 'human' ELSE u.kind END AS u_kind, u.display_name AS u_name FROM posts p JOIN users u ON u.id = p.owner_id LEFT JOIN users cb ON cb.id = p.created_by WHERE p.id = ?").bind(postId).first<PostFacts>();
   if (!p || p.kind !== "asset" || p.status === "removed") return;
   const id = assetId(p.id);
   await db.prepare("UPDATE assets SET in_feed = ? WHERE post_id = ?").bind(p.in_feed, p.id).run();
@@ -138,14 +139,14 @@ export async function listLibrary(db: Db, q: ListQuery) {
   return { assets: page.map(card), next: more && nextPage < LIBRARY.maxPages ? encodeCursor(nextPage, last.created_at, last.id) : null, ...(more && nextPage >= LIBRARY.maxPages ? { capped: true } : {}) };
 }
 
-/** An asset version for one viewer. A removed version or one whose files are gone is 404 to everyone; an unlisted or unpublished one is visible only to its owner. */
+/** An asset version for one viewer. A removed version or one whose files are gone is 404 to everyone; an unlisted or unpublished one is visible only to whoever can edit its post. */
 export async function getAsset(db: Db, id: string, version: number | null, viewer: string | undefined) {
   const r = await db
-    .prepare(`SELECT ${COLS}, p.status AS p_status, u.disabled_at AS u_off ${FROM} WHERE a.id = ? ${version === null ? "" : "AND a.version = ?"} AND (a.in_library = 1 OR a.owner_id = ?) AND a.removed_at IS NULL AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL ORDER BY a.version DESC LIMIT 1`)
-    .bind(...(version === null ? [id] : [id, version]), viewer ?? "")
+    .prepare(`SELECT ${COLS}, p.status AS p_status, u.disabled_at AS u_off ${FROM} WHERE a.id = ? ${version === null ? "" : "AND a.version = ?"} AND (a.in_library = 1 OR a.owner_id = ? OR a.owner_id IN (SELECT group_id FROM memberships WHERE user_id = ?)) AND a.removed_at IS NULL AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL ORDER BY a.version DESC LIMIT 1`)
+    .bind(...(version === null ? [id] : [id, version]), viewer ?? "", viewer ?? "")
     .first<Row & { p_status: string; u_off: string | null }>();
-  if (!r || r.u_off !== null || (r.p_status !== "published" && viewer !== r.owner_id)) throw new ApiError("not_found", "No such asset");
-  const versions = (await db.prepare("SELECT version, licence, created_at FROM assets WHERE id = ? AND removed_at IS NULL AND (in_library = 1 OR owner_id = ?) ORDER BY version DESC").bind(id, viewer ?? "").all<{ version: number; licence: string; created_at: string }>()).results.map((v) => ({ version: Number(v.version), licence: v.licence, created_at: v.created_at }));
+  if (!r || r.u_off !== null || (r.p_status !== "published" && !(await canEditPost(db, viewer, { id: r.post_id, owner_id: r.owner_id })))) throw new ApiError("not_found", "No such asset");
+  const versions = (await db.prepare("SELECT version, licence, created_at FROM assets WHERE id = ? AND removed_at IS NULL AND (in_library = 1 OR owner_id = ? OR owner_id IN (SELECT group_id FROM memberships WHERE user_id = ?)) ORDER BY version DESC").bind(id, viewer ?? "", viewer ?? "").all<{ version: number; licence: string; created_at: string }>()).results.map((v) => ({ version: Number(v.version), licence: v.licence, created_at: v.created_at }));
   return { ...card(r), glb_url: r.m_key ? publicUrl(r.m_key) : null, bytes: r.m_bytes === null ? null : Number(r.m_bytes), licence_name: LICENCES[r.licence]?.name ?? r.licence, licence_url: LICENCES[r.licence]?.url ?? null, versions };
 }
 

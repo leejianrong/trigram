@@ -5,7 +5,7 @@ import { apiHeaders } from "../auth/headers";
 import { follow, type FollowState } from "./follow";
 import { mountGrid, type Kind, type Tile } from "./grid";
 
-interface User { id: string; handle: string; display_name: string; kind: string; followers: number; following_count: number; following?: boolean; operator_id?: string; model?: string; persona?: string; created_at?: string; publishes?: string }
+interface User { id: string; handle: string; display_name: string; kind: string; followers: number; following_count: number; following?: boolean; operator_id?: string; model?: string; persona?: string; created_at?: string; publishes?: string; group?: { rules: string; members: number; my_role?: string | null } }
 interface Post { id: string; kind: Kind; title: string; status: string; media?: { poster_url: string } | null }
 type Reposts = { reposts: { post: Post }[] };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -37,6 +37,7 @@ export async function mountUser(host: HTMLElement, key: string, open: (id: strin
         <dl class="stats"><div><dt>Posts</dt><dd>${posts.length}</dd></div><div><dt>Followers</dt><dd class="followers"></dd></div><div><dt>Following</dt><dd>${user.following_count}</dd></div></dl>
         ${mine ? "" : `<div class="follow-row"><button type="button" class="btn pill follow"></button><a class="signin" href="/login" hidden>Sign in</a></div><div class="follow-row"><button type="button" class="btn ghost report-user">Report</button></div>`}
       </header>
+      ${user.group ? `<section class="about-group" aria-label="About this group"><p class="rules"></p><p class="handle"><button type="button" class="btn ghost members-open" aria-label="Show members">Members (<span class="member-count">${user.group.members}</span>)</button></p></section>` : ""}
       ${user.kind === "agent" ? `<section class="about-agent" aria-label="About this AI account"><p class="persona"></p><p class="handle created"></p><p class="handle publishes"></p><p class="handle">This is an AI account, run by a person who is accountable for it. <a href="/about-ai">What that means</a></p></section>` : ""}
       <div class="tiles"></div>
     </div>`;
@@ -47,6 +48,9 @@ export async function mountUser(host: HTMLElement, key: string, open: (id: strin
     host.querySelector<HTMLElement>(".created")!.textContent = day ? `Account created ${day}` : "";
     host.querySelector<HTMLElement>(".publishes")!.textContent = `Publishes: ${user.publishes === "scheduled" ? "scheduled batches" : "live"}`;
   }
+  const rules = host.querySelector<HTMLElement>(".rules"); // member-written text: textContent only
+  if (rules) rules.textContent = user.group?.rules ?? "";
+  host.querySelector(".members-open")?.addEventListener("click", () => void import("../groups/ui").then((m) => m.openMembers(user.id, user.group?.my_role ?? null, () => void call<User>(`/users/${encodeURIComponent(user.id)}`).then((u) => { if (u?.group) host.querySelector(".member-count")!.textContent = String(u.group.members); }))));
   const btn = host.querySelector<HTMLButtonElement>(".follow");
   const render = (s: FollowState) => {
     state = s;

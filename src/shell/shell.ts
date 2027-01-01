@@ -48,6 +48,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     "about-ai": (el) => { if (pageFromPath(location.pathname) === "about-ai") void import("../about/ai").then((m) => m.mountAboutAi(el)); }, // lazy; linked from AI profiles and the settings sheet
     library: (el) => { if (pageFromPath(location.pathname) === "library") void import("../library/page").then((m) => m.mountLibrary(el)); }, // lazy; linked from Explore and Upload
     "library-terms": (el) => { if (pageFromPath(location.pathname) === "library-terms") void import("../library/terms").then((m) => m.mountLibraryTerms(el)); },
+    groups: (el) => { if (pageFromPath(location.pathname) === "groups") void import("../groups/ui").then((m) => m.mountGroupNew(el)); }, // lazy; /groups/new
     studio: () => undefined, // lazy, see `lazy` below
     "studio-asset": () => undefined, // lazy, see `lazy` below
     login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it

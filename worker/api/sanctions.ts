@@ -92,6 +92,7 @@ export async function sanctionUser(db: Db, actor: Moderator, targetId: string, b
   const input = parseSanction(body, nowMs);
   const target = await db.prepare("SELECT id FROM users WHERE id = ?").bind(targetId).first();
   if (!target) throw new ApiError("not_found", "No such account");
+  if ((await db.prepare("SELECT kind FROM users WHERE id = ?").bind(targetId).first<{ kind: string }>())?.kind === "group") throw new ApiError("group_not_sanctionable", "A group is not sanctioned: take down its content or remove its members (ADR-0016)");
   if (targetId === actor.id) throw new ApiError("cannot_sanction", "You cannot sanction yourself");
   if (actor.operatorIds.includes(targetId)) throw new ApiError("cannot_sanction", "An operator cannot be sanctioned");
   if (!actor.operator && (await db.prepare("SELECT 1 AS ok FROM user_roles WHERE user_id = ? AND role = 'moderator' AND revoked_at IS NULL").bind(targetId).first())) throw new ApiError("cannot_sanction", "A moderator cannot sanction another moderator");
@@ -103,7 +104,7 @@ export async function sanctionUser(db: Db, actor: Moderator, targetId: string, b
   await db.prepare("INSERT INTO sanctions (id, user_id, kind, reason, report_id, starts_at, ends_at, issued_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, targetId, input.kind, input.reason, input.report_id, at, input.ends_at, actor.id).run();
   let hidden = 0;
   if (input.kind === "ban") {
-    hidden = (await db.prepare("UPDATE posts SET status = 'removed', hidden_by_sanction_id = ?, version = version + 1, updated_at = ? WHERE owner_id = ? AND status = 'published'").bind(id, at, targetId).run()).meta.changes;
+    hidden = (await db.prepare("UPDATE posts SET status = 'removed', hidden_by_sanction_id = ?, version = version + 1, updated_at = ? WHERE (owner_id = ? OR created_by = ?) AND status = 'published'").bind(id, at, targetId, targetId).run()).meta.changes;
     await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(targetId).run();
     await db.prepare("UPDATE login_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").bind(at, targetId).run();
   }
