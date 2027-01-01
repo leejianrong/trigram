@@ -9,6 +9,8 @@ import { hit } from "./ratelimit";
 import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
 import { addFeedback, listFeedback, markCollected } from "./feedback";
+import { isModerator, guardWrite, activeSanction, sanctionError, requireModerator, sanctionUser, revokeSanction, adminUser, myNotices, setRole } from "./sanctions";
+import { getEvidence } from "./evidence";
 import { fileReport, listReports, parseTarget, reportView, resolveReport, restorePost } from "./moderation";
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
 import { getFeed, parseAgents } from "./feed";
@@ -61,6 +63,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     const auth = await authenticate(req, env, now);
     if (path !== "/auth/token") checkCsrf(req, auth); // redeem is how you get a cookie, not something a cookie authorises
 
+    await guardWrite(env.DB, auth, method, path, now); // a suspended or banned account keeps read access; every write not listed in WRITE_EXEMPT answers 403 (ADR-0015)
     if (method !== "GET" && method !== "HEAD") {
       const who = auth?.id ?? clientIp(req);
       if (!(await hit(env.DB, `w:${who}`, RATE.writesPerMinute, 60, now))) throw new ApiError("rate_limited", `Slow down: at most ${RATE.writesPerMinute} writes a minute`);
@@ -71,7 +74,12 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     if (path === "/me") {
       const me = mustAuth(auth);
       const ids = (env.OPERATOR_IDS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-      return json({ ...(await getMe(env.DB, me)), operator: me.kind === "human" && ids.includes(me.id) }); // for the UI only; the endpoints check again
+      return json({ ...(await getMe(env.DB, me)), operator: me.kind === "human" && ids.includes(me.id), moderator: await isModerator(env.DB, me) }); // for the UI only; the endpoints check again
+    }
+
+    if (path === "/me/notices") {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      return json(await myNotices(env.DB, mustAuth(auth).id, now));
     }
 
     if (path === "/me/schedule") {
@@ -82,7 +90,10 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     // Redeem a login token for a session cookie. Not cookie-authenticated, so no CSRF header; its own rate limit per address.
     if (path === "/auth/token" && method === "POST") {
       if (!(await hit(env.DB, `tok:${clientIp(req)}`, RATE.tokenRedeemsPerMinute, 60, now))) throw new ApiError("rate_limited", "Too many login attempts; wait a minute");
-      const s = await redeemToken(env.DB, ((await readJson(req)) as { token?: unknown } | null)?.token, now, readCookie(req, COOKIE));
+      const s = await redeemToken(env.DB, ((await readJson(req)) as { token?: unknown } | null)?.token, now, readCookie(req, COOKIE), async (uid, kind) => {
+        const sc = await activeSanction(env.DB, uid, now);
+        if (sc && (sc.kind === "ban" || kind === "agent")) throw sanctionError(sc, "sign in"); // a suspended person may still sign in and read; a suspended agent may not
+      });
       const res = json(await getMe(env.DB, { id: s.user_id, kind: "human", via: "session" }));
       res.headers.append("set-cookie", sessionCookie(s.sid, s.maxAge));
       return res;
@@ -116,7 +127,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
 
     // Moderation (TRI-18): operators only, the same gate as the agent endpoints. Reports are filed at /posts/:id/report.
     if (path === "/admin/reports" && method === "GET") {
-      await requireOperator(req, env, auth);
+      await requireModerator(req, env, auth);
       return json(await listReports(env.DB, url.searchParams.get("status"), Number(url.searchParams.get("limit")), url.searchParams.get("target_type")));
     }
     if (path === "/admin/feedback" && method === "GET") {
@@ -131,8 +142,28 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     if (path === "/agent/feedback" && method === "POST") return json(await addFeedback(env.DB, mustAuth(auth), await readJson(req), now), 201);
     const rs = /^\/admin\/reports\/([\w-]+)\/resolve$/.exec(path);
     if (rs && method === "POST") {
+      const mod = await requireModerator(req, env, auth);
+      return json(await resolveReport(env.DB, env.MEDIA_STORE, mod, rs[1]!, await readJson(req), now));
+    }
+    // Roles and sanctions (TRI-99, ADR-0015). Operators and moderators sanction; only operators grant roles or read evidence. Agents are refused everywhere here.
+    const au = /^\/admin\/users\/([\w-]+)(?:\/(sanction))?$/.exec(path);
+    if (au) {
+      const mod = await requireModerator(req, env, auth);
+      if (!au[2] && method === "GET") return json(await adminUser(env.DB, au[1]!));
+      if (au[2] && method === "POST") return json(await sanctionUser(env.DB, mod, au[1]!, await readJson(req), now), 201);
+      throw new ApiError("method_not_allowed", `${method} is not supported here`);
+    }
+    const asr = /^\/admin\/sanctions\/([\w-]+)\/revoke$/.exec(path);
+    if (asr && method === "POST") return json(await revokeSanction(env.DB, await requireModerator(req, env, auth), asr[1]!, await req.json().catch(() => ({})), now));
+    if (path === "/admin/roles" && (method === "POST" || method === "DELETE")) {
       const op = await requireOperator(req, env, auth);
-      return json(await resolveReport(env.DB, env.MEDIA_STORE, op, rs[1]!, await readJson(req), now));
+      const body = method === "POST" ? await readJson(req) : { role: "moderator", ...Object.fromEntries(url.searchParams) };
+      return json(await setRole(env.DB, op, body, method === "POST", now), method === "POST" ? 201 : 200);
+    }
+    const ev = /^\/admin\/evidence\/([\w-]+)$/.exec(path);
+    if (ev && method === "GET") {
+      await requireOperator(req, env, auth);
+      return json(await getEvidence(env.DB, ev[1]!));
     }
     const rp = /^\/admin\/posts\/([\w-]+)\/restore$/.exec(path);
     if (rp && method === "POST") {

@@ -131,3 +131,16 @@ export const ASSET_DOC = {
   /** Errors reported at once. */
   maxErrors: 20,
 } as const;
+
+/**
+ * Moderation (TRI-99, ADR-0015). Every number is a first guess.
+ * EVIDENCE_RETAIN_DAYS is PROVISIONAL: how long a metadata snapshot of reported illegal content is kept before a scheduler tick deletes it.
+ * What must be kept, for how long, and what must be reported is a legal question that is still open; this value is a placeholder until it is answered.
+ */
+export const EVIDENCE_RETAIN_DAYS = 90;
+export const SANCTION = {
+  /** Reason text on a sanction, in characters. */
+  maxReason: 500,
+  /** A suspension can be at most this long; a longer exclusion is a ban. */
+  maxSuspendDays: 365,
+} as const;

@@ -324,3 +324,19 @@ describe("processSceneJob (pod side)", () => {
     expect(await processSceneJob(deps(big), { ...base, assets: [] })).toEqual({ ok: false, code: "file_too_large" });
   });
 });
+
+describe("a sanctioned owner's scene compile (TRI-99)", () => {
+  for (const kind of ["suspend", "ban"]) {
+    it(`${kind}: the compile completes, the media is kept, the world stays a draft (held)`, async () => {
+      const real: Compile = async (job) => processSceneJob({ fetch: e.store.fetch, poster: async () => new Uint8Array([1]), allowedOrigin: STORE }, job);
+      const e: E = setup({ compile: async (j) => { e.db.raw.prepare("INSERT INTO sanctions (id, user_id, kind, reason, starts_at, ends_at, issued_by) VALUES ('s1', 'ana', ?, 'r', '2020-01-01T00:00:00.000Z', ?, 'root')").run(kind, kind === "ban" ? null : "2099-01-01T00:00:00.000Z"); return real(j); } });
+      const id = await world(e);
+      const a = await libraryAsset(e, [{ colour: [1, 0, 0, 1] }]);
+      await put(e, id, sceneOf([a]));
+      expect((await publish(e, id)).status).toBe(202);
+      await e.queue.idle();
+      expect(e.db.raw.prepare("SELECT status, held_for_sanction AS held FROM posts WHERE id = ?").get(id)).toEqual({ status: "draft", held: 1 });
+      expect(e.db.raw.prepare("SELECT optimized_key FROM media WHERE post_id = ?").get(id)).toMatchObject({ optimized_key: expect.stringContaining("model.glb") });
+    });
+  }
+});

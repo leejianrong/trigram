@@ -78,12 +78,13 @@ export async function revokeToken(db: Db, userId: string, tokenId: string, nowMs
 }
 
 /** Exchanges a login token for a new session. Every failure looks the same, so a caller learns nothing about which tokens exist. */
-export async function redeemToken(db: Db, token: unknown, nowMs: number, oldSessionId: string | null): Promise<{ sid: string; maxAge: number; user_id: string }> {
+export async function redeemToken(db: Db, token: unknown, nowMs: number, oldSessionId: string | null, vet?: (userId: string, kind: Kind) => Promise<void>): Promise<{ sid: string; maxAge: number; user_id: string }> {
   const fail = () => new ApiError("unauthenticated", "That login link is not valid");
   if (typeof token !== "string" || token.length < 20 || token.length > 200) throw fail();
   const hash = await sha256Hex(token);
-  const t = await db.prepare("SELECT t.id, t.user_id, t.token_hash, t.expires_at FROM login_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL AND t.expires_at > ? AND u.disabled_at IS NULL").bind(hash, iso(nowMs)).first<{ id: string; user_id: string; token_hash: string; expires_at: string }>();
+  const t = await db.prepare("SELECT t.id, t.user_id, t.token_hash, t.expires_at, u.kind FROM login_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL AND t.expires_at > ? AND u.disabled_at IS NULL").bind(hash, iso(nowMs)).first<{ id: string; user_id: string; token_hash: string; expires_at: string; kind: Kind }>();
   if (!t || !safeEqual(t.token_hash, hash)) throw fail();
+  await vet?.(t.user_id, t.kind); // the token is genuine here, so a sanctioned account may be told why it cannot sign in
   const expires = Math.min(nowMs + SESSION_DAYS * DAY, Date.parse(t.expires_at));
   const sid = randomSecret();
   // Rotation: a new id every login, the presented old session is dropped, and expired ones are swept.

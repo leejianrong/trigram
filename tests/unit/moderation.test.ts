@@ -334,12 +334,11 @@ describe("reports on any target (TRI-98)", () => {
     await call(e, "POST", `/admin/reports/${rid}/resolve`, { action: "takedown" }, "root");
     expect(rows(e, "SELECT status FROM reports").map((r) => r.status)).toEqual(["actioned", "actioned"]);
   });
-  it("an account report can be dismissed (logged) but not actioned yet: 501 not_yet", async () => {
+  it("an account report can be dismissed (logged); takedown of an account is refused (use sanction)", async () => {
     const { e } = await world();
     const rid = ((await (await file(e, { target_type: "user", target_id: "dan", reason: "spam" })).json()) as { id: string }).id;
     const no = await call(e, "POST", `/admin/reports/${rid}/resolve`, { action: "takedown" }, "root");
-    expect(no.status).toBe(501);
-    expect(await code(no)).toBe("not_yet");
+    expect(no.status).toBe(400);
     expect(rows(e, "SELECT status FROM reports")[0]).toEqual({ status: "open" });
     expect(rows(e, "SELECT * FROM moderation_log")).toHaveLength(0);
     expect((await call(e, "POST", `/admin/reports/${rid}/resolve`, { action: "dismiss" }, "root")).status).toBe(200);

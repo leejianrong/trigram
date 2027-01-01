@@ -3,6 +3,8 @@ import { ApiError } from "./errors";
 import type { Bucket } from "./media";
 import type { Auth } from "./auth";
 import { visiblePost } from "./social";
+import { snapshotEvidence } from "./evidence";
+import { modLog, sanctionUser, type Moderator } from "./sanctions";
 
 export const REASONS = ["illegal", "sexual", "violence", "hate", "copyright", "spam", "other"] as const;
 export const NOTE_MAX = 500;
@@ -60,8 +62,7 @@ export async function fileReport(db: Db, type: TargetType, targetId: string, me:
   return { report: (await getReport(db, type, target.id, me.id))!, created: true };
 }
 
-const log = (db: Db, actor: string, action: string, type: string, id: string, text: string, at: string) =>
-  db.prepare("INSERT INTO moderation_log (id, actor, action, target_type, target_id, note, at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(crypto.randomUUID(), actor, action, type, id, text, at).run();
+const log = modLog;
 
 interface Summary { title: string; excerpt?: string; status: string; owner_id: string; owner_handle: string; owner_kind: string; post_id?: string }
 /** A few words about a report's target for the queue. `null` when it no longer exists. */
@@ -116,9 +117,10 @@ export async function revokeDelivery(db: Db, store: Bucket | undefined, postId: 
   return { deleted, failed };
 }
 
-export async function resolveReport(db: Db, store: Bucket | undefined, actor: string, reportId: string, body: unknown, nowMs: number) {
+export async function resolveReport(db: Db, store: Bucket | undefined, mod: Moderator, reportId: string, body: unknown, nowMs: number) {
   const b = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  if (b.action !== "takedown" && b.action !== "dismiss") throw new ApiError("invalid_body", "action must be takedown or dismiss");
+  if (!["takedown", "dismiss", "sanction", "hide_pending"].includes(b.action as string)) throw new ApiError("invalid_body", "action must be takedown, dismiss, sanction or hide_pending");
+  const actor = mod.id;
   const text = note(b.note);
   const r = await db.prepare("SELECT * FROM reports WHERE id = ?").bind(reportId).first<Report>();
   if (!r) throw new ApiError("not_found", "No such report");
@@ -129,10 +131,24 @@ export async function resolveReport(db: Db, store: Bucket | undefined, actor: st
     await log(db, actor, "dismiss", "report", r.id, text, at);
     return { report_id: r.id, status: "dismissed" as const };
   }
-  // `takedown` is the remedy for the target's kind: remove a post, hide an asset or a comment. Sanctions on an account come with TRI-99.
   const actioned = (type: TargetType, id: string) => db.prepare("UPDATE reports SET status = 'actioned', resolved_at = ?, resolved_by = ?, resolution_note = ? WHERE target_type = ? AND target_id = ? AND status = 'open'").bind(at, actor, text, type, id).run();
   const tail = `[report ${r.id}]`;
-  if (r.target_type === "user") throw new ApiError("not_yet", "Sanctions on accounts are not built yet (TRI-99). For now an account report can only be dismissed.");
+  // `takedown` is the remedy for the target's kind: remove a post, hide an asset or a comment. `sanction` is the remedy for an account (TRI-99).
+  // A report with reason `illegal` is snapshotted (metadata only) before anything is deleted or hidden (ADR-0015).
+  if (r.reason === "illegal" && b.action !== "dismiss") await snapshotEvidence(db, r.id, r.target_type, r.target_id, nowMs);
+  if (b.action === "hide_pending") {
+    if (r.reason !== "illegal" || r.target_type !== "post") throw new ApiError("invalid_body", "hide_pending is for an `illegal` report on a post");
+    await db.prepare("UPDATE posts SET status = 'removed', hidden_by_sanction_id = NULL, version = version + 1, updated_at = ? WHERE id = ? AND status <> 'removed'").bind(at, r.target_id).run(); // files stay until a decision; restorePost undoes it
+    await log(db, actor, "hide_pending", "post", r.target_id, `${text}${text ? " " : ""}[report ${r.id}]`, at);
+    return { report_id: r.id, status: "open" as const, target_type: "post" as const, target_id: r.target_id, post_id: r.target_id, post_status: "removed" as const, hidden_pending: true };
+  }
+  if (b.action === "sanction") {
+    if (r.target_type !== "user") throw new ApiError("invalid_body", "sanction is for a report on an account; use takedown for content");
+    const done = await sanctionUser(db, mod, r.target_id, { ...b, reason: b.reason ?? text, report_id: r.id }, nowMs);
+    await actioned("user", r.target_id);
+    return { report_id: r.id, status: "actioned" as const, target_type: "user" as const, target_id: r.target_id, sanction: done.sanction, hidden_posts: done.hidden_posts };
+  }
+  if (r.target_type === "user") throw new ApiError("invalid_body", "Use action sanction for an account report");
   if (r.target_type === "asset") {
     await db.prepare("UPDATE assets SET removed_at = ? WHERE id = ? AND removed_at IS NULL").bind(at, r.target_id).run(); // ADR-0012 #4: compiled worlds keep their delivered files; new scenes cannot place it
     await actioned("asset", r.target_id);
@@ -146,7 +162,7 @@ export async function resolveReport(db: Db, store: Bucket | undefined, actor: st
     return { report_id: r.id, status: "actioned" as const, target_type: "comment" as const, target_id: r.target_id };
   }
   const postId = r.target_id;
-  await db.prepare("UPDATE posts SET status = 'removed', version = version + 1, updated_at = ? WHERE id = ?").bind(at, postId).run();
+  await db.prepare("UPDATE posts SET status = 'removed', hidden_by_sanction_id = NULL, version = version + 1, updated_at = ? WHERE id = ?").bind(at, postId).run();
   await actioned("post", postId);
   await actioned("asset", `a-${postId}`); // reports on the library entry of this post are settled by the same act
   await db.prepare("UPDATE assets SET removed_at = ? WHERE post_id = ? AND removed_at IS NULL").bind(at, postId).run(); // ADR-0014 #9: the library entry goes with the post
@@ -161,7 +177,7 @@ export async function restorePost(db: Db, actor: string, postId: string, body: u
   if (!p) throw new ApiError("not_found", "No such post");
   if (p.status !== "removed") throw new ApiError("conflict", "This post is not removed");
   const at = new Date(nowMs).toISOString();
-  await db.prepare("UPDATE posts SET status = 'published', version = version + 1, updated_at = ? WHERE id = ?").bind(at, postId).run();
+  await db.prepare("UPDATE posts SET status = 'published', hidden_by_sanction_id = NULL, version = version + 1, updated_at = ? WHERE id = ?").bind(at, postId).run();
   await db.prepare("UPDATE assets SET removed_at = NULL WHERE post_id = ?").bind(postId).run();
   await log(db, actor, "restore", "post", postId, note((body as { note?: unknown } | null)?.note), at);
   return { post_id: postId, post_status: "published" as const };

@@ -1,4 +1,5 @@
 import type { Db } from "../worker/api/db";
+import { purgeExpiredEvidence } from "../worker/api/evidence";
 import { publishDue, type PublishSummary } from "../worker/api/scheduler";
 
 export interface SchedulerOptions {
@@ -23,6 +24,7 @@ export function startScheduler(o: SchedulerOptions): { stop(): void; runOnce(): 
     busy = true;
     try {
       const s = await tick(o.db, (o.now ?? Date.now)());
+      await purgeExpiredEvidence(o.db, (o.now ?? Date.now)()).catch((e) => log("evidence purge failed:", e instanceof Error ? e.message : "unknown error")); // TRI-99
       if (s.published.length || s.rolled.length) log(`scheduler: published ${s.published.length}, rolled over ${s.rolled.length}`);
       return s;
     } catch (e) {
