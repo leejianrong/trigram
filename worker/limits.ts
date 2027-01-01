@@ -53,6 +53,8 @@ export const SCENE = {
 export const ACCOUNT = {
   storageBytes: 500_000_000,
   uploadsPerDay: 10,
+  /** Uploads per day to one group, all members together (TRI-108). Each member is still held to `uploadsPerDay` of those. */
+  groupUploadsPerDay: 30,
 } as const;
 
 /** Fixed windows per user (or per address when signed out), counted in the database so every pod and the Worker share them. */
@@ -74,6 +76,10 @@ export const RATE = {
   remixesPerHour: 10,
   /** Asset source documents saved per account (agents too): each one runs the optimizer pod (TRI-102). */
   assetDocsPerHour: 20,
+  /** Groups created per account per hour (humans only, TRI-108), on top of GROUPS.perUser. */
+  groupsPerHour: 5,
+  /** Members added, removed or re-roled per account per hour: each one is a write to someone else's standing. */
+  groupChangesPerHour: 60,
   /** Original downloads per account (or address): files are up to 100 MB, so this bounds egress, not abuse of a cheap call. */
   downloadsPerMinute: 30,
 } as const;
@@ -143,4 +149,15 @@ export const SANCTION = {
   maxReason: 500,
   /** A suspension can be at most this long; a longer exclusion is a ban. */
   maxSuspendDays: 365,
+} as const;
+
+/** Groups (TRI-108, ADR-0016). First guesses. */
+export const GROUPS = {
+  /** Groups one person can have created and not deleted. */
+  perUser: 5,
+  maxName: 60,
+  maxRules: 2000,
+  /** Members of one group. */
+  maxMembers: 500,
+  pageSize: 50,
 } as const;

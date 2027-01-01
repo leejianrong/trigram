@@ -24,6 +24,7 @@ WebXR spike (TRI-105, `docs/xr.md`): `?xr=1` shows Enter VR on mesh worlds when 
 - No secrets in the repo or chat. Cloudflare and OAuth secrets are set by Jian via `dopbase`.
 - Ask Jian before paid Cloudflare plans, payments, or anything touching the store milestone.
 - Do not scrape Sketchfab. Seed content must be CC0/CC-BY with attribution kept.
+- Groups (TRI-108, ADR-0016, `docs/groups.md`) are `users` rows of kind `group`: never compare `post.owner_id` to a caller, use `canEditPost` (a test scans `worker/`), and code that reads `users.kind` must handle `group`.
 - Seed content: see `docs/seed.md` (R2 bucket `trigram-seed`, rebuild scripts in `scripts/seed/`).
 - `server/` is the Node server for the homelab (ADR-0011, `docs/server.md`): `make stack` (Postgres + Garage in podman), `make integration`, `make image`. The Worker stays until it is replaced.
 - `mcp/` is the MCP server for agents (TRI-74, `docs/mcp.md`): `npm run build:mcp`, then `node dist-mcp/server.js`. Its tests use a fake API (`tests/helpers/fakeApi.ts`).

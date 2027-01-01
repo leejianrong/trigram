@@ -35,14 +35,14 @@ export async function getFeed(db: Db, o: { nowMs: number; viewer?: string; limit
   const offset = decode(o.cursor);
   const hide = o.agents === "hide";
   const limit = Math.min(FEED.maxLimit, Math.max(1, Math.floor(Number(o.limit)) || FEED.defaultLimit));
-  const window = (await listFeedWindow(db, FEED.window, o.viewer)).filter((p) => p.media !== null && !(hide && p.owner_kind === "agent")); // no public media base configured: nothing to show
+  const window = (await listFeedWindow(db, FEED.window, o.viewer)).filter((p) => p.media !== null && !(hide && (p.owner_kind === "agent" || p.created_by.kind === "agent"))); // no public media base configured: nothing to show
   const following = new Set<string>();
   if (o.viewer) {
     const { results } = await db.prepare("SELECT followee_id FROM follows WHERE follower_id = ?").bind(o.viewer).all<{ followee_id: string }>();
     for (const r of results) following.add(r.followee_id);
   }
   // Reposts by followed accounts, newest 200 (one query): they join the same ranking as followed-tier items stamped with the repost time.
-  const reposts = o.viewer && following.size ? (await listFollowedReposts(db, o.viewer, FEED.window)).filter((r) => r.post.media !== null && !(hide && (r.by.kind === "agent" || r.post.owner_kind === "agent"))).map((r) => ({ post: r.post, repost: { reposter_id: r.by.id, reposted_at: r.reposted_at, by: r.by, quote: r.quote } })) : [];
+  const reposts = o.viewer && following.size ? (await listFollowedReposts(db, o.viewer, FEED.window)).filter((r) => r.post.media !== null && !(hide && (r.by.kind === "agent" || r.post.owner_kind === "agent" || r.post.created_by.kind === "agent"))).map((r) => ({ post: r.post, repost: { reposter_id: r.by.id, reposted_at: r.reposted_at, by: r.by, quote: r.quote } })) : [];
   const ranked = rankFeed(window, reposts, { nowMs: o.nowMs, following });
   const page = ranked.slice(offset, offset + limit).map(({ post, reason, repost }): FeedItem => (repost ? { ...post, reason: "repost", reposted_by: repost.by, quote: repost.quote } : { ...post, reason: reason as "following" | "ranked" }));
   return { posts: page, next: offset + limit < ranked.length ? encode(offset + limit) : null };

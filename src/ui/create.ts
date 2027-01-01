@@ -9,6 +9,7 @@ export const CHOICES: Choice[] = [
   { id: "asset", title: "Build a new asset", note: "Make a model from boxes, cylinders and spheres.", icon: "asset", href: "/studio/asset" },
   { id: "upload", title: "Upload a file", note: "A .glb, .ply, .spz or .splat from your device.", icon: "file", href: "/upload" },
   { id: "link", title: "Import from a link", note: "Paste a web address and we fetch the file.", icon: "link", href: "/upload#link" },
+  { id: "group", title: "Start a group", note: "A shared account your members publish as.", icon: "profile", href: "/groups/new" },
 ];
 let open: HTMLElement | null = null;
 

@@ -19,6 +19,7 @@ import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access
 import { setRepost, parseQuote } from "./reposts";
 import { approvePost, adminSchedule, clearSchedule, mySchedule, parsePublishAt, reschedulePost, setDailyCap, setPaused, setPublishing, setSchedule } from "./schedule";
 import { lineage, listRemixes, remixFields, remixWorld } from "./remix";
+import { createGroup, deleteGroup, getGroup, listMembers, postOwner, removeMember, setMember, transferGroup, updateGroup, userGroups, canEditPost } from "./groups";
 import { getAssetDoc, putAssetDoc } from "./assetDocs";
 import { getScene, publishScene, putScene, sceneFields } from "./scenes";
 import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
@@ -191,14 +192,15 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
 
     if (path === "/posts") {
       if (method === "POST") {
-        const owner = mustAuth(auth).id;
+        const me = mustAuth(auth);
         const b = await readJson(req);
-        await ensureDevUser(env.DB, auth!);
+        await ensureDevUser(env.DB, me);
+        const owner = await postOwner(env.DB, me, (b as { group_id?: unknown } | null)?.group_id); // the caller, or a group they can post in (ADR-0016)
         const at = (b as { publish_at?: unknown } | null)?.publish_at; // schedule at creation: the optimizer then leaves it a draft instead of publishing at once
         const when = at === undefined || at === null ? null : parsePublishAt(at, now);
-        const created = await createPost(env.DB, owner, parseNewPost(b));
-        if (when) await setSchedule(env.DB, owner, created.id, { publish_at: when }, now);
-        return json(when ? await getPost(env.DB, created.id, owner) : created, 201);
+        const created = await createPost(env.DB, owner, parseNewPost(b), undefined, me.id);
+        if (when) await setSchedule(env.DB, me.id, created.id, { publish_at: when }, now);
+        return json(when ? await getPost(env.DB, created.id, me.id) : created, 201);
       }
       if (method === "GET") return json({ posts: await listPublished(env.DB, Number(url.searchParams.get("limit")) || 50, auth?.id) });
       throw new ApiError("method_not_allowed", `${method} is not supported on /posts`);
@@ -230,7 +232,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (method !== "PUT") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const me = mustAuth(auth);
       await ensureDevUser(env.DB, me);
-      return json(await putAssetDoc(env.DB, env.UPLOADS, env.afterUpload, me, ad[1]!, req, now), 202);
+      return json(await putAssetDoc(env.DB, env.UPLOADS, env.afterUpload, me, ad[1]!, req, now, url.searchParams.get("group_id")), 202);
     }
 
     // A profile's posts. The owner sees their drafts too; everyone else only what is published.
@@ -245,7 +247,41 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const u = await getProfile(env.DB, urp[1]!); // 404 for a missing or disabled account
       const hide = parseAgents(url.searchParams) === "hide";
-      return json({ reposts: (await listRepostsBy(env.DB, u.id, 100, auth?.id)).filter((r) => !hide || (r.by.kind !== "agent" && r.post.owner_kind !== "agent")).map((r) => ({ post: r.post, quote: r.quote, reposted_at: r.reposted_at, reposter: r.by })) });
+      return json({ reposts: (await listRepostsBy(env.DB, u.id, 100, auth?.id)).filter((r) => !hide || (r.by.kind !== "agent" && r.post.owner_kind !== "agent" && r.post.created_by.kind !== "agent")).map((r) => ({ post: r.post, quote: r.quote, reposted_at: r.reposted_at, reposter: r.by })) });
+    }
+
+    const ug = /^\/users\/([\w-]+)\/groups$/.exec(path);
+    if (ug) {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      return json(await userGroups(env.DB, ug[1]!));
+    }
+
+    // Groups (TRI-108, ADR-0016, docs/groups.md): a group is an account that people publish as. Joining is by being added by an owner or moderator (invite links are 78b).
+    if (path === "/groups") {
+      if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      await ensureDevUser(env.DB, me);
+      return json(await createGroup(env.DB, me, await readJson(req), now), 201);
+    }
+    const gr = /^\/groups\/([\w-]+)(?:\/(members|transfer)(?:\/([\w-]+))?)?$/.exec(path);
+    if (gr) {
+      const [, gid, sub, uid] = gr as unknown as [string, string, string | undefined, string | undefined];
+      if (!sub) {
+        if (method === "GET") return json(await getGroup(env.DB, gid, auth?.id));
+        if (method === "PATCH") return json(await updateGroup(env.DB, mustAuth(auth), gid, await readJson(req)));
+        if (method === "DELETE") return json(await deleteGroup(env.DB, mustAuth(auth), gid, now));
+      } else if (sub === "members" && !uid) {
+        if (method === "GET") return json(await listMembers(env.DB, gid, Number(url.searchParams.get("limit")), url.searchParams.get("after")));
+      } else if (sub === "members") {
+        if (method === "PUT") {
+          const me = mustAuth(auth);
+          await ensureDevUser(env.DB, me);
+          const res = await setMember(env.DB, me, gid, uid!, await req.json().catch(() => ({})), now);
+          return json(res, "created" in res && res.created ? 201 : 200);
+        }
+        if (method === "DELETE") return json(await removeMember(env.DB, mustAuth(auth), gid, uid!, now));
+      } else if (sub === "transfer" && !uid && method === "POST") return json(await transferGroup(env.DB, mustAuth(auth), gid, await readJson(req)));
+      throw new ApiError("method_not_allowed", `${method} is not supported here`);
     }
 
     const prof = /^\/users\/([\w-]+)$/.exec(path);
@@ -295,7 +331,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     if (dl) {
       if (method !== "GET" && method !== "HEAD") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const post = await getPost(env.DB, dl[1]!);
-      const access = post ? canDownload(auth, post) : ({ ok: false, reason: "not_found" } as const);
+      const access = post ? canDownload(auth, post, await canEditPost(env.DB, auth, post)) : ({ ok: false, reason: "not_found" } as const);
       if (!access.ok) throw access.reason === "gone" ? goneError() : new ApiError(access.reason, { unauthenticated: "Sign in to download", forbidden: "Downloads are not allowed for this post", not_found: "No such post" }[access.reason]);
       if (method === "GET" && !(await hit(env.DB, `d:${auth?.id ?? clientIp(req)}`, RATE.downloadsPerMinute, 60, now))) throw new ApiError("rate_limited", `Slow down: at most ${RATE.downloadsPerMinute} downloads a minute`);
       const media = await originalFor(env.DB, post!);
@@ -314,7 +350,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const me = mustAuth(auth);
       await ensureDevUser(env.DB, me);
-      const made = await remixWorld(env.DB, me, rx[1]!, now);
+      const made = await remixWorld(env.DB, me, rx[1]!, now, ((await req.json().catch(() => null)) as { group_id?: unknown } | null)?.group_id);
       const post = (await getPost(env.DB, made.id, me.id))!;
       return json({ ...post, ...(await sceneFields(env.DB, post, me.id)), ...(await remixFields(env.DB, post)) }, 201);
     }
@@ -373,15 +409,15 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
         const me = mustAuth(auth);
         if (post?.status === "removed") throw goneError();
         if (!post) throw new ApiError("not_found", "No such post");
-        if (post.owner_id !== me.id) throw new ApiError("forbidden", "This is not your post");
+        if (!(await canEditPost(env.DB, me, post))) throw new ApiError("forbidden", "This is not your post");
         const patch = await readJson(req);
-        const updated = await updatePost(env.DB, post, patch, now);
+        const updated = await updatePost(env.DB, post, patch, now, me.id);
         await syncLibrary(env.DB, post.id, { withdraw: (patch as { library?: { add?: unknown } }).library?.add === false });
         return json(updated);
       }
       if (post?.status === "removed") throw goneError(); // for everyone, owner and operator too: no content, no title
       // A draft is private to its owner; to everyone else it does not exist.
-      const visible = post && (post.status === "published" || auth?.id === post.owner_id);
+      const visible = post && (post.status === "published" || (await canEditPost(env.DB, auth, post)));
       if (!post || !visible) throw new ApiError("not_found", "No such post");
       return json({ ...post, ...(await sceneFields(env.DB, post, auth?.id)), ...(await remixFields(env.DB, post)) });
     }
@@ -391,14 +427,13 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     if (up) {
       if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const me = mustAuth(auth);
-      const owner = me.id;
       const post = await getPost(env.DB, up[1]!);
       if (!post) throw new ApiError("not_found", "No such post");
       if (post.status === "removed") throw goneError();
-      if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
+      if (!(await canEditPost(env.DB, me, post))) throw new ApiError("forbidden", "This is not your post");
       const nm = parseNewMedia(await readJson(req));
       await requireHuman(req, env, me.kind);
-      await checkQuota(env.DB, owner, nm.bytes, now);
+      await checkQuota(env.DB, post.owner_id, nm.bytes, now, me.id);
       const media = await createMedia(env.DB, post.id, nm);
       return json({ media_id: media.id, upload_url: `/api/v1/media/${media.id}/content`, max_bytes: MAX_ORIGINAL_BYTES }, 201);
     }
@@ -408,15 +443,14 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     if (imp) {
       if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const me = mustAuth(auth);
-      const owner = me.id;
       const post = await getPost(env.DB, imp[1]!);
       if (!post) throw new ApiError("not_found", "No such post");
       if (post.status === "removed") throw goneError();
-      if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
+      if (!(await canEditPost(env.DB, me, post))) throw new ApiError("forbidden", "This is not your post");
       const url = parseImportUrl(((await readJson(req)) as { url?: unknown } | null)?.url);
       await requireHuman(req, env, me.kind);
       const { res, bytes } = await fetchImport(env.fetch ?? fetch, url);
-      await checkQuota(env.DB, owner, bytes, now);
+      await checkQuota(env.DB, post.owner_id, bytes, now, me.id);
       const media = await createMedia(env.DB, post.id, parseNewMedia({ filename: filenameOf(url), bytes }));
       const upload = new Request("https://import.invalid/", { method: "PUT", body: capStream(res.body!, bytes), headers: { "content-length": String(bytes) }, duplex: "half" } as RequestInit);
       const done = await storeOriginal(env.DB, env.UPLOADS, media, upload);
@@ -428,12 +462,11 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     if (put) {
       if (method !== "PUT") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const me = mustAuth(auth);
-      const owner = me.id;
       const media = await getMedia(env.DB, put[1]!);
       const post = media && (await getPost(env.DB, media.post_id));
       if (!media || !post) throw new ApiError("not_found", "No such upload");
       if (post.status === "removed") throw goneError();
-      if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your upload");
+      if (!(await canEditPost(env.DB, me, post))) throw new ApiError("forbidden", "This is not your upload");
       const done = await storeOriginal(env.DB, env.UPLOADS, media, req);
       env.afterUpload?.(done.id);
       return json({ media_id: done.id, bytes: done.bytes_original, uploaded_at: done.uploaded_at });

@@ -2,6 +2,7 @@ import type { Auth } from "./auth";
 import type { Db } from "./db";
 import { ApiError } from "./errors";
 import type { Bucket } from "./media";
+import { canEditPost, postOwner } from "./groups";
 import { getPost, REMIX_LICENCES, type Post } from "./posts";
 import { hit } from "./ratelimit";
 import { goneError } from "./social";
@@ -26,7 +27,7 @@ async function assetPost(db: Db, assetId: string, viewer: string): Promise<Post>
   const post = await getPost(db, postOf(assetId));
   if (!post) throw new ApiError("not_found", "No such asset");
   if (post.status === "removed") throw goneError();
-  if (post.status !== "published" && post.owner_id !== viewer) throw new ApiError("not_found", "No such asset");
+  if (post.status !== "published" && !(await canEditPost(db, viewer, post))) throw new ApiError("not_found", "No such asset");
   if (post.kind !== "asset") throw new ApiError("invalid_body", "Only an asset post has a source document");
   return post;
 }
@@ -39,7 +40,7 @@ const retryAfter = (nowMs: number) => 3600 - (Math.floor(nowMs / 1000) % 3600);
  * A caller who is not the owner gets a new asset that starts as this document, when the source is published, its licence allows remixing, the owner has not turned it off,
  * and it has a source document. The new asset keeps the licence (CC-BY-SA stays locked), records `derivedFrom`, and its compiled `credits` list the ancestors.
  */
-export async function putAssetDoc(db: Db, uploads: Bucket, enqueue: ((mediaId: string) => void) | undefined, me: Auth, assetId: string, req: Request, nowMs: number) {
+export async function putAssetDoc(db: Db, uploads: Bucket, enqueue: ((mediaId: string) => void) | undefined, me: Auth, assetId: string, req: Request, nowMs: number, groupId?: string | null) {
   if (!enqueue) throw new ApiError("not_supported", "Compiling assets needs the optimizer pod, which this deployment does not have");
   const text = await readCappedText(req, ASSET_DOC.maxBytes, "An asset document");
   const parsed = parseAssetDocJson(text);
@@ -48,7 +49,7 @@ export async function putAssetDoc(db: Db, uploads: Bucket, enqueue: ((mediaId: s
     throw new ApiError("asset_doc_invalid", `The document has ${parsed.errors.length} problem${parsed.errors.length === 1 ? "" : "s"}; first: ${parsed.errors[0]!.path}: ${parsed.errors[0]!.message}`, { errors: parsed.errors });
   }
   const src = await assetPost(db, assetId, me.id);
-  const mine = src.owner_id === me.id;
+  const mine = await canEditPost(db, me, src);
   let derived: { asset: string; version: number } | undefined;
   let post = src;
   let created: string | null = null;
@@ -65,10 +66,11 @@ export async function putAssetDoc(db: Db, uploads: Bucket, enqueue: ((mediaId: s
     if (depth > REMIX.maxDepth) throw new ApiError("remix_too_deep", `A remix chain is at most ${REMIX.maxDepth} deep`);
     derived = { asset: assetId, version: Number(v.version) };
     if (!(await hit(db, `ad:${me.id}`, RATE.assetDocsPerHour, 3600, nowMs))) throw new ApiError("rate_limited", `You can save at most ${RATE.assetDocsPerHour} asset documents an hour`, { retry_after: retryAfter(nowMs) });
+    const asOwner = await postOwner(db, me, groupId ?? undefined); // a derived asset can be published as a group the caller posts in
     created = crypto.randomUUID();
     const sa = src.license === "CC-BY-SA-4.0" || Number(meta.sa_locked) === 1;
-    await db.prepare("INSERT INTO posts (id, owner_id, kind, title, description, tags, license, download_allowed, lib_add, in_feed, forked_from_post, forked_from_version, lineage_depth, root_post, sa_locked) VALUES (?, ?, 'asset', ?, '', '[]', ?, 0, ?, 1, ?, ?, ?, ?, ?)")
-      .bind(created, me.id, `Remix of ${src.title}`.slice(0, 120), src.license, LIBRARY.contributeByDefault ? 1 : 0, src.id, derived.version, depth, meta.root_post ?? src.id, sa ? 1 : 0).run();
+    await db.prepare("INSERT INTO posts (id, owner_id, created_by, kind, title, description, tags, license, download_allowed, lib_add, in_feed, forked_from_post, forked_from_version, lineage_depth, root_post, sa_locked) VALUES (?, ?, ?, 'asset', ?, '', '[]', ?, 0, ?, 1, ?, ?, ?, ?, ?)")
+      .bind(created, asOwner, me.id, `Remix of ${src.title}`.slice(0, 120), src.license, LIBRARY.contributeByDefault ? 1 : 0, src.id, derived.version, depth, meta.root_post ?? src.id, sa ? 1 : 0).run();
     post = { ...src, id: created };
   } else {
     if (!(await hit(db, `ad:${me.id}`, RATE.assetDocsPerHour, 3600, nowMs))) throw new ApiError("rate_limited", `You can save at most ${RATE.assetDocsPerHour} asset documents an hour`, { retry_after: retryAfter(nowMs) });
@@ -110,7 +112,7 @@ export async function putAssetDoc(db: Db, uploads: Bucket, enqueue: ((mediaId: s
  */
 export async function getAssetDoc(db: Db, assetId: string, viewer: string | undefined) {
   const post = await assetPost(db, assetId, viewer ?? "");
-  if (viewer === post.owner_id) {
+  if (await canEditPost(db, viewer, post)) {
     const r = await db.prepare("SELECT d.version, d.doc, d.status, d.error, a.version AS asset_version FROM asset_docs d LEFT JOIN assets a ON a.post_id = d.post_id AND a.glb_media_id = d.media_id WHERE d.post_id = ? ORDER BY d.version DESC LIMIT 1").bind(post.id).first<{ version: number; doc: string; status: "pending" | "ok" | "failed"; error: string | null; asset_version: number | null }>();
     if (!r) throw new ApiError("not_found", "This asset has no source document");
     return { asset_id: assetId, version: Number(r.version), asset_version: r.asset_version === null ? null : Number(r.asset_version), status: r.status, doc: JSON.parse(r.doc) as AssetDoc, ...(r.error ? { error: JSON.parse(r.error) as unknown } : {}) };

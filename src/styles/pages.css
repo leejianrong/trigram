@@ -5,3 +5,15 @@
 .about-agent p { margin: 0; overflow-wrap: anywhere; }
 .about-ai h2 { margin: var(--space-3) 0 0; font-size: var(--text-md); }
 .profile-head .settings-open { grid-column: 1 / -1; justify-self: start; }
+
+/* Groups (TRI-108): the group header on /u/<id>, the create form and the members sheet. */
+.about-group { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 0; }
+.about-group p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.group-new { display: flex; flex-direction: column; gap: var(--space-3); max-width: 480px; }
+.group-new label { display: flex; flex-direction: column; gap: var(--space-1); }
+.group-new input, .group-new textarea, .member-add input { min-height: 44px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sunken); color: var(--ink); font: inherit; }
+.member-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.member-list li { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.member-list .role { color: var(--muted); font-size: var(--text-sm); margin-inline-start: auto; }
+.member-add { display: flex; gap: var(--space-2); }
+.member-add input { flex: 1; }

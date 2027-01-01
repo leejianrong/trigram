@@ -45,13 +45,13 @@ export const sessionCookie = (value: string, maxAgeSeconds: number): string => `
 export async function authenticate(req: Request, env: AuthEnv, nowMs: number): Promise<Auth | null> {
   const dev = env.DEV_AUTH === "1" ? req.headers.get("x-dev-user") : null;
   if (dev) {
-    const u = await env.DB.prepare("SELECT kind, disabled_at FROM users WHERE id = ?").bind(dev).first<{ kind: Kind; disabled_at: string | null }>();
-    return u?.disabled_at ? null : { id: dev, kind: u?.kind ?? "human", via: "dev" };
+    const u = await env.DB.prepare("SELECT kind, disabled_at FROM users WHERE id = ?").bind(dev).first<{ kind: Kind | "group"; disabled_at: string | null }>();
+    return u?.disabled_at || u?.kind === "group" ? null : { id: dev, kind: u?.kind ?? "human", via: "dev" }; // a group never acts as itself (ADR-0016)
   }
   const sid = readCookie(req, COOKIE);
   if (!sid || sid.length > 100) return null;
   const hash = await sha256Hex(sid);
-  const s = await env.DB.prepare("SELECT s.id_hash, s.user_id, u.kind FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ? AND s.expires_at > ? AND u.disabled_at IS NULL").bind(hash, iso(nowMs)).first<{ id_hash: string; user_id: string; kind: Kind }>();
+  const s = await env.DB.prepare("SELECT s.id_hash, s.user_id, u.kind FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ? AND s.expires_at > ? AND u.disabled_at IS NULL AND u.kind != 'group'").bind(hash, iso(nowMs)).first<{ id_hash: string; user_id: string; kind: Kind }>();
   return s && safeEqual(s.id_hash, hash) ? { id: s.user_id, kind: s.kind, via: "session" } : null;
 }
 
@@ -62,6 +62,7 @@ export function checkCsrf(req: Request, auth: Auth | null): void {
 
 /** Issues a login token for `userId`. The plaintext is returned once and never stored: only its hash is. */
 export async function issueToken(db: Db, userId: string, createdBy: string, label: string, days: number, nowMs: number): Promise<{ id: string; token: string; expires_at: string }> {
+  if ((await db.prepare("SELECT kind FROM users WHERE id = ?").bind(userId).first<{ kind: string }>())?.kind === "group") throw new ApiError("forbidden", "A group cannot sign in"); // ADR-0016
   const id = crypto.randomUUID();
   const token = randomSecret("tri_");
   const expires_at = iso(nowMs + days * DAY);
@@ -82,7 +83,7 @@ export async function redeemToken(db: Db, token: unknown, nowMs: number, oldSess
   const fail = () => new ApiError("unauthenticated", "That login link is not valid");
   if (typeof token !== "string" || token.length < 20 || token.length > 200) throw fail();
   const hash = await sha256Hex(token);
-  const t = await db.prepare("SELECT t.id, t.user_id, t.token_hash, t.expires_at, u.kind FROM login_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL AND t.expires_at > ? AND u.disabled_at IS NULL").bind(hash, iso(nowMs)).first<{ id: string; user_id: string; token_hash: string; expires_at: string; kind: Kind }>();
+  const t = await db.prepare("SELECT t.id, t.user_id, t.token_hash, t.expires_at, u.kind FROM login_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL AND t.expires_at > ? AND u.disabled_at IS NULL AND u.kind != 'group'").bind(hash, iso(nowMs)).first<{ id: string; user_id: string; token_hash: string; expires_at: string; kind: Kind }>();
   if (!t || !safeEqual(t.token_hash, hash)) throw fail();
   await vet?.(t.user_id, t.kind); // the token is genuine here, so a sanctioned account may be told why it cannot sign in
   const expires = Math.min(nowMs + SESSION_DAYS * DAY, Date.parse(t.expires_at));

@@ -11,10 +11,12 @@ export const REMIX_LICENCES: readonly string[] = ["CC0-1.0", "CC-BY-4.0", "CC-BY
 export interface Post {
   id: string;
   owner_id: string;
-  /** The author's account kind, derived from the account at read time (ADR-0013 section 11). */
-  owner_kind: "human" | "agent";
+  /** The owner's account kind, derived from the account at read time (ADR-0013 section 11). 'group' when the post was published as a group (ADR-0016). */
+  owner_kind: "human" | "agent" | "group";
   owner_handle: string;
   owner_name: string;
+  /** Who pressed publish (ADR-0016). The owner itself for a post that is not a group's. The AI label follows this account's kind as well as the owner's. */
+  created_by: { id: string; handle: string; display_name: string; kind: "human" | "agent" | "group" };
   kind: (typeof KINDS)[number];
   title: string;
   description: string;
@@ -66,7 +68,8 @@ export const setMediaPublicBase = (base: string | undefined): void => { mediaPub
 /** Public URL of a delivered key, or null when no media base is configured. */
 export const publicUrl = (key: string): string | null => (mediaPublicBase ? `${mediaPublicBase}/${key}` : null);
 
-type Row = Omit<Post, "download_allowed" | "tags" | "liked" | "reposted" | "media" | "approved" | "library" | "remix_allowed" | "remix_enabled"> & {
+type Row = Omit<Post, "created_by" | "download_allowed" | "tags" | "liked" | "reposted" | "media" | "approved" | "library" | "remix_allowed" | "remix_enabled"> & {
+  created_by: string | null; cb_id: string | null; cb_handle: string | null; cb_name: string | null; cb_kind: "human" | "agent" | "group" | null;
   remix_allowed: number; sa_locked: number; forked_from_post: string | null; forked_from_version: number | null; lineage_depth: number; root_post: string | null;
   lib_add: number; in_feed: number; approved_at: string | null; approved_by: string | null; download_allowed: number; tags: string; liked: number | null; reposted: number | null;
   m_key: string | null; m_poster: string | null; m_format: PostMedia["format"] | null; m_bytes: number | null; m_triangles: number | null; m_splats: number | null;
@@ -77,16 +80,17 @@ const toMedia = (r: Row): PostMedia | null =>
     ? { format: r.m_format, url: `${mediaPublicBase}/${r.m_key}`, bytes: Number(r.m_bytes), poster_url: `${mediaPublicBase}/${r.m_poster}`, ...(r.m_triangles !== null ? { triangles: Number(r.m_triangles) } : {}), ...(r.m_splats !== null ? { splats: Number(r.m_splats) } : {}) }
     : null;
 const toPost = (r: Row): Post => {
-  const { liked, reposted, lib_add, in_feed, remix_allowed, sa_locked, forked_from_post, forked_from_version, lineage_depth, root_post, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, ...rest } = r;
-  void approved_by; void sa_locked; void forked_from_post; void forked_from_version; void lineage_depth; void root_post; void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
-  return { ...rest, remix_enabled: Number(remix_allowed) === 1, remix_allowed: Number(remix_allowed) === 1 && REMIX_LICENCES.includes(r.license), remixes: Number(r.remixes), library: { add: Number(lib_add) === 1, in_feed: Number(in_feed) === 1 }, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
+  const { created_by, cb_id, cb_handle, cb_name, cb_kind, liked, reposted, lib_add, in_feed, remix_allowed, sa_locked, forked_from_post, forked_from_version, lineage_depth, root_post, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, ...rest } = r;
+  void created_by; void approved_by; void sa_locked; void forked_from_post; void forked_from_version; void lineage_depth; void root_post; void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
+  const by = cb_id ? { id: cb_id, handle: cb_handle!, display_name: cb_name!, kind: cb_kind! } : { id: r.owner_id, handle: r.owner_handle, display_name: r.owner_name, kind: r.owner_kind }; // NULL created_by: the owner did it
+  return { ...rest, created_by: by, remix_enabled: Number(remix_allowed) === 1, remix_allowed: Number(remix_allowed) === 1 && REMIX_LICENCES.includes(r.license), remixes: Number(r.remixes), library: { add: Number(lib_add) === 1, in_feed: Number(in_feed) === 1 }, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
 };
 /**
  * Columns for every post read: the author's kind, the live counts, and (with a viewer) whether they liked and reposted it. Binds two values when `viewer` is given.
  * `extra` adds columns and `join` joins more tables (a repost row, TRI-62); a bind in `join` comes after the viewer's.
  */
 const SELECT = (viewer: string | undefined, extra = "", join = "") =>
-  `SELECT p.*, u.kind AS owner_kind, u.handle AS owner_handle, u.display_name AS owner_name,
+  `SELECT p.*, cb.id AS cb_id, cb.handle AS cb_handle, cb.display_name AS cb_name, cb.kind AS cb_kind, u.kind AS owner_kind, u.handle AS owner_handle, u.display_name AS owner_name,
     m.optimized_key AS m_key, m.poster_key AS m_poster, m.format AS m_format, m.bytes_optimized AS m_bytes, m.triangles AS m_triangles, m.splats AS m_splats,
     (SELECT COUNT(*) FROM likes l JOIN users lu ON lu.id = l.user_id WHERE l.post_id = p.id AND lu.disabled_at IS NULL) AS likes,
     (SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id = c.author_id WHERE c.post_id = p.id AND cu.disabled_at IS NULL AND c.hidden_at IS NULL) AS comments,
@@ -94,7 +98,7 @@ const SELECT = (viewer: string | undefined, extra = "", join = "") =>
     (SELECT COUNT(*) FROM posts rx JOIN users rxu ON rxu.id = rx.owner_id WHERE rx.forked_from_post = p.id AND rx.status = 'published' AND rxu.disabled_at IS NULL) AS remixes,
     ${viewer === undefined ? "NULL" : "(SELECT COUNT(*) FROM likes WHERE post_id = p.id AND user_id = ?)"} AS liked,
     ${viewer === undefined ? "NULL" : "(SELECT COUNT(*) FROM reposts WHERE post_id = p.id AND user_id = ?)"} AS reposted${extra}
-   FROM posts p JOIN users u ON u.id = p.owner_id LEFT JOIN media m ON m.id = p.media_id${join}`;
+   FROM posts p JOIN users u ON u.id = p.owner_id LEFT JOIN users cb ON cb.id = p.created_by LEFT JOIN media m ON m.id = p.media_id${join}`;
 const viewerBind = (viewer: string | undefined) => (viewer === undefined ? [] : [viewer, viewer]);
 
 export interface NewPost { kind: Post["kind"]; title: string; description: string; tags: string[]; license: Post["license"]; download_allowed: boolean; library: Post["library"] }
@@ -136,10 +140,11 @@ export function parseNewPost(body: unknown): NewPost {
   return { kind: b.kind as Post["kind"], title: b.title.trim(), description, tags: parseTags(tags as string[]), license: b.license as Post["license"], download_allowed: dl, library: resolveLibrary(b.kind as string, b.license as string, b.library) };
 }
 
-export async function createPost(db: Db, ownerId: string, p: NewPost, id: string = crypto.randomUUID()): Promise<Post> {
+/** `createdBy` is who pressed publish: the owner itself unless the post is published as a group (ADR-0016). */
+export async function createPost(db: Db, ownerId: string, p: NewPost, id: string = crypto.randomUUID(), createdBy: string = ownerId): Promise<Post> {
   await db
-    .prepare("INSERT INTO posts (id, owner_id, kind, title, description, tags, license, download_allowed, lib_add, in_feed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, ownerId, p.kind, p.title, p.description, JSON.stringify(p.tags), p.license, p.download_allowed ? 1 : 0, p.library.add ? 1 : 0, p.library.in_feed ? 1 : 0)
+    .prepare("INSERT INTO posts (id, owner_id, created_by, kind, title, description, tags, license, download_allowed, lib_add, in_feed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, ownerId, createdBy, p.kind, p.title, p.description, JSON.stringify(p.tags), p.license, p.download_allowed ? 1 : 0, p.library.add ? 1 : 0, p.library.in_feed ? 1 : 0)
     .run();
   return (await getPost(db, id, ownerId))!;
 }
@@ -193,17 +198,17 @@ export async function listForks(db: Db, postId: string, limit: number, from: { a
 /** Published and draft posts of one owner, newest first. Pass `publishedOnly` for anyone but the owner. */
 export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolean, limit = 100, viewer?: string, hideAgents = false): Promise<Post[]> {
   const { results } = await db
-    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ?${publishedOnly ? " AND p.status = 'published' AND p.in_feed = 1" : " AND p.status != 'removed'"}${hideAgents ? " AND u.kind != 'agent'" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
+    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ?${publishedOnly ? " AND p.status = 'published' AND p.in_feed = 1" : " AND p.status != 'removed'"}${hideAgents ? " AND u.kind != 'agent' AND (cb.kind IS NULL OR cb.kind != 'agent')" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
     .bind(...viewerBind(viewer), ownerId, Math.min(limit, 100))
     .all<Row>();
   return results.map(toPost);
 }
 
 /**
- * Edits the owner's metadata (TRI-14). `version` must equal the stored one, else `stale_version` carries the current post.
+ * Edits a post's metadata (TRI-14) for whoever `canEditPost` allowed; `viewer` is that caller, for the liked and reposted flags. `version` must equal the stored one, else `stale_version` carries the current post.
  * Fields are validated exactly like a new post by overlaying the patch on the stored values; kind and owner never change.
  */
-export async function updatePost(db: Db, post: Post, body: unknown, nowMs: number = Date.now()): Promise<Post> {
+export async function updatePost(db: Db, post: Post, body: unknown, nowMs: number = Date.now(), viewer: string = post.owner_id): Promise<Post> {
   if (typeof body !== "object" || body === null) throw new ApiError("invalid_body", "Body must be a JSON object");
   const b = body as Record<string, unknown>;
   if (!Number.isInteger(b.version)) throw new ApiError("invalid_body", "version must be the integer you last read");
@@ -218,7 +223,7 @@ export async function updatePost(db: Db, post: Post, body: unknown, nowMs: numbe
     .prepare("UPDATE posts SET title = ?, description = ?, tags = ?, license = ?, download_allowed = ?, lib_add = ?, in_feed = ?, remix_allowed = ?, approved_at = CASE WHEN status = 'published' THEN approved_at ELSE NULL END, approved_by = CASE WHEN status = 'published' THEN approved_by ELSE NULL END, version = version + 1, updated_at = ? WHERE id = ? AND version = ?")
     .bind(next.title, next.description, JSON.stringify(next.tags), next.license, next.download_allowed ? 1 : 0, next.library.add ? 1 : 0, next.library.in_feed ? 1 : 0, remixOn ? 1 : 0, new Date(nowMs).toISOString(), post.id, b.version)
     .run();
-  const now = (await getPost(db, post.id, post.owner_id))!;
+  const now = (await getPost(db, post.id, viewer))!;
   if (r.meta.changes === 0) throw new ApiError("stale_version", "This post changed since you opened it", { current: now });
   return now;
 }

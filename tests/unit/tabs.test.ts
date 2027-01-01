@@ -23,6 +23,8 @@ describe("tabs", () => {
     expect(pageFromPath("/login")).toBe("login");
     expect(pageFromPath("/studio")).toBe("studio");
     expect(pageFromPath("/studio/p1")).toBe("studio");
+    expect(pageFromPath("/groups/new")).toBe("groups");
+    expect(pageFromPath("/groupsx")).toBeNull();
     expect(pageFromPath("/studios")).toBeNull();
     expect(pageFromPath("/")).toBeNull();
     expect(pageFromPath("/worlds")).toBeNull();

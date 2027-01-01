@@ -28,7 +28,7 @@ const start = (env: ApiEnv, postId: string, bytes = 1024, user = "ana") => api(e
 describe("one table of numbers", () => {
   it("delivery caps are the card's", () => {
     expect(DELIVERED).toEqual({ world: { maxBytes: 25_000_000, maxTriangles: 300_000 }, asset: { maxBytes: 10_000_000, maxTriangles: 100_000 }, splat: { maxBytes: 40_000_000, maxSplats: 1_000_000 }, maxTextureDim: 2048 });
-    expect(ACCOUNT).toEqual({ storageBytes: 500_000_000, uploadsPerDay: 10 });
+    expect(ACCOUNT).toEqual({ storageBytes: 500_000_000, uploadsPerDay: 10, groupUploadsPerDay: 30 });
   });
   it("the optimizer shrinks textures to the delivered cap", () => expect(TEXTURE_MAX).toBe(DELIVERED.maxTextureDim));
   it("CI content budgets never exceed what may be delivered (triangles excepted: one seed world has 301k, see PR)", () => {

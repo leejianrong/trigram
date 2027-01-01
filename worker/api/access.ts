@@ -13,13 +13,13 @@ export type DownloadAccess = { ok: true } | { ok: false; reason: "unauthenticate
  *   status removed                      -> gone         everyone, owner and anonymous included (takedown, TRI-18)
  *   status draft, viewer is not owner   -> not_found    drafts do not exist for others, so guessed ids leak nothing
  *   viewer is null                      -> unauthenticated   ADR-0004 is silent on anonymous downloads: sign-in required (QUESTIONS A22)
- *   viewer is the owner                 -> ok           always, whatever the flag (draft or published)
+ *   viewer can edit the post (`editor`)  -> ok           always, whatever the flag (draft or published)
  *   download_allowed                    -> ok           published posts only, by now
  *   otherwise                           -> forbidden
  */
-export function canDownload(viewer: Viewer, post: Pick<Post, "owner_id" | "download_allowed" | "status">): DownloadAccess {
+export function canDownload(viewer: Viewer, post: Pick<Post, "owner_id" | "download_allowed" | "status">, editor: boolean = viewer !== null && viewer.id === post.owner_id): DownloadAccess {
   if (post.status === "removed") return { ok: false, reason: "gone" };
-  const owner = viewer !== null && viewer.id === post.owner_id;
+  const owner = editor; // the owner, or a member who can edit the post (canEditPost): the router asks, this stays pure
   if (post.status !== "published" && !owner) return { ok: false, reason: "not_found" };
   if (!viewer) return { ok: false, reason: "unauthenticated" };
   if (owner || post.download_allowed) return { ok: true };

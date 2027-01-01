@@ -2,6 +2,7 @@ import type { Db } from "./db";
 import { ApiError, type ErrorCode } from "./errors";
 import { creditLine } from "./library";
 import type { Bucket } from "./media";
+import { canEditPost } from "./groups";
 import { getPost, type Post } from "./posts";
 import { hit } from "./ratelimit";
 import { goneError } from "./social";
@@ -39,12 +40,12 @@ export async function readCappedText(req: Request, max: number, what = "A scene"
   return new TextDecoder().decode(all);
 }
 
-/** The world post the caller owns, or the right error (404, 410, 403, 422 for an asset post). */
-async function ownWorld(db: Db, postId: string, owner: string): Promise<Post> {
+/** The world post the caller can edit (their own, or their group's), or the right error (404, 410, 403, 422 for an asset post). */
+async function ownWorld(db: Db, postId: string, who: string): Promise<Post> {
   const post = await getPost(db, postId);
   if (!post) throw new ApiError("not_found", "No such post");
   if (post.status === "removed") throw goneError();
-  if (post.owner_id !== owner) throw new ApiError("forbidden", "This is not your post");
+  if (!(await canEditPost(db, who, post))) throw new ApiError("forbidden", "This is not your post");
   if (post.kind !== "world") throw new ApiError("invalid_body", "Only a world post has a scene");
   return post;
 }
@@ -75,9 +76,9 @@ export async function putScene(db: Db, owner: string, postId: string, req: Reque
 export async function getScene(db: Db, postId: string, viewer: string | undefined, version: string | null) {
   const post = await getPost(db, postId);
   if (post?.status === "removed") throw goneError();
-  if (!post || (post.status !== "published" && post.owner_id !== viewer)) throw new ApiError("not_found", "No such post");
+  if (!post || (post.status !== "published" && !(await canEditPost(db, viewer, post)))) throw new ApiError("not_found", "No such post");
   if (post.kind !== "world") throw new ApiError("not_found", "This post has no scene");
-  const owner = viewer === post.owner_id;
+  const owner = await canEditPost(db, viewer, post);
   let v: number | null = null;
   if (version !== null) {
     v = Number(version);
@@ -176,7 +177,7 @@ export async function sceneFields(db: Db, post: Post, viewer: string | undefined
       out.licence_defaulted = Number(c.licence_defaulted) === 1;
     }
   }
-  if (viewer !== undefined && viewer === post.owner_id) {
+  if (await canEditPost(db, viewer, post)) {
     const r = await db.prepare("SELECT c.status, c.error, c.report, c.licence_defaulted, s.version, m.error_code AS media_error FROM scene_compiles c JOIN scenes s ON s.id = c.scene_id JOIN media m ON m.id = c.media_id WHERE s.post_id = ? ORDER BY s.version DESC LIMIT 1").bind(post.id).first<CompileRow>();
     if (r) {
       const failed = r.status === "failed" || (r.status === "pending" && r.media_error !== null);
