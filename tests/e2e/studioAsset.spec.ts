@@ -116,3 +116,57 @@ test("asset editor: a validation error blocks Save, and a typed compile failure 
   expect(unmocked).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// TRI-104: groups, a movement and the draw-call meter, with no canvas gesture. The Groups panel starts folded on a phone.
+test("asset editor: make a group with a movement, assign a part, watch draw calls, save with groups", async ({ page }) => {
+  const { editor, errors, unmocked, calls } = await openEditor(page);
+  const draws = editor.getByTestId("meter-draws");
+  for (const prim of ["box", "box"]) { await editor.getByTestId("part-add").click(); await editor.getByTestId(`part-prim-${prim}`).click(); }
+  await expect(editor).toHaveAttribute("data-parts", "2");
+  await expect(draws).toHaveAttribute("data-value", "1"); // one merged mesh
+
+  const toggle = editor.getByTestId("groups-toggle");
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  // the strip must not cover the stage or the dock with the Groups panel open
+  const box = async (sel: string) => (await editor.locator(sel).first().boundingBox())!;
+  const stage = await box("div.stage"), strip = await box("div.strip"), dock = await box("nav.dock");
+  expect(stage.y + stage.height).toBeLessThanOrEqual(strip.y + 1);
+  expect(strip.y + strip.height).toBeLessThanOrEqual(dock.y + 1);
+  await expect(editor.getByTestId("group-create")).toBeVisible();
+
+  await editor.getByTestId("part-row").nth(0).click(); // p1
+  await editor.getByTestId("group-name").fill("Blades");
+  await expect(editor.getByTestId("group-create")).toBeEnabled();
+  await editor.getByTestId("group-create").click();
+  const row = editor.getByTestId("group-row");
+  await expect(row).toHaveCount(1);
+  await expect(row).toHaveAttribute("aria-selected", "true");
+  await expect(row).toContainText("blades");
+  await expect(draws).toHaveAttribute("data-value", "1"); // a label does not add a mesh
+
+  await expect(editor.getByTestId("group-behavior-add")).toBeEnabled();
+  await editor.getByTestId("group-behavior-add").click();
+  await expect(editor.getByTestId("group-behavior-kind-0")).toHaveValue("spin");
+  await expect(draws).toHaveAttribute("data-value", "2"); // the group moves: its own mesh, plus the merged one
+  await editor.getByLabel("Group pivot Y", { exact: true }).fill("1.5");
+  await editor.getByLabel("Group pivot Y", { exact: true }).press("Enter");
+
+  await editor.getByTestId("part-row").nth(1).click(); // p2 joins the group from the part form
+  const sel = editor.getByTestId("part-group");
+  await expect(sel).toBeVisible();
+  await sel.selectOption("blades");
+  await expect(draws).toHaveAttribute("data-value", "1"); // no part is left static
+  await expect(editor.getByTestId("part-row").nth(1)).toContainText("blades");
+
+  await editor.getByTestId("asset-name").fill("Windmill");
+  await expect(editor.getByTestId("tool-preview")).toBeEnabled();
+  await editor.getByTestId("save-asset").click();
+  await expect(editor.getByTestId("save-status")).toHaveAttribute("data-state", "ok", { timeout: 20_000 });
+  const doc = calls.find((c) => c.method === "PUT")!.body as { groups: { id: string; pivot: number[]; behavior?: string }[]; parts: { group?: string }[] };
+  expect(doc.groups).toEqual([{ id: "blades", pivot: [0, 1.5, 0], behavior: "spin y 30" }]);
+  expect(doc.parts.map((p) => p.group)).toEqual(["blades", "blades"]);
+  expect(unmocked).toEqual([]);
+  expect(errors).toEqual([]);
+});

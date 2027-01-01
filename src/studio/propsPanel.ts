@@ -2,11 +2,11 @@
 // Each field writes one override string on the instance (`editor.setProp`); "Use asset default" removes it. The asset's own declarations are shown in words above each field.
 import { audition } from "./audition";
 import type { Editor } from "./editor";
-import { esc, fold, options, rebuild, typingIn } from "./kit";
+import { behaviorRow, esc, fold, num, readBehaviors, rebuild, resetValueOnKind, sel, typingIn } from "./kit";
 import { assetKey, type SceneInstance } from "./model";
 import {
-  AXES, KINDS, MAX_BEHAVIORS, RANGES, SAMPLES, SOUNDS, EFFECTS, SWATCHES, ambientForm, behaviorForms, declaredBy, materialNames, nearForm, newAmbient, newBehavior, newNear, normaliseHex,
-  serialiseAmbient, serialiseBehaviors, serialiseNear, serialiseTap, tapForm, type BehaviorForm, type BehaviorKind, type Declared, type PropKey, type Range,
+  MAX_BEHAVIORS, RANGES, SAMPLES, SOUNDS, EFFECTS, SWATCHES, ambientForm, behaviorForms, declaredBy, materialNames, nearForm, newAmbient, newBehavior, newNear, normaliseHex,
+  serialiseAmbient, serialiseBehaviors, serialiseNear, serialiseTap, tapForm, type Declared, type PropKey,
 } from "./props";
 import { panels, type StudioContext } from "./registry";
 import type { SampleName } from "../audio/declare";
@@ -14,8 +14,6 @@ import type { SoundName, Effect } from "../feed/tap";
 
 let force = false; // a select or button was used: rebuild even if a field still holds focus (it is not being typed in)
 let open = !matchMedia("(max-width: 600px)").matches;
-const num = (id: string, label: string, r: Range, v: number, extra = "") => `<label class="f">${esc(label)} (${esc(r.unit)})<input type="number" inputmode="decimal" min="${r.min}" max="${r.max}" step="${r.step}" value="${v}" ${extra} data-testid="${id}" /></label>`;
-const sel = (id: string, label: string, list: readonly string[], v: string, none?: string, extra = "") => `<label class="f">${esc(label)}<select ${extra} data-testid="${id}">${options(list, v, none)}</select></label>`;
 const def = (d: string[]) => `<p class="def">Asset default: ${d.length ? d.map((x) => `<b>${esc(x)}</b>`).join("; ") : "none"}</p>`;
 const resetBtn = (key: PropKey, on: boolean) => `<button type="button" class="btn secondary" data-act="reset" data-key="${key}" data-testid="reset-${key}" aria-label="Use asset default for ${esc(LABEL[key])}"${on ? "" : " disabled"}>Use asset default</button>`;
 const LABEL: Record<PropKey, string> = { behavior: "movement", tap: "tap action", ambient: "ambient sound", near: "nearby sound" };
@@ -24,17 +22,11 @@ function view(inst: SceneInstance, declared: Declared | null, slots: string[], l
   const d = declared ?? { behavior: [], tap: [], ambient: [], near: [] };
   const noModel = loaded ? "" : `<p class="def">The model is still loading, so its own movement and sounds are not shown yet.</p>`;
   const bs = behaviorForms(inst.behavior);
-  const brow = (b: BehaviorForm, i: number) => `<div class="row" data-row="${i}">
-      ${sel(`prop-behavior-kind-${i}`, "Movement", KINDS, b.kind, undefined, `aria-label="Movement ${i + 1}: kind" data-f="kind"`)}
-      ${sel(`prop-behavior-axis-${i}`, "Axis", AXES, b.axis, undefined, `aria-label="Movement ${i + 1}: axis" data-f="axis"`)}
-      ${num(`prop-behavior-value-${i}`, RANGES[b.kind].label, RANGES[b.kind], b.value, `aria-label="Movement ${i + 1}: ${RANGES[b.kind].label.toLowerCase()}" data-f="value"`)}
-      ${b.kind === "spin" ? "" : num(`prop-behavior-period-${i}`, RANGES.period.label, RANGES.period, b.period, `aria-label="Movement ${i + 1}: period" data-f="period"`)}
-      <button type="button" class="btn secondary" data-act="b-del" data-i="${i}" aria-label="Remove movement ${i + 1}" data-testid="prop-behavior-del-${i}">Remove</button></div>`;
   const tap = tapForm(inst.tap);
   const amb = ambientForm(inst.ambient);
   const near = nearForm(inst.near);
   return `<div class="group" role="group" aria-label="Movement" data-g="behavior"><h3>Movement</h3>${def(d.behavior)}
-      ${bs.length ? `<p class="def">Your movement is added to the asset's own.</p>` : ""}${bs.map(brow).join("")}
+      ${bs.length ? `<p class="def">Your movement is added to the asset's own.</p>` : ""}${bs.map((b, i) => behaviorRow(b, i, "prop-behavior")).join("")}
       <div class="row"><button type="button" class="btn secondary" data-act="b-add" data-testid="prop-behavior-add" aria-label="Add movement"${bs.length >= MAX_BEHAVIORS ? " disabled" : ""}>Add movement</button>${resetBtn("behavior", inst.behavior !== undefined)}</div></div>
     <div class="group" role="group" aria-label="Tap action" data-g="tap"><h3>Tap action</h3>${def(d.tap)}
       <div class="row">${sel("prop-tap-sound", "Sound", SOUNDS, tap.sound ?? "", "none", 'aria-label="Tap sound" data-f="sound"')}${sel("prop-tap-effect", "Effect", EFFECTS, tap.effect ?? "", "none", 'aria-label="Tap effect" data-f="effect"')}${sel("prop-tap-hold", "Held loop", SAMPLES, tap.hold ?? "", "none", 'aria-label="Held loop" data-f="hold"')}</div>
@@ -107,19 +99,13 @@ function wire(el: HTMLElement, c: StudioContext): void {
     c.say(v === undefined ? `${name} back to the asset's default` : `${name} set: ${v}`);
     return true;
   };
-  const readBehaviors = (g: HTMLElement): BehaviorForm[] => [...g.querySelectorAll<HTMLElement>("[data-row]")].map((r) => {
-    const f = (k: string) => r.querySelector<HTMLInputElement>(`[data-f="${k}"]`)?.value ?? "";
-    const kind = (KINDS as readonly string[]).includes(f("kind")) ? (f("kind") as BehaviorKind) : "spin";
-    const num1 = (k: string, d: number) => (f(k).trim() !== "" && Number.isFinite(Number(f(k))) ? Number(f(k)) : d);
-    return { kind, axis: (AXES as readonly string[]).includes(f("axis")) ? (f("axis") as "x") : "y", value: num1("value", newBehavior(kind).value), period: num1("period", 4) };
-  });
   const apply = (t: HTMLElement, committed: boolean) => {
     const f = t.dataset.f;
     if (!f) return;
     if (t.closest('[data-g="behavior"]')) {
       const g = group(t, "behavior");
       // changing the kind starts from that kind's own default value: a spin's 30 degrees is not a bob's 30 metres
-      if (f === "kind") { const row = t.closest<HTMLElement>("[data-row]")!; const k = (t as HTMLSelectElement).value as BehaviorKind; const v = row.querySelector<HTMLInputElement>('[data-f="value"]')!; v.value = String(newBehavior(k).value); }
+      if (f === "kind") resetValueOnKind(t as HTMLSelectElement);
       set("behavior", serialiseBehaviors(readBehaviors(g)), committed ? undefined : "prop-behavior");
     } else if (t.closest('[data-g="tap"]')) {
       const g = group(t, "tap");

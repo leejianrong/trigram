@@ -1,9 +1,10 @@
 // The asset editor's three.js view on the shared renderer's lease (TRI-103). Parts are drawn from the same primitiveGeometry the compiler uses, flat shaded, with one
 // shared vertex-colour material (so the colour is in the mesh as it is in the compiled glb). Not unit-tested (needs WebGL); the model and the geometry are.
-import { BufferGeometry, Color, DirectionalLight, EdgesGeometry, Float32BufferAttribute, GridHelper, Group, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, Object3D, Raycaster, Vector2, type StudioLease } from "../../feed/viewer";
+import { Animator, BufferGeometry, Color, DirectionalLight, EdgesGeometry, Float32BufferAttribute, GridHelper, Group, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, Object3D, Raycaster, Vector2, type StudioLease } from "../../feed/viewer";
 import { DEFAULT_SEGMENTS, primitiveGeometry } from "../../../worker/validate/assetGeometry";
 import { StudioCamera } from "../math";
-import type { AssetModel, AssetPart } from "./model";
+import type { AssetDoc, AssetModel, AssetPart } from "./model";
+import { MotionPreview } from "./preview";
 
 interface Entry { mesh: Mesh; part: AssetPart; edges: LineSegments }
 const geoKey = (p: AssetPart) => `${p.prim}|${p.size.join(",")}|${p.segments ?? DEFAULT_SEGMENTS[p.prim]}`;
@@ -28,12 +29,17 @@ export class AssetScene {
   private edgeMaterial = new LineBasicMaterial({ color: 0x7b93ff, depthTest: false });
   private grid = new GridHelper(20, 20, 0x3a3a4c, 0x2a2a38);
   private ray = new Raycaster();
+  private marker = new LineSegments(new BufferGeometry().setAttribute("position", new Float32BufferAttribute([-0.3, 0, 0, 0.3, 0, 0, 0, -0.3, 0, 0, 0.3, 0, 0, 0, -0.3, 0, 0, 0.3], 3)), new LineBasicMaterial({ color: 0xf0a63c, depthTest: false }));
+  private motion: MotionPreview | null = null;
+  private motionDoc: AssetDoc | null = null;
   private unbind: () => void;
 
   constructor(private lease: StudioLease, private model: AssetModel) {
     const light = new DirectionalLight(0xffffff, 1.4);
     light.position.set(5, 10, 7);
-    lease.scene.add(light, this.grid, this.root);
+    this.marker.visible = false;
+    this.marker.renderOrder = 11;
+    lease.scene.add(light, this.grid, this.root, this.marker);
     lease.scene.background = new Color(0x14141c);
     this.camera.distance = 5;
     this.camera.target = [0, 0.5, 0];
@@ -51,6 +57,7 @@ export class AssetScene {
 
   /** Bring the meshes in line with the model. Only parts whose object changed are touched; the geometry is rebuilt only when its shape or colour changed. */
   sync(): void {
+    if (this.motionDoc && this.motionDoc !== this.model.doc) this.stopMotion(); // the document changed under a running preview: back to the rest pose before the meshes are touched
     const seen = new Set<string>();
     for (const p of this.model.doc.parts) {
       seen.add(p.id);
@@ -77,9 +84,33 @@ export class AssetScene {
       this.mark(e, p.id);
     }
     for (const [id, e] of this.entries) if (!seen.has(id)) { this.root.remove(e.mesh); e.mesh.geometry.dispose(); e.edges.geometry.dispose(); this.entries.delete(id); }
+    const g = this.model.groupDoc;
+    this.marker.visible = !!g && !this.motionDoc;
+    if (g) this.marker.position.set(...g.pivot);
     this.lease.invalidate();
   }
-  private mark(e: Entry, id: string) { e.edges.visible = id === this.model.selected; }
+  private mark(e: Entry, id: string) { e.edges.visible = id === this.model.selected || (e.part.group !== undefined && e.part.group === this.model.selectedGroup); }
+
+  get previewing(): boolean { return this.motionDoc !== null; }
+  /** Run the groups' behaviours on the meshes with the feed's Animator. Returns how many nodes move (0: nothing started). Frames run only while this is on; reduced motion shows the rest pose. */
+  startMotion(): number {
+    this.motion ??= new MotionPreview(this.root, (id) => this.entries.get(id)?.mesh, new Animator());
+    const n = this.motion.start(this.model.doc);
+    if (!n) { this.motion.stop(); return 0; }
+    this.motionDoc = this.model.doc;
+    this.marker.visible = false;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.lease.live = (t) => { if (!still) this.motion!.frame(t); };
+    this.lease.invalidate();
+    return n;
+  }
+  stopMotion(): void {
+    if (!this.motionDoc) return;
+    this.motion?.stop();
+    this.motionDoc = null;
+    this.lease.live = null;
+    this.sync();
+  }
 
   /** The part under a screen point, or null. */
   pick(x: number, y: number): string | null {
@@ -127,6 +158,7 @@ export class AssetScene {
   }
 
   destroy(): void {
+    this.stopMotion();
     this.unbind();
     this.lease.beforeRender = null;
     for (const e of this.entries.values()) { e.mesh.geometry.dispose(); e.edges.geometry.dispose(); }
@@ -134,6 +166,8 @@ export class AssetScene {
     this.material.dispose();
     this.edgeMaterial.dispose();
     this.grid.geometry.dispose();
-    this.lease.scene.remove(this.root, this.grid);
+    this.marker.geometry.dispose();
+    (this.marker.material as LineBasicMaterial).dispose();
+    this.lease.scene.remove(this.root, this.grid, this.marker);
   }
 }

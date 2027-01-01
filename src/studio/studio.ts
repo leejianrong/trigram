@@ -19,6 +19,7 @@ import { assetKey, CAPS, emptyScene, exportJson, importJson, normalise, type Ass
 import { act, nameOf, registerOutline, toggleHelp } from "./outline";
 import { said } from "./fields";
 import { registerBuiltins } from "./panels";
+import { registerAssetCopy } from "./assetCopy";
 import { registerProperties } from "./propsPanel";
 import { registerWorld } from "./worldPanel";
 import type { NodeLike } from "./props";
@@ -164,6 +165,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   });
   const outline = registerOutline();
   registerProperties();
+  registerAssetCopy((id) => api.docStatus(id));
   registerWorld();
   tools.register({ id: "preview", label: "Preview", icon: "play", order: 25, run: () => (previewing ? stopPreview() : startPreview()), pressed: () => previewing, labelNow: () => (previewing ? "Back to editing" : "Preview") });
   registerBuiltins({ openLibrary: () => openSheet(), mode: () => mode, toggleMode: () => { mode = mode === "camera" ? "object" : "camera"; render(); } });

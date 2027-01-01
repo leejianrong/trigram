@@ -108,3 +108,10 @@ export function primitiveGeometry(prim: Prim, size: readonly number[], segments:
   }
   return { positions, normals, indices };
 }
+
+/** Rotation matrix for three.js' Euler order XYZ (Rx * Ry * Rz), degrees, row-major 3x3. */
+export function rotation(r: readonly number[]): number[] {
+  const [a, b, c] = r.map((d) => (d * Math.PI) / 180) as [number, number, number];
+  const [sa, ca, sb, cb, sc, cc] = [Math.sin(a), Math.cos(a), Math.sin(b), Math.cos(b), Math.sin(c), Math.cos(c)];
+  return [cb * cc, -cb * sc, sb, ca * sc + sa * sb * cc, ca * cc - sa * sb * sc, -sa * cb, sa * sc - ca * sb * cc, sa * cc + ca * sb * sc, ca * cb];
+}

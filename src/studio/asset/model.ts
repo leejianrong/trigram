@@ -1,12 +1,13 @@
 // The asset editor's document model (TRI-103): pure, no DOM, no three.js. It edits an AssetDoc (worker/validate/assetDoc.ts) with undoable commands and says, in numbers,
 // how close the document is to the limits. Every value the UI can produce is clamped here to the validator's limits, so an edit never makes a document invalid by itself;
 // only things the person has to decide (an empty name, no parts, the triangle budget) reach validateAssetDoc as errors.
-import { ASSET_DOC, DELIVERED } from "../../../worker/limits";
-import { countTriangles, validateAssetDoc, type AssetDoc, type AssetDocIssue, type AssetGroup, type AssetPart } from "../../../worker/validate/assetDoc";
-import { DEFAULT_SEGMENTS, PRIMS, SIZE_LENGTH, primitiveTriangles, type Prim } from "../../../worker/validate/assetGeometry";
+import { ASSET_DOC, DELIVERED, SCENE } from "../../../worker/limits";
+import { parseBehaviors } from "../../feed/behaviors";
+import { countTriangles, splitParts, validateAssetDoc, type AssetDoc, type AssetDocIssue, type AssetGroup, type AssetPart } from "../../../worker/validate/assetDoc";
+import { DEFAULT_SEGMENTS, PRIMS, SIZE_LENGTH, primitiveGeometry, primitiveTriangles, rotation, type Prim } from "../../../worker/validate/assetGeometry";
 import { createHistory, type History } from "./history";
 
-export { PRIMS, type Prim, type AssetDoc, type AssetPart };
+export { PRIMS, type Prim, type AssetDoc, type AssetPart, type AssetGroup };
 export const SWATCHES: readonly [string, string][] = [
   ["#e8e8ee", "White"], ["#8a8fa3", "Grey"], ["#2b2d3a", "Charcoal"], ["#d94b4b", "Red"],
   ["#f0a63c", "Orange"], ["#e9d44f", "Yellow"], ["#4caf6a", "Green"], ["#4f7cf0", "Blue"],
@@ -29,12 +30,14 @@ export function normaliseHex(raw: string): string | null {
   return HEX.test(h) ? h.toLowerCase() : null;
 }
 
-export interface Meter { triangles: number; maxTriangles: number; parts: number; maxParts: number; state: "ok" | "warn" | "over" }
+export interface Meter { triangles: number; maxTriangles: number; parts: number; maxParts: number; drawCalls: number; maxDrawCalls: number; state: "ok" | "warn" | "over" }
+/** Meshes the compiler makes (optimizer/compileAsset.ts): one per group with a behaviour, plus one merged mesh when any part is left over. Same split (splitParts), so the numbers agree. */
+export const drawCalls = (doc: Pick<AssetDoc, "parts"> & { groups?: AssetDoc["groups"] }): number => { const s = splitParts({ ...doc, groups: doc.groups ?? [] } as AssetDoc); return s.moving.length + (s.rest.length ? 1 : 0); };
 /** Budget numbers straight from countTriangles (the validator's own count), with a warning from 80% of either limit. */
-export function meter(doc: Pick<AssetDoc, "parts">, maxTriangles: number = DELIVERED.asset.maxTriangles): Meter {
+export function meter(doc: Pick<AssetDoc, "parts"> & { groups?: AssetDoc["groups"] }, maxTriangles: number = DELIVERED.asset.maxTriangles): Meter {
   const triangles = countTriangles(doc), parts = doc.parts.length, maxParts = ASSET_DOC.maxParts;
   const state = triangles > maxTriangles || parts > maxParts ? "over" : triangles >= maxTriangles * WARN_AT || parts >= maxParts * WARN_AT ? "warn" : "ok";
-  return { triangles, maxTriangles, parts, maxParts, state };
+  return { triangles, maxTriangles, parts, maxParts, drawCalls: drawCalls(doc), maxDrawCalls: SCENE.maxDrawCalls, state };
 }
 /** Triangles one part adds, for the row and the segments hint. */
 export const partTriangles = (p: Pick<AssetPart, "prim" | "segments">): number => primitiveTriangles(p.prim, p.segments ?? DEFAULT_SEGMENTS[p.prim]);
@@ -72,7 +75,7 @@ export function parseNumber(raw: string, r: FieldRange, label: string): Parsed {
 }
 
 export type Vec3 = [number, number, number];
-export type Edit = { ok: true; doc: AssetDoc; id?: string; message?: string } | { ok: false; message: string };
+export type Edit = { ok: true; doc: AssetDoc; id?: string; group?: string; message?: string } | { ok: false; message: string };
 const put = (doc: AssetDoc, id: string, f: (p: AssetPart) => AssetPart): AssetDoc => ({ ...doc, parts: doc.parts.map((p) => (p.id === id ? f(p) : p)) });
 const has = (doc: AssetDoc, id: string) => doc.parts.some((p) => p.id === id);
 const missing = (): Edit => ({ ok: false, message: "Select a part first." });
@@ -86,7 +89,8 @@ export const addPart = (doc: AssetDoc, prim: Prim, colour?: string): Edit => {
 export const removePart = (doc: AssetDoc, id: string): Edit => {
   if (!has(doc, id)) return missing();
   const parts = doc.parts.filter((p) => p.id !== id);
-  return { ok: true, doc: { ...doc, parts, groups: doc.groups.filter((g) => parts.some((p) => p.group === g.id)) } };
+  const groups = doc.groups.filter((g) => parts.some((p) => p.group === g.id));
+  return { ok: true, doc: { ...doc, parts, groups }, ...emptied(doc, groups) };
 };
 /** A copy half a metre to the right (clamped), inserted after the original. */
 export const duplicatePart = (doc: AssetDoc, id: string): Edit => {
@@ -133,15 +137,100 @@ export function setColour(doc: AssetDoc, id: string, hex: string): Edit {
   if (!c) return { ok: false, message: "Colour must look like #aa8844." };
   return { ok: true, doc: put(doc, id, (p) => ({ ...p, colour: c })) };
 }
-/** Put a part in a group (created at the origin when new) or take it out with null. Groups with no parts are dropped, as the validator would refuse them. */
+/** What to say when groups vanished because their last part left: a group with no parts is not a thing the validator accepts, so the editor never keeps one. */
+const emptied = (before: AssetDoc, after: AssetGroup[]): { message?: string } => {
+  const gone = before.groups.filter((g) => !after.some((x) => x.id === g.id)).map((g) => g.id);
+  return gone.length ? { message: `Group ${gone.join(", ")} had no parts left, so it was removed.` } : {};
+};
+export const GROUP_ID = /^[a-z0-9-]{1,32}$/;
+/** Free text to a group id: lowercase, spaces and underscores to hyphens, anything else dropped, 32 characters at most. Empty when nothing is left. */
+export const slugGroup = (raw: string): string => raw.trim().toLowerCase().replace(/[\s_]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "").slice(0, 32);
+const newGroupId = (doc: Pick<AssetDoc, "groups">): string => { for (let n = doc.groups.length + 1; ; n++) if (!doc.groups.some((g) => g.id === `group-${n}`)) return `group-${n}`; };
+const noGroup = (): Edit => ({ ok: false, message: "Select a group first." });
+const tooManyGroups = (): Edit => ({ ok: false, message: `An asset has at most ${ASSET_DOC.maxGroups} groups.` });
+const putGroup = (doc: AssetDoc, id: string, f: (g: AssetGroup) => AssetGroup): AssetDoc => ({ ...doc, groups: doc.groups.map((g) => (g.id === id ? f(g) : g)) });
+const hasGroup = (doc: AssetDoc, id: string) => doc.groups.some((g) => g.id === id);
+const withGroup = (p: AssetPart, g: string | null): AssetPart => { const rest: AssetPart = { ...p }; delete rest.group; return g === null ? rest : { ...rest, group: g }; };
+
+/** Put a part in an existing group, or take it out with null. The group it leaves is removed when that was its last part (and the message says so). Naming a group that does not exist creates it at the origin. */
 export function setGroup(doc: AssetDoc, id: string, group: string | null): Edit {
   if (!has(doc, id)) return missing();
   const g = group?.trim().toLowerCase() || null;
-  if (g !== null && !/^[a-z0-9-]{1,32}$/.test(g)) return { ok: false, message: "Group names use a-z, 0-9 and hyphens, up to 32 characters." };
-  if (g !== null && !doc.groups.some((x) => x.id === g) && doc.groups.length >= ASSET_DOC.maxGroups) return { ok: false, message: `An asset has at most ${ASSET_DOC.maxGroups} groups.` };
-  const parts: AssetPart[] = doc.parts.map((p) => { if (p.id !== id) return p; const rest: AssetPart = { ...p }; delete rest.group; return g === null ? rest : { ...rest, group: g }; });
-  const groups: AssetGroup[] = g !== null && !doc.groups.some((x) => x.id === g) ? [...doc.groups, { id: g, pivot: [0, 0, 0] }] : doc.groups;
-  return { ok: true, doc: { ...doc, parts, groups: groups.filter((x) => parts.some((p) => p.group === x.id)) } };
+  if (g !== null && !GROUP_ID.test(g)) return { ok: false, message: "Group names use a-z, 0-9 and hyphens, up to 32 characters." };
+  if (g !== null && !hasGroup(doc, g) && doc.groups.length >= ASSET_DOC.maxGroups) return tooManyGroups();
+  const parts = doc.parts.map((p) => (p.id === id ? withGroup(p, g) : p));
+  const groups: AssetGroup[] = g !== null && !hasGroup(doc, g) ? [...doc.groups, { id: g, pivot: [0, 0, 0] }] : doc.groups;
+  const kept = groups.filter((x) => parts.some((p) => p.group === x.id));
+  return { ok: true, doc: { ...doc, parts, groups: kept }, ...(g !== null ? { group: g } : {}), ...emptied({ ...doc, groups }, kept) };
+}
+/** A new group holding `partId` (a group always starts with a part), named from `name` or group-N. It becomes the selected group. */
+export function createGroup(doc: AssetDoc, partId: string, name = ""): Edit {
+  if (!has(doc, partId)) return { ok: false, message: "Select a part first: a group needs at least one part." };
+  const id = slugGroup(name) || newGroupId(doc);
+  if (hasGroup(doc, id)) return { ok: false, message: `There is already a group called ${id}.` };
+  return setGroup(doc, partId, id);
+}
+export function renameGroup(doc: AssetDoc, id: string, name: string): Edit {
+  if (!hasGroup(doc, id)) return noGroup();
+  const to = slugGroup(name);
+  if (!to) return { ok: false, message: "Group names use a-z, 0-9 and hyphens, up to 32 characters." };
+  if (to === id) return { ok: true, doc };
+  if (hasGroup(doc, to)) return { ok: false, message: `There is already a group called ${to}.` };
+  return { ok: true, doc: { ...doc, groups: doc.groups.map((g) => (g.id === id ? { ...g, id: to } : g)), parts: doc.parts.map((p) => (p.group === id ? { ...p, group: to } : p)) }, group: to };
+}
+/** Remove a group; its parts stay, ungrouped. */
+export function deleteGroup(doc: AssetDoc, id: string): Edit {
+  if (!hasGroup(doc, id)) return noGroup();
+  return { ok: true, doc: { ...doc, groups: doc.groups.filter((g) => g.id !== id), parts: doc.parts.map((p) => (p.group === id ? withGroup(p, null) : p)) } };
+}
+/** One axis of a group's pivot, clamped to +-ASSET_DOC.pos metres. */
+export function setPivot(doc: AssetDoc, id: string, i: number, value: number): Edit {
+  const g = doc.groups.find((x) => x.id === id);
+  if (!g) return noGroup();
+  if (!Number.isFinite(value) || ![0, 1, 2].includes(i)) return { ok: false, message: "Enter a number." };
+  const r = posRange(), v = round(clamp(value, r.min, r.max));
+  const pivot = g.pivot.map((c, k) => (k === i ? v : c)) as Vec3;
+  return { ok: true, doc: putGroup(doc, id, (x) => ({ ...x, pivot })), ...(v !== value ? { message: `Set to ${v} (${hintOf(r)}).` } : {}) };
+}
+export interface Bounds { min: Vec3; max: Vec3 }
+/** The box around a part in the asset's frame: its own geometry turned by `rot` (the compiler's rotation) and moved by `pos`. */
+export function partBounds(p: AssetPart): Bounds {
+  const g = primitiveGeometry(p.prim, p.size, p.segments ?? DEFAULT_SEGMENTS[p.prim]), m = rotation(p.rot);
+  const min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < g.positions.length; i += 3) {
+    const x = g.positions[i]!, y = g.positions[i + 1]!, z = g.positions[i + 2]!;
+    for (let k = 0; k < 3; k++) { const v = m[k * 3]! * x + m[k * 3 + 1]! * y + m[k * 3 + 2]! * z + p.pos[k]!; if (v < min[k]!) min[k] = v; if (v > max[k]!) max[k] = v; }
+  }
+  return { min: min.map(round) as Vec3, max: max.map(round) as Vec3 };
+}
+const unite = (bs: Bounds[]): Bounds => ({ min: [0, 1, 2].map((k) => Math.min(...bs.map((b) => b.min[k]!))) as Vec3, max: [0, 1, 2].map((k) => Math.max(...bs.map((b) => b.max[k]!))) as Vec3 });
+const mid = (b: Bounds): Vec3 => [0, 1, 2].map((k) => round((b.min[k]! + b.max[k]!) / 2)) as Vec3;
+/** Pivot at the middle of the box around all the group's parts. */
+export function pivotToGroupCentre(doc: AssetDoc, id: string): Edit {
+  const parts = doc.parts.filter((p) => p.group === id);
+  if (!hasGroup(doc, id)) return noGroup();
+  if (!parts.length) return { ok: false, message: "This group has no parts." };
+  return setPivotVec(doc, id, mid(unite(parts.map(partBounds))));
+}
+/** Pivot at the middle of the bottom of one part's box (a hinge or a foot). The part must be in the group. */
+export function pivotToPartBase(doc: AssetDoc, id: string, partId: string): Edit {
+  const p = doc.parts.find((x) => x.id === partId);
+  if (!hasGroup(doc, id)) return noGroup();
+  if (!p || p.group !== id) return { ok: false, message: "Select a part of this group first." };
+  const b = partBounds(p), c = mid(b);
+  return setPivotVec(doc, id, [c[0], b.min[1], c[2]]);
+}
+function setPivotVec(doc: AssetDoc, id: string, v: Vec3): Edit {
+  let d = doc;
+  for (let i = 0; i < 3; i++) { const e = setPivot(d, id, i, v[i]!); if (!e.ok) return e; d = e.doc; }
+  return { ok: true, doc: d };
+}
+/** The behaviour text of a group, or undefined to clear it. Text the viewer's grammar does not read as at least one behaviour is refused (the validator would). */
+export function setBehavior(doc: AssetDoc, id: string, text: string | undefined): Edit {
+  if (!hasGroup(doc, id)) return noGroup();
+  const t = text?.trim();
+  if (t && (t.length > ASSET_DOC.maxBehaviorChars || parseBehaviors(t).length === 0)) return { ok: false, message: "That movement is not one the viewer understands, for example spin y 22." };
+  return { ok: true, doc: putGroup(doc, id, (g) => { const n: AssetGroup = { ...g }; delete n.behavior; return t ? { ...n, behavior: t } : n; }) };
 }
 
 /** Validator problems as the UI shows them: a line per problem, the part and field when the path names one. */
@@ -166,6 +255,8 @@ export type Listener = () => void;
 export class AssetModel {
   private h: History<AssetDoc>;
   selected: string | null = null;
+  /** The group whose pivot marker is shown and whose form is open. Like the part selection, not undoable. */
+  selectedGroup: string | null = null;
   private listeners = new Set<Listener>();
   constructor(doc: AssetDoc = emptyDoc(), now?: () => number, windowMs?: number) { this.h = createHistory(doc, now, windowMs); }
   get doc(): AssetDoc { return this.h.value; }
@@ -175,18 +266,20 @@ export class AssetModel {
   get redoLabel() { return this.h.redoLabel; }
   get meter(): Meter { return meter(this.doc); }
   get part(): AssetPart | undefined { return this.doc.parts.find((p) => p.id === this.selected); }
+  get groupDoc(): AssetGroup | undefined { return this.doc.groups.find((g) => g.id === this.selectedGroup); }
   on(fn: Listener): () => void { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   private emit() { for (const f of this.listeners) f(); }
-  private fix() { if (this.selected && !has(this.doc, this.selected)) this.selected = null; }
+  private fix() { if (this.selected && !has(this.doc, this.selected)) this.selected = null; if (this.selectedGroup && !hasGroup(this.doc, this.selectedGroup)) this.selectedGroup = null; }
 
   select(id: string | null) { const n = id && has(this.doc, id) ? id : null; if (n !== this.selected) { this.selected = n; this.emit(); } }
+  selectGroup(id: string | null) { const n = id && hasGroup(this.doc, id) ? id : null; if (n !== this.selectedGroup) { this.selectedGroup = n; this.emit(); } }
   /** Replace the document and forget the history (open a draft or a saved asset). */
-  load(doc: AssetDoc) { this.h.reset(doc); this.selected = null; this.emit(); }
+  load(doc: AssetDoc) { this.h.reset(doc); this.selected = null; this.selectedGroup = null; this.emit(); }
 
   /** Run an edit: applied and recorded on success (and the new part selected), its message returned either way. */
   run(e: Edit, label: string, key?: string): Edit {
     if (e.ok && JSON.stringify(e.doc) === JSON.stringify(this.doc)) return e; // nothing changed: not a step
-    if (e.ok) { if (this.h.push(e.doc, label, key)) { if (e.id) this.selected = e.id; this.fix(); this.emit(); } }
+    if (e.ok) { if (this.h.push(e.doc, label, key)) { if (e.id) this.selected = e.id; if (e.group) this.selectedGroup = e.group; this.fix(); this.emit(); } }
     return e;
   }
   add(prim: Prim, colour?: string) { return this.run(addPart(this.doc, prim, colour), `Add ${prim}`); }
@@ -197,6 +290,13 @@ export class AssetModel {
   prim(prim: Prim, id = this.selected) { return id ? this.run(setPrim(this.doc, id, prim), "Change shape") : missing(); }
   colour(hex: string, id = this.selected) { return id ? this.run(setColour(this.doc, id, hex), "Change colour", `c-${id}`) : missing(); }
   group(g: string | null, id = this.selected) { return id ? this.run(setGroup(this.doc, id, g), "Change group", `g-${id}`) : missing(); }
+  createGroup(name = "", id = this.selected) { return id ? this.run(createGroup(this.doc, id, name), "Create group") : createGroup(this.doc, "", name); }
+  renameGroup(name: string, id = this.selectedGroup) { return id ? this.run(renameGroup(this.doc, id, name), "Rename group", `gn-${id}`) : noGroup(); }
+  deleteGroup(id = this.selectedGroup) { return id ? this.run(deleteGroup(this.doc, id), "Delete group") : noGroup(); }
+  pivot(i: number, value: number, id = this.selectedGroup) { return id ? this.run(setPivot(this.doc, id, i, value), "Move pivot", `pv-${id}-${i}`) : noGroup(); }
+  pivotCentre(id = this.selectedGroup) { return id ? this.run(pivotToGroupCentre(this.doc, id), "Pivot to group centre") : noGroup(); }
+  pivotBase(id = this.selectedGroup, part = this.selected) { return id && part ? this.run(pivotToPartBase(this.doc, id, part), "Pivot to part base") : noGroup(); }
+  behavior(text: string | undefined, id = this.selectedGroup, coalesce = false) { return id ? this.run(setBehavior(this.doc, id, text), "Change movement", coalesce ? `bh-${id}` : undefined) : noGroup(); }
   rename(name: string) { if (this.h.push(renameAsset(this.doc, name), "Rename", "name")) this.emit(); }
   undo() { const l = this.undoLabel; if (!this.h.undo()) return undefined; this.fix(); this.emit(); return l; }
   redo() { const l = this.redoLabel; if (!this.h.redo()) return undefined; this.fix(); this.emit(); return l; }
