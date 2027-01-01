@@ -133,7 +133,7 @@ export function openJoin(group: { id: string; name: string }, token: string, sig
 interface InviteRow { id: string; uses: number; max_uses: number; expires_at: string; revoked: boolean; active: boolean }
 /** Owners and moderators: make an invite link (shown once, with Copy) and revoke live ones. */
 export function openInvite(groupId: string): void {
-  const { root, status } = sheet("Invite people", `<form class="invite-new" aria-label="Create invite link"><label>Uses<input name="max_uses" type="number" min="1" max="100" value="10" inputmode="numeric" /></label><label>Days<input name="days" type="number" min="1" max="30" value="7" inputmode="numeric" /></label><button type="submit" class="btn pill">Create link</button></form>
+  const { root, status } = sheet("Invite people", `<form class="invite-new" aria-label="New invite"><label>Uses<input name="max_uses" type="number" min="1" max="100" value="10" inputmode="numeric" /></label><label>Days<input name="days" type="number" min="1" max="30" value="7" inputmode="numeric" /></label><button type="submit" class="btn pill">Create link</button></form>
     <div class="invite-result" hidden><input class="invite-link" readonly aria-label="Invite link" /><button type="button" class="btn copy-invite" aria-label="Copy invite link">Copy</button></div>
     <ul class="invite-list member-list" aria-label="Active invites"></ul>`);
   const list = root.querySelector<HTMLElement>(".invite-list")!;

@@ -116,7 +116,7 @@ test("an owner creates an invite link and can copy or revoke it", async ({ page,
   await profile.getByRole("button", { name: "Invite people" }).click();
   const sheet = page.locator("section.sheet[role=dialog]");
   await sheet.getByRole("button", { name: "Create link" }).click();
-  await expect(sheet.getByLabel("Invite link")).toHaveValue(/\/g\/studio-one#invite=gi_secrettoken/);
+  await expect(sheet.getByLabel("Invite link", { exact: true })).toHaveValue(/\/g\/studio-one#invite=gi_secrettoken/);
   await expect(sheet.getByRole("button", { name: "Copy invite link" })).toBeVisible();
   await expect(sheet.locator("li[data-invite='i1']")).toContainText("0/10 used");
   await sheet.getByRole("button", { name: /Revoke invite/ }).click();
