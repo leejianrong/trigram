@@ -1355,3 +1355,34 @@ test("the Remix chain sheet lists the ancestors root first, with links, the AI b
   await expect(sheet).toContainText("1 remix");
   expect(errors).toEqual([]);
 });
+
+// TRI-105: the Enter VR button (WebXR spike). The browser is faked: no headset, no session is ever started.
+const fakeXr = (page: Page, supported: boolean) =>
+  page.addInitScript((ok) => Object.defineProperty(navigator, "xr", { value: { isSessionSupported: async () => ok }, configurable: true }), supported);
+
+test("Enter VR shows in an entered mesh world with ?xr=1 and a supporting browser, not in a splat world", async ({ page }) => {
+  await fakeXr(page, true);
+  const { errors } = await openFeedWith(page, "&xr=1");
+  const slot = await enterWorld(page, 2);
+  await expect(slot.getByTestId("enter-vr")).toHaveAccessibleName("Enter VR");
+  await slot.locator(".exit").click();
+  await expect(slot.getByTestId("enter-vr")).toHaveCount(0);
+  await goTo(page, 1);
+  const splat = page.locator(".slot").nth(1);
+  await expect(splat).toHaveAttribute("data-state", "live", { timeout: 45_000 });
+  await splat.locator(".enter").click();
+  await expect(splat).toHaveAttribute("data-entered", "true");
+  await expect(splat.getByTestId("enter-vr")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+for (const [name, flag, supported] of [["without the flag", "", true], ["without WebXR support", "&xr=1", false]] as const) {
+  test(`no Enter VR button ${name}`, async ({ page }) => {
+    await fakeXr(page, supported);
+    const { errors } = await openFeedWith(page, flag);
+    const slot = await enterWorld(page, 2);
+    await page.waitForTimeout(500); // the support check is async; it must have had its chance
+    await expect(slot.getByTestId("enter-vr")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}

@@ -21,6 +21,7 @@ export { Animator, Soundscape, applySky };
 export { Box3, BoxGeometry, Color, DirectionalLight, DoubleSide, EdgesGeometry, Fog, GridHelper, Group, LineBasicMaterial, LineSegments, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3 } from "three";
 export type { Texture, Material, BufferGeometry } from "three";
 import { FlyControls } from "./flyControls";
+import type { XrHost } from "./xr";
 import { cameraDirection, OrbitState } from "./orbit";
 
 sound.synth = { musicLoop, sampleBuffer };
@@ -183,6 +184,16 @@ export class SharedViewer {
     return new Promise((done) => {
       this.flight = { t: 0, ms, stats: new FrameStats(1_000_000), done };
     });
+  }
+
+  /** The renderer for a WebXR session (TRI-105); null unless a mesh world is shown and the studio has not borrowed the canvas. */
+  xrHost(): XrHost | null {
+    if (!this.current || this.current instanceof SplatMesh || this.lent) return null;
+    return {
+      renderer: this.renderer, scene: this.scene, camera: this.camera, rig: new THREE.Group(),
+      tick: (ms) => { if (this.animator.count && !this.reducedMotion) this.animator.update(ms / 1000); },
+      restore: () => { this.renderer.setAnimationLoop(() => this.frame()); this.setPixelRatio(false); },
+    };
   }
 
   /** Free-flight camera pose, or null while orbiting. */
