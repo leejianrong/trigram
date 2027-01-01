@@ -17,6 +17,7 @@ import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access
 import { setRepost, parseQuote } from "./reposts";
 import { approvePost, adminSchedule, clearSchedule, mySchedule, parsePublishAt, reschedulePost, setDailyCap, setPaused, setPublishing, setSchedule } from "./schedule";
 import { lineage, listRemixes, remixFields, remixWorld } from "./remix";
+import { getAssetDoc, putAssetDoc } from "./assetDocs";
 import { getScene, publishScene, putScene, sceneFields } from "./scenes";
 import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
 
@@ -189,6 +190,16 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const asset = await getAsset(env.DB, lb[1]!, lb[2] ? Number(lb[2]) : null, auth?.id);
       await countFetch(env.DB, auth, clientIp(req), asset.id, now);
       return json(asset);
+    }
+
+    // Asset source documents (TRI-102, docs/assets.md): save a document (new version, or a derived asset for someone else's) and read it back.
+    const ad = /^\/assets\/([\w-]+)\/doc$/.exec(path);
+    if (ad) {
+      if (method === "GET") return json(await getAssetDoc(env.DB, ad[1]!, auth?.id));
+      if (method !== "PUT") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      await ensureDevUser(env.DB, me);
+      return json(await putAssetDoc(env.DB, env.UPLOADS, env.afterUpload, me, ad[1]!, req, now), 202);
     }
 
     // A profile's posts. The owner sees their drafts too; everyone else only what is published.

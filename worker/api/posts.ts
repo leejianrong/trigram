@@ -47,7 +47,7 @@ export interface Post {
   reposted?: boolean;
   /** TRI-61: `add` = new versions go to the asset library (only ever true for an asset with a library licence); `in_feed` false = library only, hidden from feed lists. */
   library: { add: boolean; in_feed: boolean };
-  /** TRI-63, worlds only (false for an asset). `remix_enabled` is the owner's switch; `remix_allowed` is what counts: the switch AND a licence that allows remixing. */
+  /** TRI-63 (worlds) and TRI-102 (assets made from a source document). `remix_enabled` is the owner's switch; `remix_allowed` is what counts: the switch AND a licence that allows remixing. */
   remix_allowed: boolean;
   remix_enabled: boolean;
   /** Published remixes of this world by accounts that are not disabled. */
@@ -79,7 +79,7 @@ const toMedia = (r: Row): PostMedia | null =>
 const toPost = (r: Row): Post => {
   const { liked, reposted, lib_add, in_feed, remix_allowed, sa_locked, forked_from_post, forked_from_version, lineage_depth, root_post, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, ...rest } = r;
   void approved_by; void sa_locked; void forked_from_post; void forked_from_version; void lineage_depth; void root_post; void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
-  return { ...rest, remix_enabled: Number(remix_allowed) === 1, remix_allowed: r.kind === "world" && Number(remix_allowed) === 1 && REMIX_LICENCES.includes(r.license), remixes: Number(r.remixes), library: { add: Number(lib_add) === 1, in_feed: Number(in_feed) === 1 }, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
+  return { ...rest, remix_enabled: Number(remix_allowed) === 1, remix_allowed: Number(remix_allowed) === 1 && REMIX_LICENCES.includes(r.license), remixes: Number(r.remixes), library: { add: Number(lib_add) === 1, in_feed: Number(in_feed) === 1 }, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
 };
 /**
  * Columns for every post read: the author's kind, the live counts, and (with a viewer) whether they liked and reposted it. Binds two values when `viewer` is given.
@@ -211,7 +211,6 @@ export async function updatePost(db: Db, post: Post, body: unknown, nowMs: numbe
   const next = parseNewPost({ kind: post.kind, title: post.title, description: post.description, tags: post.tags, license: post.license, download_allowed: post.download_allowed, price_cents: b.price_cents, currency: b.currency, ...pick(b, ["title", "description", "tags", "license", "download_allowed"]) });
   next.library = resolveLibrary(post.kind, next.license, b.library, { licence: post.license, library: post.library });
   if (b.remix_allowed !== undefined && typeof b.remix_allowed !== "boolean") throw new ApiError("invalid_body", "remix_allowed must be true or false");
-  if (b.remix_allowed !== undefined && post.kind !== "world") throw new ApiError("invalid_body", "Only a world can be remixed");
   const remixOn = (b.remix_allowed as boolean | undefined) ?? post.remix_enabled;
   // A remix of a CC-BY-SA world stays CC-BY-SA (ADR-0014 caveat). This is the only licence rule beyond the default; the legal question is open.
   if (next.license !== "CC-BY-SA-4.0" && (await db.prepare("SELECT sa_locked FROM posts WHERE id = ?").bind(post.id).first<{ sa_locked: number }>())?.sa_locked === 1) throw new ApiError("licence_locked", "This world is a remix of a CC-BY-SA world, so it stays CC-BY-SA-4.0");

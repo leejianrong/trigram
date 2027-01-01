@@ -117,3 +117,23 @@ Where the compile as built differs from the text above (details in `docs/scenes.
 - `bounds` means x within `w/2`, z within `d/2`, y from 0 to `h`.
 - `derivedFrom` and `lineage` (section 6) are built by remix (TRI-63, `docs/scenes.md#remix`): server-written on the stored doc, dropped from client documents. `derivedFrom.scene` is the source scene row id. `compiledFrom` and the credit lines are built.
 - A world whose assets include CC-BY-SA gets CC-BY-SA-4.0 as its licence on the first compile (ADR-0014 #1 default only).
+
+## Addendum 2027-01-01: Asset source documents (TRI-102)
+Status: Accepted (Jian chose option A of the Phase 7 brief). Adds to #1 and #4 above; nothing above changes.
+
+An asset can be authored, not uploaded: a small JSON document of primitives that the optimizer pod compiles into the asset's glb. **No client-built binary is trusted**: the client sends the document, the server validates it, and the pod validates it again and writes the only glb that is delivered. The document stays on the version (`assets.source_doc`), so the asset stays editable and remixable. Everything else (versions, licence, footprint measured from the glb, library rules, `derivedFrom`) is as in #1, #4 and #6; an asset made this way is otherwise an ordinary asset.
+
+**Format** (`v: 1`; metres, Y up, degrees, colours `#rrggbb`; unknown fields dropped; full limits in `ASSET_DOC`, `worker/limits.ts`):
+```
+{ v: 1, name, parts: [{ id, prim, size, segments?, pos: [x,y,z], rot: [x,y,z], colour, group? }],
+  groups: [{ id, pivot: [x,y,z], behavior? }] }
+```
+- `prim` is `box` (size `[w,h,d]`), `cylinder` and `cone` (`[radius, height]`), `sphere` (`[radius]`) or `prism` (`[radius, length]`, a regular polygon lying along Z with one corner up: 3 segments is a roof beam). Every primitive is centred on its own origin. `pos` is that centre, `rot` is Euler XYZ in degrees (three.js order) about it.
+- `segments` (3..32, not on a box) is the number of corners around the axis; for a sphere it is the number around the equator and the latitude bands are `max(2, floor(n/2))`. Defaults: 12 for cylinder, cone and sphere, 3 for prism.
+- `group` refers to an entry of `groups`; a group lists no parts itself, they are derived from `parts[].group`. A group with no parts is an error. A group's `behavior` uses the ADR-0010 grammar and is rejected, not dropped, when `parseBehaviors` finds nothing in it.
+- Limits: at most 64 parts and 8 groups; every size dimension 0.01..10 m; `pos`, `pivot` within +-20 m on each axis; `rot` within +-360; ids `[a-z0-9-]{1,32}`, unique among parts and among groups; `name` 1..60; the document at most 16 KB (counted in bytes, checked before parsing). The triangle count is computed from the primitives alone (closed form per shape) and must fit `DELIVERED.asset.maxTriangles`, the budget every delivered asset meets (100,000 today; the densest document the limits allow, 64 spheres of 32 segments, is 61,440). The 15k guideline in #3 is a content guideline, not a check.
+
+**Compile** (`compileAssetDoc`, `optimizer/compileAsset.ts`; pure, same document gives the same bytes): one shared material (white, matte) with the colours as vertex colours, flat normals, one mesh and one draw call per group that has a behaviour (a node at the group's `pivot`, geometry relative to it, `extras.pivot` and `extras.behavior`), and ONE merged mesh on a node `static` for every other part. A group without a behaviour is only a label. The root node `asset` carries `name` and `credits`. The pod then runs the result through the upload validator, `optimizeGlb` (anchor, meshopt, footprint) and the delivery caps, like any asset.
+
+**Edits and lineage.** The owner saves a new document as a new version of the same asset. Anyone else who saves one creates a NEW asset that records `derivedFrom: { asset, version }` (server-written; a client's value is dropped), under #6: only when the source is published, its licence is CC0, CC-BY or CC-BY-SA, and the owner's remix switch is on; the licence is inherited, CC-BY-SA locks (a derived asset cannot be PATCHed to another licence); the compiled `credits` list the ancestors' credit lines, generated from the database. The derived asset reuses the post lineage columns of migration 0013. API and storage: `docs/assets.md`.
+

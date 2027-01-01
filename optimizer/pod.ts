@@ -1,11 +1,14 @@
 import http from "node:http";
 import type { PodJob, PodResult } from "./process";
+import { isAssetDocJob, type AssetDocJob, type AssetDocResult } from "./assetProcess";
 import { isSceneJob, type SceneJob, type SceneResult } from "./sceneProcess";
 
 export interface PodOptions {
   run: (job: PodJob) => Promise<PodResult>;
   /** Compiles a scene (TRI-68). Without it a scene job is refused `bad_job`. */
   runScene?: (job: SceneJob) => Promise<SceneResult>;
+  /** Compiles an asset document (TRI-102). Without it such a job is refused `bad_job`. */
+  runAsset?: (job: AssetDocJob) => Promise<AssetDocResult>;
   /** Jobs running at once. A request beyond that gets 429 and the server tries again later. */
   maxJobs: number;
   timeoutMs: number;
@@ -39,11 +42,12 @@ export function createPodServer(o: PodOptions): http.Server {
         job = null;
       }
       const scene = o.runScene && isSceneJob(job) ? job : null;
-      if (!scene && raw.length > MAX_JOB) return reply(res, 413, { ok: false, code: "too_large" });
-      if (!scene && !isJob(job)) return reply(res, 400, { ok: false, code: "bad_job" });
+      const asset = o.runAsset && isAssetDocJob(job) ? job : null;
+      if (!scene && !asset && raw.length > MAX_JOB) return reply(res, 413, { ok: false, code: "too_large" });
+      if (!scene && !asset && !isJob(job)) return reply(res, 400, { ok: false, code: "bad_job" });
       let timer: NodeJS.Timeout | undefined;
       const timeout = new Promise<{ ok: false; code: string }>((resolve) => (timer = setTimeout(() => resolve({ ok: false, code: "timeout" }), o.timeoutMs)));
-      const result = await Promise.race([scene ? o.runScene!(scene) : o.run(job as PodJob), timeout]);
+      const result = await Promise.race([scene ? o.runScene!(scene) : asset ? o.runAsset!(asset) : o.run(job as PodJob), timeout]);
       clearTimeout(timer);
       reply(res, 200, result);
       if (!result.ok && result.code === "timeout") res.once("finish", o.onTimeout);

@@ -70,7 +70,7 @@ function text(v: unknown, path: string, min: number, max: number): string {
 }
 
 /** Nesting depth of JSON text by a scan, so a bracket bomb is refused before JSON.parse sees it. Strings and escapes are skipped. */
-function jsonDepth(s: string, limit: number): number {
+export function jsonDepth(s: string, limit: number): number {
   let depth = 0, max = 0, inStr = false;
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);

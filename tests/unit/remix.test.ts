@@ -118,7 +118,7 @@ describe("POST /posts/:id/remix", () => {
     expect(await call(e, "PATCH", `/posts/${w}`, { version: 1, remix_allowed: true }, "ana").then((x) => x.status)).toBe(200);
     expect((await remix(e, w)).status).toBe(201);
     const asset = (await body<{ id: string }>(await call(e, "POST", "/posts", { kind: "asset", title: "a", license: "CC0-1.0" }, "ana"))).id;
-    expect(await call(e, "PATCH", `/posts/${asset}`, { version: 1, remix_allowed: false }, "ana").then(code)).toBe("invalid_body");
+    expect(await body(await call(e, "PATCH", `/posts/${asset}`, { version: 1, remix_allowed: false }, "ana"))).toMatchObject({ remix_enabled: false }); // assets made from a source document have the switch too (TRI-102)
   });
 
   it("a remix of a CC-BY-SA world is locked to CC-BY-SA, and so is a remix of that", async () => {
