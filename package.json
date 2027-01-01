@@ -1,6 +1,6 @@
 {
   "name": "trigram",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "A social feed for 3D assets and explorable worlds",
@@ -48,7 +48,8 @@
     "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.177.0"
+    "wrangler": "^4.177.0",
+    "yaml": "^2.9.1"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",

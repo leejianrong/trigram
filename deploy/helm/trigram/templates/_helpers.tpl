@@ -12,6 +12,8 @@ app.kubernetes.io/component: {{ .component }}
 {{- end -}}
 {{- define "trigram.image" -}}{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}{{- end -}}
 {{- define "trigram.secretName" -}}{{ .Values.secrets.existingSecret | default (printf "%s-secrets" (include "trigram.name" .)) }}{{- end -}}
+{{- define "trigram.pgBuiltin" -}}{{ if eq .Values.postgres.mode "builtin" }}true{{ end }}{{- end -}}
+{{- define "trigram.cnpgName" -}}{{ required "postgres.cnpg.name is required" .Values.postgres.cnpg.name }}{{- end -}}
 {{- define "trigram.pgHost" -}}{{ include "trigram.name" . }}-postgres{{- end -}}
 {{- define "trigram.garageHost" -}}{{ include "trigram.name" . }}-garage{{- end -}}
 
@@ -46,6 +48,37 @@ seccompProfile: { type: RuntimeDefault }
 allowPrivilegeEscalation: false
 readOnlyRootFilesystem: true
 capabilities: { drop: [ALL] }
+{{- end -}}
+{{/* Keeps a pod off control-plane nodes when affinity.avoidControlPlane is set. Indent with nindent at the pod spec level. */}}
+{{- define "trigram.affinity" -}}
+{{- if .Values.affinity.avoidControlPlane }}
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
+{{- end }}
+{{- end -}}
+{{/* Egress rule to the S3 store: a namespace (s3.egress.namespace), the in-chart Garage, or public addresses on 443. */}}
+{{- define "trigram.s3Egress" -}}
+{{- if .Values.garage.enabled }}
+- to:
+    - podSelector:
+        matchLabels: {{- include "trigram.selector" (dict "root" . "component" "garage") | nindent 10 }}
+  ports: [{ port: 3900 }]
+{{- else if .Values.s3.egress.namespace }}
+- to:
+    - namespaceSelector:
+        matchLabels: { kubernetes.io/metadata.name: {{ .Values.s3.egress.namespace | quote }} }
+  ports: [{ port: {{ .Values.s3.egress.port }} }]
+{{- else }}
+- to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+  ports: [{ port: 443 }]
+{{- end }}
 {{- end -}}
 {{- define "trigram.optimizerName" -}}{{ include "trigram.name" . }}-optimizer{{- end -}}
 {{- define "trigram.optimizerImage" -}}{{ .Values.optimizer.image.repository }}:{{ .Values.optimizer.image.tag | default .Chart.AppVersion }}{{- end -}}

@@ -4,7 +4,7 @@
 {{- $tunnel := dict "root" . "component" "cloudflared" }}
 {{- $opt := dict "root" . "component" "optimizer" }}
 {{- $bak := dict "root" . "component" "backup" }}
-{{- if .Values.postgres.enabled }}
+{{- if eq .Values.postgres.mode "builtin" }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -59,8 +59,10 @@ spec:
     - from:
         - podSelector:
             matchLabels: {{- include "trigram.selector" $tunnel | nindent 14 }}
+        {{- range .Values.networkPolicy.ingressFromNamespaces }}
         - namespaceSelector:
-            matchLabels: { kubernetes.io/metadata.name: kube-system }
+            matchLabels: { kubernetes.io/metadata.name: {{ . | quote }} }
+        {{- end }}
       ports: [{ port: 3902 }]
 ---
 {{- end }}
@@ -77,9 +79,66 @@ spec:
     - from:
         - podSelector:
             matchLabels: {{- include "trigram.selector" $tunnel | nindent 14 }}
+        {{- range .Values.networkPolicy.ingressFromNamespaces }}
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ . | quote }} }
+        {{- end }}
+      ports: [{ port: 8080 }]
+{{- if .Values.networkPolicy.strict }}
+---
+# Default deny for every pod of this chart (CloudNativePG pods carry other labels and are covered by their own policy), then the app's
+# explicit egress: DNS, the database, S3, the optimizer and, for Turnstile's siteverify, public addresses on 443.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "trigram.name" . }}-default-deny
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: trigram, app.kubernetes.io/instance: {{ .Release.Name }} }
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "trigram.name" . }}-egress
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "trigram.selector" $app | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: kube-system }
-      ports: [{ port: 8080 }]
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    {{- if eq .Values.postgres.mode "cnpg" }}
+    - to:
+        - podSelector:
+            matchLabels: { cnpg.io/cluster: {{ include "trigram.cnpgName" . | quote }} }
+      ports: [{ port: 5432 }]
+    {{- else if eq .Values.postgres.mode "builtin" }}
+    - to:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" (dict "root" . "component" "postgres") | nindent 14 }}
+      ports: [{ port: 5432 }]
+    {{- end }}
+    {{- include "trigram.s3Egress" . | nindent 4 }}
+    - to:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $opt | nindent 14 }}
+      ports: [{ port: 8081 }]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports: [{ port: 443 }]
+    {{- with .Values.networkPolicy.appEgressExtra }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
 ---
 # The optimizer parses hostile files, so assume it is compromised: only the app may call it, and it may call only Garage (or the external
 # S3 endpoint, public addresses only) and DNS. Postgres, the app, the Kubernetes API and the LAN are unreachable.
@@ -104,18 +163,7 @@ spec:
           podSelector:
             matchLabels: { k8s-app: kube-dns }
       ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
-    {{- if .Values.garage.enabled }}
-    - to:
-        - podSelector:
-            matchLabels: {{- include "trigram.selector" (dict "root" . "component" "garage") | nindent 14 }}
-      ports: [{ port: 3900 }]
-    {{- else }}
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
-      ports: [{ port: 443 }]
-    {{- end }}
+    {{- include "trigram.s3Egress" . | nindent 4 }}
 {{- if .Values.backup.enabled }}
 ---
 # The backup job holds the database password and the bucket keys, so it may reach only DNS, Postgres, Garage and the off-site endpoint.
@@ -157,5 +205,37 @@ spec:
             except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
       ports: [{ port: {{ .Values.backup.offsite.port }} }]
     {{- end }}
+{{- end }}
+{{- if eq .Values.postgres.mode "cnpg" }}
+---
+# The CloudNativePG pods: the app, the operator (status on 8000, replication and control on 5432) and Prometheus (9187) only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "trigram.cnpgName" . }}
+  labels: {{- include "trigram.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: { cnpg.io/cluster: {{ include "trigram.cnpgName" . | quote }} }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "trigram.selector" $app | nindent 14 }}
+        - podSelector:
+            matchLabels: { cnpg.io/cluster: {{ include "trigram.cnpgName" . | quote }} }
+      ports: [{ port: 5432 }]
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: cnpg-system }
+      ports: [{ port: 8000 }, { port: 5432 }]
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+      ports: [{ port: 9187 }]
+    - from:
+        - podSelector:
+            matchLabels: { cnpg.io/cluster: {{ include "trigram.cnpgName" . | quote }} }
+      ports: [{ port: 8000 }]
 {{- end }}
 {{- end }}

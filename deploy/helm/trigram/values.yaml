@@ -29,6 +29,10 @@ operator:
   ids: ""
   secret: { name: "", key: secret }
 
+# Keep every pod off control-plane nodes (required on the homelab; off by default so a single-node k3s can still schedule).
+affinity:
+  avoidControlPlane: false
+
 app:
   replicas: 1
   resources:
@@ -40,16 +44,28 @@ app:
 # Or create a Secret yourself with these keys and name it here:
 #   postgres-password, garage-rpc-secret, garage-admin-token, s3-access-key-id (GK + 24 hex), s3-secret-access-key (64 hex)
 secrets:
+  create: true       # false: the chart renders no Secret; every secret is referenced by name (GitOps with Sealed Secrets)
   existingSecret: ""
 
+# mode: builtin (a StatefulSet in this chart), cnpg (a CloudNativePG Cluster this chart ships; the operator must be installed), or
+# external (a Secret holding DATABASE_URL).
 postgres:
-  enabled: true
-  image: postgres:17-alpine
+  mode: builtin
+  image: postgres:17-alpine          # builtin only
   storage: { size: 10Gi, storageClass: "" }
   resources:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 1Gi }
-  # When enabled is false: a Secret holding the full connection string.
+  # mode cnpg: the operator creates the Secret <name>-app with the connection string in `uri`, which the app uses.
+  cnpg:
+    name: trigram-db
+    instances: 1
+    image: ""          # required, pin by digest: ghcr.io/cloudnative-pg/postgresql:17.x@sha256:...
+    storage: { size: 10Gi, storageClass: "" }
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: "1", memory: 1Gi }
+  # mode external: a Secret holding the full connection string.
   external: { existingSecret: "", key: DATABASE_URL }
 
 garage:
@@ -73,6 +89,8 @@ s3:
   bucket: uploads
   region: garage
   existingSecret: ""
+  # Where the S3 store lives, for the network policies. namespace: a store inside the cluster (port below); empty: a public endpoint on 443.
+  egress: { namespace: "", port: 3900 }
   accessKeyIdKey: access-key-id
   secretAccessKeyKey: secret-access-key
 
@@ -104,6 +122,12 @@ ingress:
 # Postgres and Garage accept connections only from the app (and the bootstrap job, and the tunnel for the media site).
 networkPolicy:
   enabled: true
+  # Namespaces whose pods may reach the app (the ingress controller; k3s runs Traefik in kube-system) and Garage's media site.
+  ingressFromNamespaces: [kube-system]
+  # Default-deny for the chart's pods plus an explicit egress policy for the app (DNS, database, S3, optimizer, public 443 for Turnstile).
+  # Use it with garage and cloudflared off (they have no egress policy of their own); the optimizer and backup keep theirs.
+  strict: false
+  appEgressExtra: []   # extra raw egress rules for the app, e.g. an external Postgres
 
 # The optimizer pod (TRI-50): parses and converts untrusted uploads in its own Deployment. It has no database or bucket credentials
 # (the app hands it presigned URLs), no service account token, and may reach only Garage and DNS. Build the image with `make image-optimizer`.
