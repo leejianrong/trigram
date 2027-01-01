@@ -128,7 +128,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     b.addEventListener("click", () => { sound.set(!sound.enabled); paintSound(b); });
     el.append(b);
   };
-  const clearFlyHint = (el: HTMLElement) => { el.querySelector(".fly-hint")?.remove(); el.querySelector(".sound-btn")?.remove(); };
+  const clearFlyHint = (el: HTMLElement) => { el.querySelector(".fly-hint")?.remove(); el.querySelector(".sound-btn")?.remove(); el.querySelector(".xr-btn")?.remove(); };
 
   // Entering locks the feed to this slot and gives the viewer full one-finger orbit. Exit (or Back) restores the feed.
   let entered: Slot | null = null;
@@ -142,6 +142,7 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     viewer.setEntered(true);
     showFlyHint(s.el);
     if (viewer.tappable) showSoundButton(s.el);
+    if (location.search.includes("xr=1") && s.data.format !== "spz") void import("./xr").then((m) => m.mountXrButton(s.el, () => viewer.xrHost(), () => entered === s));
     history.pushState({ entered: s.data.id }, "");
   };
   const leave = () => {

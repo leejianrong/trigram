@@ -2,6 +2,7 @@
 
 A social feed for 3D assets and explorable worlds (TikTok-style, mobile web first).
 Build status: snap feed with one shared renderer (TRI-3), touch controls (TRI-24) and a perf HUD (`?debug=1`, TRI-4). World posts have Enter/Exit (TRI-5: locks the feed, Back exits) and free-fly (TRI-6: joystick + drag-look on touch, WASD + mouse drag on desktop, `src/feed/fly.ts` is the pure math). Studio v1 (TRI-65, `docs/studio.md`) assembles worlds from library assets at `/studio`. The API skeleton and D1 schema exist (TRI-8, `docs/api.md`; dev-only auth stub). The upload page (TRI-12) sends files to the API; accounts (so no real uploads in production) and the optimizer host (TRI-36) are not built yet.
+WebXR spike (TRI-105, `docs/xr.md`): `?xr=1` shows Enter VR on mesh worlds when the browser supports immersive-vr; unverified on any device.
 
 ## Where things are
 - `PLAN.md` the plan. `docs/adr/` decisions, do not re-litigate them. `SLICES.md` build order and acceptance tests.
