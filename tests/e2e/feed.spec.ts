@@ -1404,6 +1404,65 @@ test("the Remix chain sheet lists the ancestors root first, with links, the AI b
   expect(errors).toEqual([]);
 });
 
+// TRI-111: an editor of a stateful world invites a contributor from the Contributors sheet; the studio opens the folded state in contribute mode.
+test("More -> Contributors invites and removes a contributor by handle", async ({ page }) => {
+  const { errors } = await routeFixtures(page);
+  const unmocked: string[] = [];
+  const sent: string[] = [];
+  let people: object[] = [];
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request();
+    const { pathname } = new URL(req.url());
+    if (pathname === "/api/v1/feed") return route.fulfill(fulfillJson({ posts: [], next: null }));
+    if (pathname === "/api/v1/posts/w-5" && req.method() === "GET") return route.fulfill(fulfillJson({ ...apiPost("w-5", { kind: "world", title: "Yard" }), can_edit: true, stateful: true }));
+    if (pathname === "/api/v1/me") return route.fulfill(fulfillJson({ id: "u-ana", kind: "human" }));
+    if (pathname === "/api/v1/posts/w-5/world/contributors" && req.method() === "GET") return route.fulfill(fulfillJson({ post_id: "w-5", stateful: true, max: 20, contributors: people }));
+    if (pathname === "/api/v1/posts/w-5/world/contributors/bob" && req.method() === "POST") { sent.push("invite bob"); people = [{ id: "u-bob", handle: "bob", display_name: "Bob", kind: "human", ai: false, role: "contributor" }]; return route.fulfill(fulfillJson({ created: true }, 201)); }
+    if (pathname === "/api/v1/posts/w-5/world/contributors/bob" && req.method() === "DELETE") { sent.push("remove bob"); people = []; return route.fulfill(fulfillJson({ removed: true })); }
+    unmocked.push(pathname);
+    return route.fulfill(fulfillJson({ error: { code: "not_found", message: "x" } }, 404));
+  });
+  await page.goto("/p/w-5?media=https://fixtures.test");
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  const slot = page.locator('#feed .slot[data-id="w-5"]');
+  await expect(slot).toBeInViewport({ ratio: 0.6 });
+  await slot.locator(".action[aria-label=More]").click();
+  await expect(page.locator(".sheet.post-menu [data-act=contribute]")).toHaveCount(1); // stateful: anyone signed in may try
+  await page.locator(".sheet.post-menu [data-act=contributors]").click();
+  const sheet = page.locator(".sheet.contrib");
+  await expect(sheet.getByTestId("stateful-toggle")).toBeChecked();
+  await sheet.getByLabel("Handle").fill("@bob");
+  await sheet.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(sheet.locator("ul.people > li")).toHaveCount(1);
+  await expect(sheet.locator("ul.people > li").first()).toContainText("@bob");
+  await sheet.getByRole("button", { name: "Remove bob" }).click();
+  await expect(sheet.locator("ul.people > li")).toHaveCount(0);
+  expect(sent).toEqual(["invite bob", "remove bob"]);
+  expect(unmocked).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("/studio?world= opens the folded state of a stateful world and hides Publish", async ({ page }) => {
+  const { errors } = await routeFixtures(page);
+  const unmocked: string[] = [];
+  await page.route("**/api/v1/**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === "/api/v1/me") return route.fulfill(fulfillJson({ id: "u-bob", kind: "human" }));
+    if (pathname === "/api/v1/feed") return route.fulfill(fulfillJson({ posts: [], next: null }));
+    if (pathname === "/api/v1/posts/w-5/world/state") return route.fulfill({ ...fulfillJson({ post_id: "w-5", base_version: 1, head: 2, hash: "h", skipped: [], reverted: [], scene: { v: 1, title: "Yard", bounds: { w: 40, d: 40, h: 20 }, instances: [{ id: "b1", asset: "a-tree", version: 1, pos: [1, 0, 1], rotY: 0, scale: 1, colours: {} }] } }), headers: { etag: '"1.2"' } });
+    if (pathname.startsWith("/api/v1/library") || pathname.startsWith("/api/v1/assets")) return route.fulfill(fulfillJson({ assets: [], next: null }));
+    unmocked.push(pathname);
+    return route.fulfill(fulfillJson({ error: { code: "not_found", message: "x" } }, 404));
+  });
+  await page.goto("/studio?world=w-5&media=https://fixtures.test");
+  await expect(page.locator("html[data-ready=true]")).toBeAttached({ timeout: 30_000 });
+  const studio = page.locator("[data-page=studio]");
+  await expect(studio).toHaveAttribute("data-instances", "1");
+  await expect(studio.getByTestId("publish")).toBeHidden();
+  expect(unmocked.filter((p) => !p.includes("/library") && !p.includes("/assets"))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // TRI-105: the Enter VR button (WebXR spike). The browser is faked: no headset, no session is ever started.
 const fakeXr = (page: Page, supported: boolean) =>
   page.addInitScript((ok) => Object.defineProperty(navigator, "xr", { value: { isSessionSupported: async () => ok }, configurable: true }), supported);

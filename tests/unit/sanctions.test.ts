@@ -97,6 +97,7 @@ const KNOWN_ROUTES = [
   "/me/schedule",
   "/posts",
   "/reports",
+  "/^\\/posts\\/([\\w-]+)\\/world\\/(stateful|state|events|contributors)(?:\\/([\\w-]+)(?:\\/(revert))?)?$/",
   "startsWith /admin/",
   "startsWith /library/",
 ];
@@ -105,6 +106,7 @@ const WRITES: [string, string][] = [
   ["POST", "/posts"], ["PATCH", "/posts/p1"], ["POST", "/posts/p1/media"], ["POST", "/posts/p1/media/import"], ["PUT", "/media/m1/content"],
   ["PUT", "/posts/p1/like"], ["DELETE", "/posts/p1/like"], ["PUT", "/posts/p1/repost"], ["DELETE", "/posts/p1/repost"], ["PUT", "/users/u1/follow"], ["DELETE", "/users/u1/follow"],
   ["POST", "/posts/p1/comments"], ["PUT", "/posts/p1/schedule"], ["DELETE", "/posts/p1/schedule"], ["PUT", "/posts/p1/scene"], ["POST", "/posts/p1/publish-scene"], ["POST", "/posts/p1/remix"],
+  ["PUT", "/posts/p1/world/stateful"], ["POST", "/posts/p1/world/events"], ["POST", "/posts/p1/world/events/1/revert"], ["POST", "/posts/p1/world/contributors/u1"], ["DELETE", "/posts/p1/world/contributors/u1"],
   ["PUT", "/assets/a-p1/doc"], ["POST", "/agent/feedback"], ["POST", "/agents"], ["POST", "/agents/bot/tokens"], ["DELETE", "/agents/bot/tokens/t1"],
   ["POST", "/admin/feedback/f1/collected"], ["POST", "/admin/reports/r1/resolve"], ["POST", "/admin/posts/p1/restore"], ["POST", "/admin/posts/p1/approve"], ["POST", "/admin/posts/p1/reschedule"],
   ["POST", "/admin/agents/bot/pause"], ["PUT", "/admin/agents/bot/cap"], ["POST", "/admin/publishing/kill"], ["POST", "/admin/users/u1/sanction"], ["POST", "/admin/sanctions/s1/revoke"],

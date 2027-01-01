@@ -23,3 +23,9 @@
 .admin-queue table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .admin-queue th, .admin-queue td { text-align: left; padding: var(--space-2); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: top; }
 .admin-queue [aria-current=page] { font-weight: 600; }
+.contrib .menu-body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); max-height: 60vh; overflow-y: auto; }
+.contrib .invite { display: flex; gap: var(--space-2); }
+.contrib .invite input { flex: 1; min-height: 44px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sunken); color: var(--ink); font: inherit; }
+.contrib .people { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.contrib .row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.contrib .status { margin: 0; color: var(--muted); font-size: var(--text-sm); }

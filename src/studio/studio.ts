@@ -25,6 +25,7 @@ import { registerWorld } from "./worldPanel";
 import type { NodeLike } from "./props";
 import { panels, tools, type StudioContext } from "./registry";
 import { World3D } from "./scene3d";
+import type { WorldSync } from "./contribute";
 import { applyTemplate, TEMPLATES } from "./templates";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -67,6 +68,9 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   let loader: AssetLoader | null = null;
   let booted = false;
   let creating: Promise<string> | null = null;
+  /** TRI-111: `/studio?world=<postId>` edits a stateful world as events instead of saving scene versions. The sync module loads lazily. */
+  const worldId = new URLSearchParams(location.search).get("world");
+  let sync: WorldSync | null = null;
 
   // --- messages
   let noteTimer = 0;
@@ -116,6 +120,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   let localTimer = 0;
   const wire = () => exportJson(editor.scene);
   const persist = () => {
+    if (worldId) { if (sync) void sync.change(editor.scene); return; } // contributing: events, never a draft of our own
     const doc = wire();
     clearTimeout(localTimer);
     localTimer = window.setTimeout(() => writeDraft(postId ?? "local", { doc, savedAt: Date.now(), synced: false, ...(postId ? { postId } : {}) }), 400);
@@ -443,6 +448,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   /** First activation: who am I, then open the draft (server copy, or the unsynced local one) or show the starts. */
   async function boot() {
     signedIn = await api.signedIn();
+    if (worldId) return bootContribute();
     if (!signedIn) { note("You are not signed in. You can build here, but it stays on this device. Sign in to save and publish.", "warn", { label: "Sign in", run: () => { location.href = "/login"; } }); setStatus("local"); }
     const local = readDraft(postId ?? "local");
     let scene: Scene | null = null;
@@ -464,6 +470,18 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     if (last) { const b = document.createElement("button"); b.type = "button"; b.className = "btn secondary"; b.textContent = "Continue last draft"; b.onclick = () => { location.href = `/studio/${encodeURIComponent(last)}`; }; startEl.querySelector(".starts")!.append(b); }
     booted = true;
     if (scene && postId && signedIn) saver.change(wire()); // an unsynced local copy newer than the server's goes up now
+    render();
+  }
+  /** Contribute mode: open the folded state, send each edit as an event, poll for the others'. Publish is the owner's, so it is hidden here. */
+  async function bootContribute() {
+    publishEl.hidden = true;
+    if (!signedIn) { note("Sign in to contribute to this world.", "warn", { label: "Sign in", run: () => { location.href = "/login"; } }); booted = true; render(); return; }
+    const { WorldSync } = await import("./contribute");
+    const show = (scene: Scene) => { editor.load(scene); startDismissed = true; framing(); pending(); void loadAssets(distinct()); render(); };
+    sync = new WorldSync(worldId!, { remote: show, say: (m, t) => note(m, t) });
+    try { show(await sync.load()); } catch (e) { note(e instanceof Error ? e.message : "Could not open this world.", "warn"); sync = null; }
+    booted = true;
+    if (sync) { sync.start(() => !document.hidden && !host.hidden && !previewing); note("Contributing: your changes are added to this world's log.", "info"); }
     render();
   }
   render();
