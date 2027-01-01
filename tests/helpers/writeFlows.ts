@@ -219,6 +219,26 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   expect((await ok<{ posts: { id: string; owner_kind: string }[] }>(await call("GET", "/feed", undefined, ids.bob))).posts.find((p) => p.id === gp.id)).toMatchObject({ owner_kind: "group", reason: "following" });
   expect(await errCode(await call("POST", `/admin/users/${gid}/sanction`, { kind: "ban", reason: "x" }, undefined, mop), 422)).toBe("group_not_sanctionable");
   expect(await errCode(await call("DELETE", `/groups/${gid}`, undefined, ids.cy), 409)).toBe("group_not_empty");
+  // Invite links (TRI-109): hashed token, one guarded UPDATE per join (max_uses 1 raced twice), idempotent rejoin, the feed and a published home world.
+  const inv = await ok<{ id: string; link: string }>(await call("POST", `/groups/${gid}/invites`, { max_uses: 1 }, dee), 201);
+  const itok = inv.link.split("#invite=")[1]!;
+  expect(await errCode(await call("POST", `/groups/${gid}/invites`, {}, ids.bot), 403)).toBe("forbidden");
+  expect(JSON.stringify(await ok(await call("GET", `/groups/${gid}/invites`, undefined, ids.cy)))).not.toContain(itok);
+  const raced = await Promise.all([call("POST", `/groups/${gid}/join`, { token: itok }, ids.ana), call("POST", `/groups/${gid}/join`, { token: itok }, ids.bob)]);
+  expect(raced.map((r) => r.status).sort()).toEqual([200, 404]);
+  const winner = (await Promise.all(raced.map(async (r) => (r.status === 200 ? ((await r.json()) as { user_id: string }).user_id : null)))).find(Boolean)!;
+  expect(await ok(await call("POST", `/groups/${gid}/join`, { token: itok }, winner))).toMatchObject({ joined: false });
+  expect((await ok<{ invites: { uses: number; active: boolean }[] }>(await call("GET", `/groups/${gid}/invites`, undefined, dee))).invites[0]).toMatchObject({ uses: 1, active: false });
+  expect(await ok(await call("DELETE", `/groups/${gid}/invites/${inv.id}`, undefined, dee))).toMatchObject({ revoked: true });
+  const gw = await ok<{ id: string }>(await call("POST", "/posts", { kind: "world", title: `Hall ${s}`, license: "CC0-1.0", group_id: gid }, dee), 201);
+  expect(await errCode(await call("PATCH", `/groups/${gid}`, { home_post_id: gw.id }, dee), 422)).toBe("invalid_home"); // still a draft
+  await deliver(gw.id);
+  expect(await ok(await call("PATCH", `/groups/${gid}`, { home_post_id: gw.id }, dee))).toMatchObject({ home_post_id: gw.id, home_world: { id: gw.id } });
+  const gf = await ok<{ posts: { id: string }[]; next: string | null }>(await call("GET", `/groups/${gid}/feed?limit=1`));
+  expect(gf.posts).toHaveLength(1);
+  expect(gf.next).not.toBeNull();
+  expect((await ok<{ posts: { id: string }[] }>(await call("GET", `/groups/${gid}/feed?limit=1&after=${encodeURIComponent(gf.next!)}`))).posts).toHaveLength(1);
+  expect(await ok(await call("GET", `/posts/${gp.id}`, undefined, dee))).toMatchObject({ can_edit: true });
   expect(await ok(await call("PATCH", `/groups/${gid}`, { home_post_id: null, rules: "Be very kind" }, dee))).toMatchObject({ rules: "Be very kind" });
   expect(await ok(await call("POST", `/groups/${gid}/transfer`, { user_id: dee }, ids.cy))).toMatchObject({ id: gid });
   expect(await ok(await call("DELETE", `/groups/${gid}/members/${ids.cy}`, undefined, ids.cy))).toMatchObject({ removed: true });

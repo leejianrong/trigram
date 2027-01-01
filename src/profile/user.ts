@@ -15,12 +15,28 @@ const call = async <T>(path: string, method = "GET"): Promise<T | null> => {
   return res?.ok ? ((await res.json().catch(() => null)) as T | null) : null;
 };
 
+interface GroupDetail { id: string; name: string; rules: string; my_role?: string | null; home_post_id: string | null; home_world: { id: string; title: string } | null }
+/** A group's published posts from its own feed (up to 4 pages), with the viewer's AI filter. */
+async function groupPosts(id: string): Promise<Post[]> {
+  const out: Post[] = [];
+  let after: string | null = null;
+  for (let i = 0; i < 4; i++) {
+    const page: { posts: Post[]; next: string | null } | null = await call(withAi(`/groups/${encodeURIComponent(id)}/feed?limit=50${after ? `&after=${encodeURIComponent(after)}` : ""}`));
+    if (!page) break;
+    out.push(...page.posts);
+    after = page.next;
+    if (!after) break;
+  }
+  return out;
+}
+
 /** A public profile at /u/<handle-or-id>: header with counts and Follow, then that user's published posts split into Assets and Worlds. */
 export async function mountUser(host: HTMLElement, key: string, open: (id: string) => void, canOpen: (id: string) => boolean): Promise<void> {
   host.classList.add("profile");
   const [user, me] = await Promise.all([call<User>(`/users/${encodeURIComponent(key)}`), call<{ id: string }>("/me")]);
   if (!user) { host.innerHTML = `<div class="profile-inner"><p class="status" role="status">No such user</p></div>`; return; }
-  const posts = ((await call<{ posts: Post[] }>(`/users/${encodeURIComponent(user.id)}/posts`))?.posts ?? []).filter((p) => p.status === "published");
+  const group = user.kind === "group" ? await call<GroupDetail>(`/groups/${encodeURIComponent(user.id)}`) : null;
+  const posts = group ? await groupPosts(user.id) : ((await call<{ posts: Post[] }>(`/users/${encodeURIComponent(user.id)}/posts`))?.posts ?? []).filter((p) => p.status === "published");
   // The viewer's AI filter applies to what a human reposted; an AI account's own page is a deliberate visit and shows all of it.
   const reposts = (await call<Reposts>(user.kind === "agent" ? `/users/${encodeURIComponent(user.id)}/reposts` : withAi(`/users/${encodeURIComponent(user.id)}/reposts`)))?.reposts ?? [];
   let state: FollowState = { following: user.following === true, followers: user.followers };
@@ -51,6 +67,7 @@ export async function mountUser(host: HTMLElement, key: string, open: (id: strin
   const rules = host.querySelector<HTMLElement>(".rules"); // member-written text: textContent only
   if (rules) rules.textContent = user.group?.rules ?? "";
   host.querySelector(".members-open")?.addEventListener("click", () => void import("../groups/ui").then((m) => m.openMembers(user.id, user.group?.my_role ?? null, () => void call<User>(`/users/${encodeURIComponent(user.id)}`).then((u) => { if (u?.group) host.querySelector(".member-count")!.textContent = String(u.group.members); }))));
+  if (group) void import("../groups/ui").then((m) => m.mountGroupExtras(host, { ...group, my_role: group.my_role ?? null }, !!me, () => void mountUser(host, key, open, canOpen)));
   const btn = host.querySelector<HTMLButtonElement>(".follow");
   const render = (s: FollowState) => {
     state = s;

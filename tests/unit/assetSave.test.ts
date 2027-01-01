@@ -112,4 +112,11 @@ describe("save errors in words", () => {
     expect(await api.signedIn()).toBeNull();
     expect(await new AssetApi((async () => res(200, { id: "u1" })) as never, () => ({})).signedIn()).toBe("u1");
   });
+  it("canEdit follows the API's can_edit, so a group's asset is 'mine' for a member who may edit it (TRI-113)", async () => {
+    const at = (body: unknown, ok = true) => new AssetApi((async () => (ok ? res(200, body) : res(404, {}))) as never, () => ({}));
+    expect(await at({ owner_id: "studio-one", can_edit: true }).canEdit("p1")).toBe(true);
+    expect(await at({ owner_id: "studio-one", can_edit: false }).canEdit("p1")).toBe(false);
+    expect(await at({ owner_id: "ana" }).canEdit("p1")).toBe(false); // older API or signed out: assume a copy
+    expect(await at({}, false).canEdit("p1")).toBe(false);
+  });
 });

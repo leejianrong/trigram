@@ -159,7 +159,8 @@ describe("PATCH /groups/:id", () => {
     await studio(e);
     const w = (await asGroup(e, "cy", { kind: "world", title: "Hall" })).post.id;
     const mine = (await body(await call(e, "POST", "/posts", { kind: "world", title: "Mine", license: "CC0-1.0" }, "ana"))).id;
-    expect(await code(await call(e, "PATCH", "/groups/studio-one", { home_post_id: mine }, "ana"))).toBe("invalid_body"); // not the group's
+    expect(await code(await call(e, "PATCH", "/groups/studio-one", { home_post_id: mine }, "ana"))).toBe("invalid_home"); // not the group's
+    e.db.raw.prepare("UPDATE posts SET status = 'published' WHERE id = ?").run(w); // a home world is published
     expect((await call(e, "PATCH", "/groups/studio-one", { home_post_id: w }, "cy")).status).toBe(403);
     expect((await body(await call(e, "PATCH", "/groups/studio-one", { home_post_id: w }, "bob"))).home_post_id).toBe(w);
     expect((await body(await call(e, "PATCH", "/groups/studio-one", { home_post_id: null }, "ana"))).home_post_id).toBeNull();

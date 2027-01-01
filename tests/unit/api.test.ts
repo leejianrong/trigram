@@ -38,7 +38,7 @@ describe("posts API", () => {
     expect(post).toMatchObject({ kind: "world", title: "My street", description: "Downtown", tags: ["night", "street"], license: "CC-BY-4.0", download_allowed: true, price_cents: null, currency: null, status: "draft", version: 1, owner_id: "ana", media_id: null });
     const read = await call(e, "GET", `/posts/${post.id}`, undefined, "ana");
     expect(read.status).toBe(200);
-    expect(await read.json()).toEqual({ ...post, remix: expect.any(Object) }); // a world also carries its remix block (TRI-63)
+    expect(await read.json()).toEqual({ ...post, can_edit: true, remix: expect.any(Object) }); // a world also carries its remix block (TRI-63)
   });
 
   it("rejects tags that are not a list of strings, and defaults to none", async () => {

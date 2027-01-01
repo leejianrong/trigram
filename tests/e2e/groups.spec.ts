@@ -7,7 +7,9 @@ const types: Record<string, string> = { ".json": "application/json", ".glb": "mo
 
 interface Member { user: { id: string; handle: string; display_name: string; kind: string }; role: string }
 /** Mocks the groups API in memory; no real network. `role` is the signed-in viewer's role in the group (null = not a member). */
-async function mockGroups(page: Page, role: string | null) {
+async function mockGroups(page: Page, initialRole: string | null, signedIn = true) {
+  let role = initialRole;
+  const invites: { id: string; uses: number; max_uses: number; expires_at: string; revoked: boolean; active: boolean }[] = [];
   const members: Member[] = [{ user: { id: "ana", handle: "ana", display_name: "Ana", kind: "human" }, role: "owner" }, { user: { id: "bot", handle: "bot", display_name: "Botty", kind: "agent" }, role: "member" }];
   const calls: string[] = [];
   const state = { created: false };
@@ -22,9 +24,15 @@ async function mockGroups(page: Page, role: string | null) {
     calls.push(`${req.method()} ${p}`);
     if (p === "/config") return json(200, {});
     if (p === "/feed") return json(200, { posts: [], next: null });
-    if (p === "/me") return json(200, { id: "ana", handle: "ana", display_name: "Ana", kind: "human" });
+    if (p === "/me") return signedIn ? json(200, { id: "ana", handle: "ana", display_name: "Ana", kind: "human" }) : json(401, { error: { code: "unauthenticated", message: "Sign in" } });
     if (p === "/groups" && req.method() === "POST") { state.created = true; return json(201, { id: "studio-one", name: "Studio One" }); }
     if (p === "/users/studio-one") return json(200, { id: "studio-one", handle: "studio-one", display_name: "Studio One", kind: "group", followers: 3, following_count: 0, following: false, group: { rules: "Be kind.\nCredit everyone.", members: members.length, ...(role ? { my_role: role } : {}) } });
+    if (p === "/groups/studio-one" && req.method() === "GET") return json(200, { id: "studio-one", name: "Studio One", rules: "Be kind.\nCredit everyone.", members: members.length, my_role: role, home_post_id: null, home_world: null });
+    if (p === "/groups/studio-one/feed") return json(200, { posts: [], next: null });
+    if (p === "/groups/studio-one/invites" && req.method() === "POST") { invites.push({ id: "i1", uses: 0, max_uses: 10, expires_at: "2027-03-08T00:00:00.000Z", revoked: false, active: true }); return json(201, { id: "i1", link: "/g/studio-one#invite=gi_secrettoken1234567890" }); }
+    if (p === "/groups/studio-one/invites" && req.method() === "GET") return json(200, { invites });
+    if (p === "/groups/studio-one/invites/i1" && req.method() === "DELETE") { invites.length = 0; return json(200, { id: "i1", revoked: true }); }
+    if (p === "/groups/studio-one/join" && req.method() === "POST") { calls.push(`BODY ${req.postData()}`); role = "member"; return json(200, { group_id: "studio-one", user_id: "ana", role: "member", joined: true }); }
     if (p === "/users/studio-one/posts" || p === "/users/studio-one/reposts") return json(200, p.endsWith("posts") ? { posts: [] } : { reposts: [] });
     if (p === "/groups/studio-one/members" && req.method() === "GET") return json(200, { members, next: null });
     if (p === "/users/cy") return json(200, { id: "cy", handle: "cy", display_name: "Cy", kind: "human", followers: 0, following_count: 0 });
@@ -72,4 +80,45 @@ test("the group profile shows its rules, member count and a members list with th
   await expect(sheet.locator(".remove")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
+});
+
+test("an invite link: the join sheet confirms, clears the fragment and shows the member state", async ({ page }) => {
+  const { calls } = await mockGroups(page, null);
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto("/g/studio-one?media=https://fixtures.test#invite=gi_secrettoken1234567890");
+  await expect(page.locator("html[data-shell=true]")).toBeAttached();
+  const sheet = page.locator("section.sheet[role=dialog]");
+  await expect(sheet).toContainText("Studio One");
+  await sheet.getByRole("button", { name: "Join group" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator(".page[data-page=user] .member-state")).toHaveText("You are a member");
+  expect(new URL(page.url()).hash).toBe("");
+  expect(calls).toContain('BODY {"token":"gi_secrettoken1234567890"}');
+  expect(errors.filter((e) => !e.includes("401"))).toEqual([]);
+});
+
+test("signed out, an invite link asks to sign in and joins nothing", async ({ page }) => {
+  const { calls } = await mockGroups(page, null, false);
+  await page.goto("/g/studio-one?media=https://fixtures.test#invite=gi_secrettoken1234567890");
+  await expect(page.locator("html[data-shell=true]")).toBeAttached();
+  const sheet = page.locator("section.sheet[role=dialog]");
+  await expect(sheet.getByRole("link", { name: "Sign in" })).toBeVisible();
+  expect(calls.some((c) => c.startsWith("POST /groups/studio-one/join"))).toBe(false);
+});
+
+test("an owner creates an invite link and can copy or revoke it", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await mockGroups(page, "owner");
+  await page.goto("/g/studio-one?media=https://fixtures.test");
+  await expect(page.locator("html[data-shell=true]")).toBeAttached();
+  const profile = page.locator(".page[data-page=user]");
+  await profile.getByRole("button", { name: "Invite people" }).click();
+  const sheet = page.locator("section.sheet[role=dialog]");
+  await sheet.getByRole("button", { name: "Create link" }).click();
+  await expect(sheet.getByLabel("Invite link")).toHaveValue(/\/g\/studio-one#invite=gi_secrettoken/);
+  await expect(sheet.getByRole("button", { name: "Copy invite link" })).toBeVisible();
+  await expect(sheet.locator("li[data-invite='i1']")).toContainText("0/10 used");
+  await sheet.getByRole("button", { name: /Revoke invite/ }).click();
+  await expect(sheet.locator("li[data-invite]")).toHaveCount(0);
 });

@@ -17,3 +17,14 @@
 .member-list .role { color: var(--muted); font-size: var(--text-sm); margin-inline-start: auto; }
 .member-add { display: flex; gap: var(--space-2); }
 .member-add input { flex: 1; }
+/* Groups (TRI-109): home world card, the invite, home and rules sheets. */
+.home-world { margin: 0; }
+.home-card { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.invite-new { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; }
+.invite-new label { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); }
+.invite-new input, .invite-result input, .rules-form textarea { min-height: 44px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sunken); color: var(--ink); font: inherit; }
+.invite-new input { width: 6ch; }
+.invite-result { display: flex; gap: var(--space-2); }
+.invite-result input { flex: 1; min-width: 0; }
+.invite-result[hidden] { display: none; }
+.rules-form { flex-direction: column; align-items: stretch; }

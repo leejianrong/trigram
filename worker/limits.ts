@@ -80,6 +80,8 @@ export const RATE = {
   groupsPerHour: 5,
   /** Members added, removed or re-roled per account per hour: each one is a write to someone else's standing. */
   groupChangesPerHour: 60,
+  /** Join attempts per account per hour, good token or not: it blunts guessing (tokens are 256 random bits, so this is noise control). */
+  groupJoinsPerHour: 20,
   /** Original downloads per account (or address): files are up to 100 MB, so this bounds egress, not abuse of a cheap call. */
   downloadsPerMinute: 30,
 } as const;
@@ -160,4 +162,7 @@ export const GROUPS = {
   /** Members of one group. */
   maxMembers: 500,
   pageSize: 50,
+  /** Invite links (TRI-109): live (unrevoked, unexpired, unused-up) links per group, and the bounds a link's uses and lifetime are clamped to. */
+  maxActiveInvites: 20,
+  invite: { defaultUses: 10, maxUses: 100, defaultDays: 7, maxDays: 30 },
 } as const;

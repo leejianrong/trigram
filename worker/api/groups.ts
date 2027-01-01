@@ -4,6 +4,8 @@ import { ApiError } from "./errors";
 import { hit } from "./ratelimit";
 import { can, ROLES, type GroupRole } from "../groupRoles";
 import { GROUPS, RATE } from "../limits";
+import { randomSecret, sha256Hex } from "./auth";
+import { listGroupPosts } from "./posts";
 
 /** Groups (TRI-108, ADR-0016, docs/groups.md). A group is a `users` row of kind 'group' with a `groups` detail row; memberships say who acts for it. */
 
@@ -112,7 +114,7 @@ export async function updateGroup(db: Db, me: Auth, id: string, body: unknown) {
   if (b.home_post_id !== undefined) {
     home = b.home_post_id === null ? null : typeof b.home_post_id === "string" && ID.test(b.home_post_id) ? b.home_post_id : undefined;
     if (home === undefined) throw new ApiError("invalid_body", "home_post_id must be a post id or null");
-    if (home && !(await db.prepare("SELECT 1 AS ok FROM posts WHERE id = ? AND owner_id = ? AND kind = 'world' AND status != 'removed'").bind(home, id).first())) throw new ApiError("invalid_body", "The home world must be a world post of this group");
+    if (home && !(await db.prepare("SELECT 1 AS ok FROM posts WHERE id = ? AND owner_id = ? AND kind = 'world' AND status = 'published'").bind(home, id).first())) throw new ApiError("invalid_home", "The home world must be a published world of this group");
   }
   if (name !== undefined) {
     await db.prepare("UPDATE groups SET name = ? WHERE id = ?").bind(name, id).run();
@@ -139,7 +141,7 @@ export async function listMembers(db: Db, id: string, limitParam: number, after:
 
 /**
  * PUT /groups/:id/members/:user {role?}: add a person or agent (invite), or change a role. Adding a member needs `invite`; making someone a moderator, or demoting one, needs `promote` (owner).
- * Owner and moderator are for humans only (422 agent_cannot_moderate); the owner changes only by transfer. Joining is only by being added here in 78a; invite links are 78b.
+ * Owner and moderator are for humans only (422 agent_cannot_moderate); the owner changes only by transfer. Joining is by being added here or by an invite link (POST /groups/:id/join).
  */
 export async function setMember(db: Db, me: Auth, groupId: string, userId: string, body: unknown, nowMs: number) {
   await activeGroup(db, groupId);
@@ -213,4 +215,95 @@ export async function userGroups(db: Db, userId: string) {
     .bind(userId)
     .all<{ id: string; handle: string; name: string; role: GroupRole; joined_at: string }>();
   return { groups: results };
+}
+
+const DAY = 86_400_000;
+const clamp = (v: unknown, name: string, min: number, max: number, dflt: number): number => {
+  if (v === undefined || v === null) return dflt;
+  if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) throw new ApiError("invalid_body", `${name} must be a whole number from ${min} to ${max}`);
+  return v;
+};
+interface InviteRow { id: string; uses: number; max_uses: number; expires_at: string; revoked_at: string | null; created_by: string; created_at: string }
+const inviteView = (r: InviteRow, nowIso: string) => ({ id: r.id, uses: Number(r.uses), max_uses: Number(r.max_uses), expires_at: r.expires_at, revoked: r.revoked_at !== null, active: r.revoked_at === null && r.expires_at > nowIso && Number(r.uses) < Number(r.max_uses), created_by: r.created_by, created_at: r.created_at });
+const ACTIVE = "revoked_at IS NULL AND expires_at > ? AND uses < max_uses";
+
+/**
+ * POST /groups/:id/invites {max_uses?, expires_in_days?}: owners and moderators (`invite`). The link is returned ONCE: the token rides in the URL fragment (never sent to a server, like a login token)
+ * and only its SHA-256 is stored, so nobody can read it back. Member invites only.
+ */
+export async function createInvite(db: Db, me: Auth, groupId: string, body: unknown, nowMs: number) {
+  await activeGroup(db, groupId);
+  if (!can(await roleOf(db, groupId, me.id), "invite")) throw new ApiError("forbidden", "Only an owner or moderator can invite");
+  const b = obj(body);
+  const max_uses = clamp(b.max_uses, "max_uses", 1, GROUPS.invite.maxUses, GROUPS.invite.defaultUses);
+  const days = clamp(b.expires_in_days, "expires_in_days", 1, GROUPS.invite.maxDays, GROUPS.invite.defaultDays);
+  if (!(await hit(db, `gm:${me.id}`, RATE.groupChangesPerHour, 3600, nowMs))) throw new ApiError("rate_limited", `You can change at most ${RATE.groupChangesPerHour} memberships an hour`);
+  if ((await count(db, `SELECT COUNT(*) AS n FROM group_invites WHERE group_id = ? AND ${ACTIVE}`, groupId, iso(nowMs))) >= GROUPS.maxActiveInvites) throw new ApiError("conflict", `A group can have at most ${GROUPS.maxActiveInvites} live invite links: revoke one first`);
+  const id = crypto.randomUUID();
+  const token = randomSecret("gi_");
+  const expires_at = iso(nowMs + days * DAY);
+  await db.prepare("INSERT INTO group_invites (id, group_id, token_hash, role, max_uses, uses, expires_at, created_by, created_at) VALUES (?, ?, ?, 'member', ?, 0, ?, ?, ?)").bind(id, groupId, await sha256Hex(token), max_uses, expires_at, me.id, iso(nowMs)).run();
+  return { id, group_id: groupId, max_uses, uses: 0, expires_at, link: `/g/${groupId}#invite=${token}` };
+}
+
+/** GET /groups/:id/invites: who may invite. Never carries a token (there is none to give: only the hash is stored). Newest first, live ones flagged `active`. */
+export async function listInvites(db: Db, me: Auth, groupId: string, nowMs: number) {
+  await activeGroup(db, groupId);
+  if (!can(await roleOf(db, groupId, me.id), "invite")) throw new ApiError("forbidden", "Only an owner or moderator can see invites");
+  const { results } = await db.prepare("SELECT id, uses, max_uses, expires_at, revoked_at, created_by, created_at FROM group_invites WHERE group_id = ? ORDER BY created_at DESC, id LIMIT 100").bind(groupId).all<InviteRow>();
+  return { invites: results.map((r) => inviteView(r, iso(nowMs))) };
+}
+
+/** DELETE /groups/:id/invites/:inviteId: revoke (the row stays, for the audit trail). Revoking twice is fine. */
+export async function revokeInvite(db: Db, me: Auth, groupId: string, inviteId: string, nowMs: number) {
+  await activeGroup(db, groupId);
+  if (!can(await roleOf(db, groupId, me.id), "invite")) throw new ApiError("forbidden", "Only an owner or moderator can revoke invites");
+  const r = await db.prepare("SELECT id FROM group_invites WHERE id = ? AND group_id = ?").bind(inviteId, groupId).first();
+  if (!r) throw new ApiError("not_found", "No such invite");
+  await db.prepare("UPDATE group_invites SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").bind(iso(nowMs), inviteId).run();
+  return { id: inviteId, revoked: true };
+}
+
+const BAD_INVITE = () => new ApiError("invalid_invite", "This invite link is not valid any more. Ask for a new one.");
+/**
+ * POST /groups/:id/join {token}: signed in (the guard refuses sanctioned accounts before this runs). A current member gets `joined: false` and no use is spent. Otherwise one guarded UPDATE
+ * spends a use only while the link is unrevoked, unexpired and under `max_uses`, so two people racing for the last use cannot both win; the membership insert is itself guarded by the member cap,
+ * and a use is given back if that insert does not happen. A wrong, expired, revoked or used-up token all answer the same 404 `invalid_invite`: no oracle about which.
+ */
+export async function joinGroup(db: Db, me: Auth, groupId: string, body: unknown, nowMs: number) {
+  await activeGroup(db, groupId);
+  const token = obj(body).token;
+  if (typeof token !== "string" || token.length < 10 || token.length > 200) throw BAD_INVITE();
+  if (!(await hit(db, `gj:${me.id}`, RATE.groupJoinsPerHour, 3600, nowMs))) throw new ApiError("rate_limited", `You can try at most ${RATE.groupJoinsPerHour} invite links an hour`);
+  const mine = await roleOf(db, groupId, me.id);
+  if (mine) return { group_id: groupId, user_id: me.id, role: mine, joined: false };
+  const hash = await sha256Hex(token);
+  const inv = await db.prepare("SELECT id FROM group_invites WHERE token_hash = ? AND group_id = ?").bind(hash, groupId).first<{ id: string }>();
+  if (!inv) throw BAD_INVITE();
+  const now = iso(nowMs);
+  const spent = await db.prepare(`UPDATE group_invites SET uses = uses + 1 WHERE id = ? AND ${ACTIVE}`).bind(inv.id, now).run();
+  if (spent.meta.changes === 0) throw BAD_INVITE();
+  const added = await db
+    .prepare("INSERT INTO memberships (group_id, user_id, role, joined_at) SELECT ?, ?, 'member', ? WHERE (SELECT COUNT(*) FROM memberships WHERE group_id = ?) < ? ON CONFLICT DO NOTHING")
+    .bind(groupId, me.id, now, groupId, GROUPS.maxMembers)
+    .run();
+  if (added.meta.changes === 0) {
+    await db.prepare("UPDATE group_invites SET uses = uses - 1 WHERE id = ? AND uses > 0").bind(inv.id).run();
+    const role = await roleOf(db, groupId, me.id);
+    if (role) return { group_id: groupId, user_id: me.id, role, joined: false }; // a parallel join by the same person won
+    throw new ApiError("group_full", `This group is full (${GROUPS.maxMembers} members)`);
+  }
+  return { group_id: groupId, user_id: me.id, role: "member" as const, joined: true };
+}
+
+/** GET /groups/:id/feed?limit=&after=: public. The group's published posts, newest first, the same shape and AI filter as a profile list (`hideAgents` also drops posts an agent published as the group). */
+export async function groupFeed(db: Db, id: string, limitParam: number, after: string | null, viewer: string | undefined, hideAgents: boolean) {
+  await activeGroup(db, id);
+  const limit = Math.max(1, Math.min(limitParam || GROUPS.pageSize, GROUPS.pageSize));
+  const cur = after === null ? null : /^(.+)~([\w-]+)$/.exec(after);
+  if (after !== null && !cur) throw new ApiError("invalid_cursor", "after must be the next value of the previous page");
+  const rows = await listGroupPosts(db, id, limit + 1, cur ? { at: cur[1]!, id: cur[2]! } : null, viewer, hideAgents);
+  const posts = rows.slice(0, limit);
+  const last = posts[posts.length - 1];
+  return { posts, next: rows.length > limit && last ? `${last.created_at}~${last.id}` : null };
 }

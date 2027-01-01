@@ -12,9 +12,9 @@ export function tabFromPath(pathname: string): Tab {
 export type Page = "explore" | "upload" | "profile" | "login" | "user" | "admin" | "about-ai" | "library" | "library-terms" | "studio" | "studio-asset" | "groups";
 export const PAGES: Page[] = ["explore", "upload", "profile", "login", "user", "admin", "about-ai", "library", "library-terms", "studio", "studio-asset", "groups"];
 
-/** /u/<handle-or-id> is a public profile. Returns the key, or null for any other path. */
+/** /u/<handle-or-id> is a public profile; /g/<id> is the same page for a group (invite links use it). Returns the key, or null for any other path. */
 export function userFromPath(pathname: string): string | null {
-  const m = /^\/u\/([^/]+)\/?$/.exec(pathname);
+  const m = /^\/[ug]\/([^/]+)\/?$/.exec(pathname);
   return m ? decodeURIComponent(m[1]!) : null;
 }
 
