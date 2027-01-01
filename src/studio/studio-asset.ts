@@ -111,7 +111,7 @@ export function mountStudioAsset(host: HTMLElement, deps: { viewer: Promise<Shar
     </nav>`;
   const q = <T extends HTMLElement>(s: string) => host.querySelector<T>(s)!;
   const stage = q("div.stage"), nameEl = q<HTMLInputElement>(".title"), statusEl = q(".save"), saveBtn = q<HTMLButtonElement>("[data-testid=save-asset]"), noteEl = q(".note"), liveEl = q(".sr-only");
-  const list = q<HTMLElement>("#asset-parts"), partPanel = q("[data-panel=part]"), errEl = q(".field-err"), sheet = q("[data-testid=add-sheet]"), addBtn = q("[data-tool=add]");
+  const list = q<HTMLElement>("#asset-parts"), partPanel = q("[data-panel=part]"), errEl = q("[data-testid=field-error]"), sheet = q("[data-testid=add-sheet]"), addBtn = q("[data-tool=add]");
   const problemsEl = q("[data-testid=problems]"), resultEl = q("[data-testid=save-result]"), stopBtn = q<HTMLButtonElement>("[data-testid=cancel-compile]"), copyEl = q("[data-testid=copy-banner]"), licEl = q<HTMLSelectElement>("#af-lic"), hexEl = q<HTMLInputElement>("#af-hex"), shapeEl = q<HTMLSelectElement>("#af-shape");
 
   const model = new AssetModel(emptyDoc());
