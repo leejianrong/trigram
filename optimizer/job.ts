@@ -1,6 +1,8 @@
 import type { Db } from "../worker/api/db";
 import type { PodJob, PodResult } from "./process";
 import { syncLibrary } from "../worker/api/library";
+import { runAssetDocJob } from "./assetJob";
+import type { AssetDocJob, AssetDocResult } from "./assetProcess";
 import { runSceneJob } from "./sceneJob";
 import type { SceneJob, SceneResult } from "./sceneProcess";
 
@@ -12,6 +14,8 @@ export interface JobDeps {
   presign: { original: (key: string) => Promise<string>; publish: (key: string) => Promise<string>; /** GET of a delivered file in the public bucket (an asset glb a scene is built from). */ asset?: (key: string) => Promise<string> };
   /** Compiles a scene in the pod (TRI-68). Unset (a deployment without the pod): scene jobs fail `optimize_failed`. */
   compile?: (job: SceneJob) => Promise<SceneResult>;
+  /** Compiles an asset document in the pod (TRI-102). Unset: those jobs fail `optimize_failed`. */
+  compileAsset?: (job: AssetDocJob) => Promise<AssetDocResult>;
 }
 
 export interface JobResult { ok: boolean; code?: string; bytes?: number }
@@ -26,6 +30,7 @@ export async function runJob(deps: JobDeps, mediaId: string): Promise<JobResult>
   const row = await deps.db.prepare("SELECT * FROM media WHERE id = ?").bind(mediaId).first<MediaRow>();
   if (!row?.uploaded_at) return { ok: false, code: "not_uploaded" };
   if (row.original_key.startsWith("scenes/")) return runSceneJob(deps, row);
+  if (row.original_key.startsWith("assetdocs/")) return runAssetDocJob(deps, row);
   const dir = `media/${row.post_id}/${row.id}`;
   const modelKey = `${dir}/model.${row.filename.toLowerCase().endsWith(".glb") ? "glb" : "spz"}`;
   const posterKey = `${dir}/poster.webp`;

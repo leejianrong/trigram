@@ -14,9 +14,9 @@ export const asApiError = (e: SceneError): ApiError => new ApiError(e.code as Er
 interface SceneRow { id: string; post_id: string; version: number; owner_id: string; doc: string; created_at: string }
 
 /** Reads a request body as text with a hard cap: refused from Content-Length before reading, and again while reading (a lying or absent header cannot get past it). */
-async function readCappedText(req: Request, max: number): Promise<string> {
+export async function readCappedText(req: Request, max: number, what = "A scene"): Promise<string> {
   const len = req.headers.get("content-length");
-  if (len !== null && Number(len) > max) throw new ApiError("file_too_large", `A scene is at most ${max / 1024} KB`);
+  if (len !== null && Number(len) > max) throw new ApiError("file_too_large", `${what} is at most ${max / 1024} KB`);
   if (!req.body) throw new ApiError("invalid_body", "Empty body");
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -26,7 +26,7 @@ async function readCappedText(req: Request, max: number): Promise<string> {
     total += value.length;
     if (total > max) {
       await reader.cancel();
-      throw new ApiError("file_too_large", `A scene is at most ${max / 1024} KB`);
+      throw new ApiError("file_too_large", `${what} is at most ${max / 1024} KB`);
     }
     chunks.push(value);
   }

@@ -1,5 +1,6 @@
 import { AwsClient } from "aws4fetch";
 import type { PodJob, PodResult } from "../optimizer/process";
+import type { AssetDocJob, AssetDocResult } from "../optimizer/assetProcess";
 import type { SceneJob, SceneResult } from "../optimizer/sceneProcess";
 import type { S3Config } from "./s3";
 
@@ -26,6 +27,8 @@ export interface ClientOptions {
 export const remoteOptimize = (o: ClientOptions): ((job: PodJob) => Promise<PodResult>) => remoteJob<PodJob, PodResult>(o);
 /** The same channel for a scene compile (TRI-68). */
 export const remoteCompile = (o: ClientOptions): ((job: SceneJob) => Promise<SceneResult>) => remoteJob<SceneJob, SceneResult>(o);
+/** The same channel for an asset document compile (TRI-102). */
+export const remoteCompileAsset = (o: ClientOptions): ((job: AssetDocJob) => Promise<AssetDocResult>) => remoteJob<AssetDocJob, AssetDocResult>(o);
 
 function remoteJob<J, R>(o: ClientOptions): (job: J) => Promise<R> {
   const doFetch = o.doFetch ?? fetch;

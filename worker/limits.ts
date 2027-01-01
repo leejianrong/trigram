@@ -72,6 +72,8 @@ export const RATE = {
   scenePublishesPerHour: 10,
   /** Remixes per account (agents too): each copies a scene document (up to 256 KB) into a new draft (TRI-63). */
   remixesPerHour: 10,
+  /** Asset source documents saved per account (agents too): each one runs the optimizer pod (TRI-102). */
+  assetDocsPerHour: 20,
   /** Original downloads per account (or address): files are up to 100 MB, so this bounds egress, not abuse of a cheap call. */
   downloadsPerMinute: 30,
 } as const;
@@ -104,4 +106,28 @@ export const LIBRARY = {
   fetchesPerHour: { account: 300, ip: 120 },
   distinctPerDay: { account: 1000, ip: 400 },
   listPerMinute: { account: 60, ip: 30 },
+} as const;
+
+/**
+ * Asset source documents (TRI-102, ADR-0012 addendum "Asset source documents"): an asset authored as primitives, compiled by the optimizer pod into its glb.
+ * The triangle cap is not restated here: it is DELIVERED.asset.maxTriangles, the same budget every delivered asset meets.
+ */
+export const ASSET_DOC = {
+  /** The document (UTF-8). Checked from Content-Length and again while reading. */
+  maxBytes: 16 * 1024,
+  /** Deepest nesting is 4 (parts > item > size > number); anything deeper is refused before parsing. */
+  maxJsonDepth: 6,
+  maxParts: 64,
+  maxGroups: 8,
+  /** Metres, for every dimension of every primitive. */
+  size: [0.01, 10],
+  segments: [3, 32],
+  /** Metres, for every part position and group pivot, each axis. */
+  pos: 20,
+  /** Degrees, each axis. */
+  rot: 360,
+  maxName: 60,
+  maxBehaviorChars: 400,
+  /** Errors reported at once. */
+  maxErrors: 20,
 } as const;

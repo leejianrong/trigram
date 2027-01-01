@@ -3,6 +3,7 @@
 Specs: [ADR-0012](adr/0012-shared-scene-format.md) (asset document, versions) and [ADR-0014](adr/0014-library-licensing-and-delivery.md) (licensing, delivery). ADR-0014 is **Proposed**: every number below is a first guess and the terms text is a **DRAFT, not legal advice**, pending Jian and a lawyer.
 
 ## Model
+- An asset's geometry can also be authored as a source document of primitives, compiled by the optimizer pod: `docs/assets.md` (TRI-102).
 - An asset is a published `asset` post whose licence is `CC0-1.0`, `CC-BY-4.0` or `CC-BY-SA-4.0` and whose creator has not opted out. Worlds, NC and all-rights-reserved posts are never in the library.
 - The choice lives on the post (`posts.lib_add`, `posts.in_feed`; API `library: {add, feed}`): both (default for an eligible post), feed only (`add: false`), library only (`feed: false`). The default is one constant, `LIBRARY.contributeByDefault` in `worker/limits.ts`, next to every other library number.
 - `assets` rows are immutable versions, `(id, version)` with `id = 'a-' + post id`. `syncLibrary` (`worker/api/library.ts`) is the only writer. It runs when the optimizer delivers a glb (`optimizer/job.ts`) and on every PATCH. A new delivered glb or a licence change makes a new version; title, description and tag edits update the latest row. A scheduled post gets its row at delivery and is listed once the scheduler publishes it (every library read joins the post's status, so the scheduler needs no hook).

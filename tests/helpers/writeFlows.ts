@@ -13,8 +13,9 @@ import { memoryBucket } from "./bucket";
  */
 export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice(2, 8)): Promise<void> {
   const T0 = Date.parse("2027-03-01T08:00:00Z");
+  const queued: string[] = [];
   const ids = { root: `root-${s}`, ana: `ana-${s}`, bob: `bob-${s}`, cy: `cy-${s}`, bot: `bot-${s}` };
-  const env: ApiEnv = { DB: db, UPLOADS: memoryBucket(), DEV_AUTH: "1", MEDIA_PUBLIC_BASE: "https://media.test", OPERATOR_IDS: ids.root, OPERATOR_KEY: "op-secret", now: () => T0 };
+  const env: ApiEnv = { DB: db, UPLOADS: memoryBucket(), DEV_AUTH: "1", MEDIA_PUBLIC_BASE: "https://media.test", OPERATOR_IDS: ids.root, OPERATOR_KEY: "op-secret", now: () => T0, afterUpload: (id) => void queued.push(id) };
   const call = (method: string, path: string, body?: unknown, user?: string, headers: Record<string, string> = {}) =>
     handleApi(new Request(`https://t.example/api/v1${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "cf-connecting-ip": `10.0.0.${s.length}`, ...(user ? { "x-dev-user": user } : {}), ...headers } }), env);
   const ok = async <T = Record<string, any>>(r: Response, status = 200): Promise<T> => { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -139,4 +140,28 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   expect((await ok<{ remixes: { id: string }[] }>(await call("GET", `/posts/${src}/remixes`))).remixes.map((p) => p.id)).toEqual([fork.id]);
   expect((await ok<{ chain: { id: string }[] }>(await call("GET", `/posts/${fork.id}/lineage`))).chain.map((c) => c.id)).toEqual([src, fork.id]);
   expect(await ok(await call("GET", `/posts/${src}`, undefined, ids.cy))).toMatchObject({ remixes: 1, remix: { remixes_count: 1 } });
+
+  // Asset source document (TRI-102): save a document, compile it (fake pod), the version keeps its source; someone else's edit derives a new asset; the source is read back.
+  const compiled = async () => {
+    const mid = queued.shift()!;
+    const pod = async () => ({ ok: true, format: "glb", bytes: 1000, triangles: 24, footprint: { w: 1, d: 1, h: 1 }, animated: true, has_sound: false }) as never;
+    const job = await runJob({ db, presign: { original: async () => "u", publish: async () => "u" }, optimize: pod, compileAsset: pod }, mid);
+    expect(job.ok).toBe(true);
+  };
+  const adoc = { v: 1, name: "Mill", parts: [{ id: "base", prim: "box", size: [1, 1, 1], pos: [0, 0.5, 0], rot: [0, 0, 0], colour: "#aa8844" }, { id: "sail", prim: "box", size: [0.1, 2, 0.1], pos: [0, 2, 0], rot: [0, 0, 0], colour: "#ffffff", group: "sails" }], groups: [{ id: "sails", pivot: [0, 2, 0], behavior: "spin z 30" }] };
+  const ad = await mk(ids.ana, `Doc Mill ${s}`);
+  expect(await ok(await call("PUT", `/assets/a-${ad.id}/doc`, adoc, ids.ana), 202)).toMatchObject({ asset_id: `a-${ad.id}`, version: 1, derived: false, compile: { status: "pending" } });
+  expect(await ok(await call("GET", `/assets/a-${ad.id}/doc`, undefined, ids.ana))).toMatchObject({ status: "pending", asset_version: null });
+  await compiled();
+  expect(await ok(await call("GET", `/assets/a-${ad.id}/doc`, undefined, ids.ana))).toMatchObject({ status: "ok", version: 1, asset_version: 1 });
+  expect(await ok(await call("PUT", `/assets/a-${ad.id}/doc`, { ...adoc, name: "Mill 2" }, ids.ana), 202)).toMatchObject({ version: 2 });
+  await compiled();
+  expect(await ok(await call("GET", `/library/a-${ad.id}`, undefined, ids.bob))).toMatchObject({ version: 2 });
+  expect(await ok(await call("GET", `/assets/a-${ad.id}/doc`, undefined, ids.bob))).toMatchObject({ version: 2, doc: { name: "Mill 2" } });
+  const derived = await ok<{ post_id: string; asset_id: string }>(await call("PUT", `/assets/a-${ad.id}/doc`, { ...adoc, name: "Bob mill" }, ids.bob), 202);
+  expect(derived).toMatchObject({ derived: true, derived_from: { asset: `a-${ad.id}`, version: 2 } });
+  await compiled();
+  expect(await ok(await call("GET", `/assets/${derived.asset_id}/doc`, undefined, ids.bob))).toMatchObject({ status: "ok", doc: { name: "Bob mill", derivedFrom: { asset: `a-${ad.id}`, version: 2 } } });
+  expect(await ok(await call("GET", `/posts/${derived.post_id}`, undefined, ids.bob))).toMatchObject({ license: "CC-BY-4.0", status: "published" });
+  expect(await errCode(await call("PUT", `/assets/a-${ad.id}/doc`, { v: 1 }, ids.bob), 422)).toBe("asset_doc_invalid");
 }
