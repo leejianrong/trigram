@@ -17,6 +17,7 @@ const api = (path: string, init: RequestInit = {}) => fetch(`/api/v1${path}`, { 
 
 /** Operator-only report queue at /admin/reports. Shows nothing unless GET /me says `operator`; the endpoints check again. All text goes in through textContent. */
 export function mountAdminReports(host: HTMLElement): void {
+  if (location.pathname.startsWith("/admin/users/")) { void import("./user").then((m) => m.mountAdminUser(host)); return; } // one lazy entry for the admin pages that are not the calendar
   host.classList.add("admin-queue");
   const list = document.createElement("ul");
   const status = document.createElement("p");
