@@ -49,3 +49,7 @@
 .asset-editor .save[data-state=error], .asset-editor .save[data-state=failed] { color: var(--logo-2); }
 .asset-editor .publish:disabled { opacity: .45; }
 @media (min-width: 900px) { .asset-editor #asset-parts { max-height: 30vh; } }
+/* The strip is height-capped and scrolls; its panels must keep their height (a scroll container inside a flex column would otherwise shrink to nothing and spill over the stage and dock). */
+.asset-editor .strip > .panel { flex: none; }
+.asset-editor #asset-parts { flex: none; }
+.asset-editor #asset-parts li.empty { pointer-events: none; }

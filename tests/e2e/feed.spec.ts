@@ -897,11 +897,13 @@ test.describe("create sheet", () => {
     await expect(sheet(page)).toBeVisible();
     return errors;
   }
-  test("the Create button opens three choices, all enabled", async ({ page }) => {
+  test("the Create button opens four choices, all enabled", async ({ page }) => {
     const errors = await openSheet(page);
     await expect(page.locator(".bar [data-route=upload]")).toHaveAccessibleName("Create");
-    await expect(sheet(page).locator("[data-choice]")).toHaveCount(3);
+    await expect(sheet(page).locator("[data-choice]")).toHaveCount(4);
     await expect(sheet(page).locator("[data-choice=studio]")).toBeEnabled();
+    await expect(sheet(page).locator("[data-choice=asset]")).toBeEnabled();
+    await expect(sheet(page).locator("[data-choice=asset]")).toContainText("Build a new asset");
     await expect(sheet(page).locator("[data-choice=studio]")).not.toContainText("Coming soon");
     await page.keyboard.press("Escape");
     await expect(sheet(page)).toHaveCount(0);
