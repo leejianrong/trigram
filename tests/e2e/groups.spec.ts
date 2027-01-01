@@ -44,6 +44,9 @@ async function mockGroups(page: Page, initialRole: string | null, signedIn = tru
 
 test("create a group, then add a member by handle", async ({ page }) => {
   const { calls, state } = await mockGroups(page, "owner");
+  // Diagnostics for the next CI failure: anything that leaves the mocked origins or fails shows in the test output.
+  page.on("requestfailed", (r) => console.log(`[groups flake] requestfailed ${r.url()} ${r.failure()?.errorText}`));
+  page.on("console", (m) => { if (m.type() === "error") console.log(`[groups flake] console ${m.text()}`); });
   await page.goto("/groups/new?media=https://fixtures.test");
   await expect(page.locator("html[data-shell=true]")).toBeAttached();
   const create = page.locator(".page[data-page=groups]");
@@ -51,7 +54,7 @@ test("create a group, then add a member by handle", async ({ page }) => {
   await create.getByLabel("Name").fill("Studio One");
   await create.getByLabel("Rules (optional)").fill("Be kind.");
   await create.getByRole("button", { name: "Create group" }).click();
-  await expect(page).toHaveURL(/\/u\/studio-one/); // lands on the new group's profile
+  await expect(page).toHaveURL(/\/u\/studio-one\?media=https:\/\/fixtures\.test/); // lands on the new group's profile, still on the fixture media host
   expect(state.created).toBe(true);
   const profile = page.locator(".page[data-page=user]");
   await expect(profile.locator("h1")).toHaveText("Studio One");
