@@ -1,5 +1,6 @@
 import "../styles/comments.css";
 import { apiHeaders } from "../auth/headers";
+import { sanctionMessage } from "../auth/sanction";
 import { withAi } from "../ui/aiPref";
 import { aiBadge } from "../ui/badge";
 
@@ -61,7 +62,7 @@ export function openComments(post: { id: string; title: string }): void {
       void api(`/posts/${encodeURIComponent(post.id)}/comments`, { method: "POST", body: JSON.stringify({ body }) }).then(async (res) => {
         btn.disabled = false;
         if (res?.ok) { add((await res.json()) as Comment); ta.value = ""; status.textContent = ""; list.lastElementChild?.scrollIntoView({ block: "nearest" }); }
-        else status.textContent = res?.status === 401 ? "Sign in to comment." : res?.status === 429 ? "Slow down a little, then try again." : "Could not post your comment.";
+        else status.textContent = (await sanctionMessage(res)) ?? (res?.status === 401 ? "Sign in to comment." : res?.status === 429 ? "Slow down a little, then try again." : "Could not post your comment.");
       });
     });
   };

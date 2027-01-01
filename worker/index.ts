@@ -1,5 +1,6 @@
 import { handleRequest, type AppEnv } from "./app";
 import { publishDue } from "./api/scheduler";
+import { purgeExpiredEvidence } from "./api/evidence";
 
 /**
  * Cloudflare entry point. Kept until the Node server (server/) has replaced it (ADR-0011).
@@ -14,5 +15,6 @@ export default {
         (e) => console.error("scheduler failed", e instanceof Error ? e.message : "unknown"),
       ),
     );
+    ctx.waitUntil(purgeExpiredEvidence(env.DB, Date.now()).then(() => undefined, (e) => console.error("evidence purge failed", e instanceof Error ? e.message : "unknown"))); // TRI-99: drop evidence snapshots past their retention
   },
 };

@@ -2,6 +2,7 @@ import { expect } from "vitest";
 import type { Db } from "../../worker/api/db";
 import { handleApi, type ApiEnv } from "../../worker/api/router";
 import { publishDue } from "../../worker/api/scheduler";
+import { purgeExpiredEvidence } from "../../worker/api/evidence";
 import { runJob } from "../../optimizer/job";
 import { COOKIE } from "../../worker/api/auth";
 import { memoryBucket } from "./bucket";
@@ -110,7 +111,7 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   expect(await ok(await call("POST", `/admin/reports/${rc.id}/resolve`, { action: "takedown" }, undefined, op))).toMatchObject({ status: "actioned", target_type: "comment" });
   expect((await ok<{ comments: unknown[] }>(await call("GET", `/posts/${a.id}/comments`))).comments).toHaveLength(0);
   expect(await ok(await call("POST", `/admin/reports/${ra.id}/resolve`, { action: "takedown" }, undefined, op))).toMatchObject({ status: "actioned", target_type: "asset" });
-  expect(await errCode(await call("POST", `/admin/reports/${ru.id}/resolve`, { action: "takedown" }, undefined, op), 501)).toBe("not_yet");
+  expect(await errCode(await call("POST", `/admin/reports/${ru.id}/resolve`, { action: "takedown" }, undefined, op), 400)).toBe("invalid_body"); // an account is sanctioned, not taken down
   expect(await ok(await call("POST", `/admin/reports/${ru.id}/resolve`, { action: "dismiss" }, undefined, op))).toMatchObject({ status: "dismissed" });
 
   // Report, operator takedown, then 410 and the library entry is gone.
@@ -164,4 +165,32 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   expect(await ok(await call("GET", `/assets/${derived.asset_id}/doc`, undefined, ids.bob))).toMatchObject({ status: "ok", doc: { name: "Bob mill", derivedFrom: { asset: `a-${ad.id}`, version: 2 } } });
   expect(await ok(await call("GET", `/posts/${derived.post_id}`, undefined, ids.bob))).toMatchObject({ license: "CC-BY-4.0", status: "published" });
   expect(await errCode(await call("PUT", `/assets/a-${ad.id}/doc`, { v: 1 }, ids.bob), 422)).toBe("asset_doc_invalid");
+
+  // Roles, sanctions and evidence (TRI-99): grant a moderator, suspend and ban through the queue, hide and restore posts, snapshot an illegal report, purge it.
+  const mop = { "cf-connecting-ip": "10.9.9.9", authorization: "Bearer op-secret" };
+  const until = new Date(T0 + 86_400_000).toISOString();
+  expect(await ok(await call("POST", "/admin/roles", { user_id: ids.cy, role: "moderator" }, undefined, mop), 201)).toMatchObject({ active: true });
+  expect(await errCode(await call("POST", "/admin/roles", { user_id: ids.bot, role: "moderator" }, undefined, mop), 422)).toBe("agent_cannot_moderate");
+  const rs1 = await ok<{ id: string }>(await call("POST", "/reports", { target_type: "user", target_id: ids.ana, reason: "spam" }, ids.bob), 201);
+  const sus = await ok<{ sanction: { id: string; kind: string } }>(await call("POST", `/admin/reports/${rs1.id}/resolve`, { action: "sanction", kind: "suspend", ends_at: until, reason: "spam" }, ids.cy));
+  expect(sus.sanction.kind).toBe("suspend");
+  expect(await errCode(await call("POST", "/posts", { kind: "asset", title: "x", license: "CC0-1.0" }, ids.ana), 403)).toBe("account_suspended");
+  expect((await ok<{ notices: { kind: string }[] }>(await call("GET", "/me/notices", undefined, ids.ana))).notices.map((n) => n.kind)).toEqual(["suspend"]);
+  await ok(await call("POST", `/admin/sanctions/${sus.sanction.id}/revoke`, { note: "ok" }, ids.cy));
+  await mk(ids.ana, `After ${s}`);
+  const bp = await mk(ids.bob, `Bobs ${s}`);
+  await deliver(bp.id);
+  const ban = await ok<{ sanction: { id: string }; hidden_posts: number }>(await call("POST", `/admin/users/${ids.bob}/sanction`, { kind: "ban", reason: "abuse" }, undefined, mop), 201);
+  expect(ban.hidden_posts).toBeGreaterThanOrEqual(1);
+  expect(await errCode(await call("GET", `/posts/${bp.id}`, undefined, ids.cy), 410)).toBe("gone");
+  expect(await errCode(await call("POST", `/admin/users/${ids.cy}/sanction`, { kind: "warn", reason: "x" }, ids.cy), 403)).toBe("cannot_sanction");
+  expect(await ok(await call("POST", `/admin/sanctions/${ban.sanction.id}/revoke`, {}, undefined, mop))).toMatchObject({ restored_posts: ban.hidden_posts });
+  expect(await ok(await call("GET", `/posts/${bp.id}`, undefined, ids.cy))).toMatchObject({ status: "published" });
+  expect(await ok(await call("GET", `/admin/users/${ids.bob}`, undefined, undefined, mop))).toMatchObject({ user: { id: ids.bob } });
+  const ril = await ok<{ id: string }>(await call("POST", `/posts/${bp.id}/report`, { reason: "illegal" }, ids.ana), 201);
+  expect(await ok(await call("POST", `/admin/reports/${ril.id}/resolve`, { action: "hide_pending" }, undefined, mop))).toMatchObject({ status: "open", hidden_pending: true });
+  const evi = await ok<{ evidence: { sha256: string }[] }>(await call("GET", `/admin/evidence/${ril.id}`, undefined, undefined, mop));
+  expect(evi.evidence).toHaveLength(1);
+  expect(await purgeExpiredEvidence(db, T0 + 100 * 86_400_000)).toBeGreaterThanOrEqual(1);
+  expect(await ok(await call("DELETE", `/admin/roles?user_id=${ids.cy}`, undefined, undefined, mop))).toMatchObject({ active: false });
 }

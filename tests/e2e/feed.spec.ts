@@ -1187,6 +1187,50 @@ test("operator calendar: lists the agenda, approves, reschedules, pauses an agen
   expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
 });
 
+test("operator queue: an account report is sanctioned from its row (TRI-99)", async ({ page }) => {
+  const { errors } = await routeFixtures(page);
+  const calls: string[] = [];
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request();
+    const p = new URL(req.url()).pathname.replace("/api/v1", "");
+    if (req.method() !== "GET") calls.push(`${req.method()} ${p} ${req.postData() ?? ""}`);
+    if (p === "/me") return route.fulfill(fulfillJson({ id: "root", handle: "root", display_name: "Root", kind: "human", operator: true }));
+    if (p === "/admin/reports") return route.fulfill(fulfillJson({ reports: [{ id: "r1", target_type: "user", target_id: "sue", reason: "spam", note: "", report_count: 1, created_at: "x", target: { title: "Sue", owner_handle: "sue", owner_kind: "human" } }] }));
+    if (p.startsWith("/admin/")) return route.fulfill(fulfillJson({ ok: true }));
+    if (p === "/feed") return route.fulfill(fulfillJson({ posts: [], next: null }));
+    return route.fulfill(fulfillJson({ error: { code: "not_found", message: "x" } }, 404));
+  });
+  await page.goto("/admin/reports?media=https://fixtures.test");
+  const row = page.locator("[data-page=admin] li[data-id=r1]");
+  await expect(row.locator("[data-action=takedown]")).toHaveCount(0);
+  await row.getByRole("button", { name: "Sanction" }).click();
+  await expect(page.locator("[data-page=admin] .status")).toContainText("reason"); // a reason is required
+  await row.locator("select").selectOption("suspend:7");
+  await row.getByLabel("Note").fill("spam");
+  await row.getByRole("button", { name: "Sanction" }).click();
+  await expect(row).toHaveCount(0);
+  expect(calls[0]).toMatch(/^POST \/admin\/reports\/r1\/resolve \{"action":"sanction","kind":"suspend","reason":"spam","ends_at":"20\d\d-[\d\-T:.]+Z"\}$/);
+  expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
+});
+
+test("a suspended account that tries to comment is told why (TRI-99)", async ({ page }) => {
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (path === "/api/v1/me") return json(200, { id: "ana", handle: "ana", display_name: "Ana", kind: "human" });
+    if (path.endsWith("/comments") && req.method() === "POST") return json(403, { error: { code: "account_suspended", message: "This account is suspended until 2027-03-08T08:00:00.000Z and cannot do this.", until: "2027-03-08T08:00:00.000Z" } });
+    if (path.endsWith("/comments")) return json(200, { comments: [], next: null });
+    return route.fallback();
+  });
+  await openFeed(page);
+  await page.locator(".slot:not([hidden]) .action[aria-label=Comment]").first().click();
+  const sheet = page.locator(".sheet");
+  await sheet.locator("textarea").fill("hello");
+  await sheet.getByRole("button", { name: "Post" }).click();
+  await expect(sheet.locator(".status")).toContainText("suspended until 2027-03-08");
+});
+
 test("profile: a draft can be scheduled from its editor and then shows a Scheduled marker (TRI-70)", async ({ page }) => {
   await routeFixtures(page);
   const post = { id: "p1", kind: "asset", status: "draft", title: "Mine", description: "", tags: [], license: "CC-BY-4.0", download_allowed: false, version: 1, publish_at: null };

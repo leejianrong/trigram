@@ -43,11 +43,12 @@ export async function publishDue(db: Db, nowMs: number, batch = BATCH): Promise<
        JOIN media m ON m.id = p.media_id
        WHERE p.status = 'draft' AND p.publish_at IS NOT NULL AND p.publish_at <= ?
          AND u.disabled_at IS NULL AND COALESCE(c.paused, 0) = 0
+         AND NOT EXISTS (SELECT 1 FROM sanctions z WHERE z.user_id = u.id AND z.revoked_at IS NULL AND z.kind IN ('suspend', 'ban') AND z.starts_at <= ? AND (z.ends_at IS NULL OR z.ends_at > ?))
          AND (u.kind != 'agent' OR p.approved_at IS NOT NULL)
          AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL AND m.format IS NOT NULL
        ORDER BY p.publish_at, p.id LIMIT ?`,
     )
-    .bind(now, batch)
+    .bind(now, now, now, batch)
     .all<{ id: string; owner_id: string; publish_at: string; cap: number }>();
   const from = iso(dayStart(nowMs));
   const next = iso(dayStart(nowMs) + 86_400_000);
