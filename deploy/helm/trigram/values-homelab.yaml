@@ -40,7 +40,7 @@ postgres:
   cnpg:
     name: trigram-db
     instances: 1
-    image: "ghcr.io/cloudnative-pg/postgresql@sha256:TODO-digest"   # TODO(homelab agent): real image, pinned by digest (chart-lint --require-digest)
+    image: "ghcr.io/cloudnative-pg/postgresql:17.12-202612280809-minimal-trixie@sha256:9f6f30c5471cb84b79178a22c199ab0849dab41f2a167d7b454678b376a5cc8e"   # from the homelab agent; Postgres 17 (the major the tests run on)
     storage: { size: 10Gi, storageClass: local-path }
 garage: { enabled: false }
 backup: { enabled: false }
