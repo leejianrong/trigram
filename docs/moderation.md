@@ -64,3 +64,6 @@ Group-scope moderation (hiding a post from a group, pausing a member's posting, 
 ## Coming in 79d
 
 Reporter-facing status and automatic signals. Not built; do not assume them.
+
+## Stateful worlds (TRI-111)
+A stateful world's event log is content of the post: a report on the world covers it, and a takedown of the world makes the whole log 410 for everyone, owner included, like the post itself. Sanctions apply to appending as to any write (a suspended or banned account gets `account_suspended` / `account_banned`; reads and reverts by others still work); a ban that hides the owner's published posts hides their worlds and so their logs. A group posting ban (78c) stops a member appending or reverting even when they were invited. Events by a sanctioned account stay in the log: the tool for unwanted content is an editor's revert, or taking the post down. See `docs/stateful-worlds.md`.

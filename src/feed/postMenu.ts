@@ -39,6 +39,8 @@ export function openPostMenu(post: FeedItem, toast: (m: string) => void): void {
     if (act === "settings") { close(); void import("../ui/settings").then((m) => m.openSettings(), () => toast("Could not open settings")); }
     if (act === "download") { close(); void download(post.id, toast); }
     if (act === "remix") { close(); void import("./remix").then((m) => m.startRemix(post, toast), () => toast("Could not open remix")); }
+    if (act === "contributors") { close(); void import("./contributors").then((m) => m.openContributors(post, toast), () => toast("Could not open contributors")); }
+    if (act === "contribute") { close(); const q = new URLSearchParams(location.search); q.set("world", post.id); location.assign(`/studio?${q}`); }
     if (act === "chain") { close(); void import("./remix").then((m) => m.openChain(post, toast), () => toast("Could not open the remix chain")); }
   });
   document.body.append(root);
@@ -57,6 +59,13 @@ export function openPostMenu(post: FeedItem, toast: (m: string) => void): void {
   const add = () => body.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ghost" data-act="download">Download original</button>`);
   // The owner always gets it; anyone else only when the creator allows it. Signed out, a tap explains why it needs an account.
   if (post.api?.downloadAllowed) add();
+  if (post.kind === "world") { // TRI-111: editors manage contributors; a stateful world offers Contribute (the server decides who may append)
+    void fetch(`/api/v1/posts/${encodeURIComponent(post.id)}`, { credentials: "include", headers: apiHeaders() }).then((r) => (r.ok ? r.json() : null), () => null).then((p: { can_edit?: boolean; stateful?: boolean } | null) => {
+      if (open !== root || !p) return;
+      if (p.stateful) body.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ghost" data-act="contribute">Contribute</button>`);
+      if (p.can_edit) body.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ghost" data-act="contributors">Contributors</button>`);
+    });
+  }
   void fetch("/api/v1/me", { credentials: "include", headers: apiHeaders() }).then((r) => (r.ok ? r.json() : null), () => null).then((me: { id?: string } | null) => {
     if (open !== root || me?.id !== post.api?.ownerId) return;
     rp.remove(); // you cannot repost your own post

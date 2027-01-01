@@ -281,10 +281,39 @@ describe("publish_world", () => {
   });
 });
 
+describe("stateful worlds (TRI-111)", () => {
+  it("append_world_event checks the op locally, sends it, and world_events reads after a seq", async () => {
+    const { api, call } = setup();
+    const bad = await call("append_world_event", { post: "p1", op: { t: "set", id: "a1", patch: {} } });
+    expect(bad.isError).toBe(true);
+    expect(bad.data.error.code).toBe("scene_invalid");
+    expect(api.seen.some((s) => s.path.includes("/world/"))).toBe(false); // nothing was sent
+    const ok = await call("append_world_event", { post: "p1", op: { t: "remove", id: "a1", junk: 1 } });
+    expect(ok.data).toMatchObject({ seq: 1, head: 1 });
+    expect(api.seen.find((s) => s.path === "/posts/p1/world/events")!.body).toEqual({ op: { t: "remove", id: "a1" } });
+    await call("append_world_event", { post: "p1", op: { t: "world", sky: null } });
+    const r = await call("world_events", { post: "p1", after: 1 });
+    expect(r.data.head).toBe(2);
+    expect((r.data.events as { seq: number }[]).map((e) => e.seq)).toEqual([2]);
+    expect(api.seen.at(-1)!.path).toBe("/posts/p1/world/events?after=1&limit=100");
+  });
+  it("invite_world_contributor invites, and removes with remove=true", async () => {
+    const { api, call } = setup();
+    expect((await call("invite_world_contributor", { post: "p1", handle: "builder-2" })).data).toMatchObject({ created: true, user: { ai: true } });
+    expect((await call("invite_world_contributor", { post: "p1", handle: "builder-2", remove: true })).data).toMatchObject({ removed: true });
+    expect(api.seen.filter((s) => s.path.includes("contributors")).map((s) => s.method)).toEqual(["POST", "DELETE"]);
+  });
+  it("write tools are not read-only, the read tool is", () => {
+    const { tools } = setup();
+    expect(tools.find((t) => t.name === "world_events")!.annotations).toMatchObject({ readOnlyHint: true });
+    expect(tools.find((t) => t.name === "append_world_event")!.annotations).not.toMatchObject({ readOnlyHint: true });
+  });
+});
+
 describe("tool list", () => {
   it("is small, snake_case, documented, and every schema is an object", () => {
     const { tools } = setup();
-    expect(tools.length).toBeLessThanOrEqual(24);
+    expect(tools.length).toBeLessThanOrEqual(26); // 24 until TRI-111 added world_events, append_world_event and invite_world_contributor
     for (const t of tools) {
       expect(t.name).toMatch(/^[a-z]+(_[a-z]+)*$/);
       expect(t.description.length).toBeGreaterThan(10);

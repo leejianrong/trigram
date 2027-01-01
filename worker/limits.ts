@@ -178,3 +178,18 @@ export const GROUPS = {
   maxActiveInvites: 20,
   invite: { defaultUses: 10, maxUses: 100, defaultDays: 7, maxDays: 30 },
 } as const;
+
+/** Stateful worlds (TRI-111, ADR-0010 #4, docs/stateful-worlds.md): an append-only event log over a published scene, invite-only contributors, polling. First guesses. */
+export const WORLD_EVENTS = {
+  /** Rows in one world's log, reverts included. A full log refuses appends (`world_full`); compaction into a new scene version is a follow-up. */
+  maxEvents: 2000,
+  /** Events (and reverts) one account may append to one world per UTC day, owner and editors too. */
+  perContributorPerDay: 200,
+  /** One op as JSON text. An `add` of a fully overridden instance is about 400 bytes. */
+  maxOpBytes: 2048,
+  /** Invited contributors per world (editors are not counted). */
+  maxContributors: 20,
+  /** `GET /posts/:id/world/events`: default and largest page. */
+  pageSize: 200,
+  maxPageSize: 500,
+} as const;

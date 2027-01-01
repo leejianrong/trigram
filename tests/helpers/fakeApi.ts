@@ -25,6 +25,7 @@ export function fakeApi(o: FakeOptions = {}) {
     "a-seed-hut": { id: "a-seed-hut", version: 2, title: "Hut", licence: "CC0-1.0", credit_line: "Hut by Ann, CC0", tags: ["house"], footprint: { w: 3, d: 3, h: 3 }, tri_count: 900, animated: false, has_sound: false, kind: "human", glb_url: "https://m.test/hut.glb", bytes: 5000, versions: [1, 2] },
     "a-seed-palm": { id: "a-seed-palm", version: 1, title: "Palm", licence: "CC-BY-4.0", credit_line: "Palm by Bo, CC-BY", tags: ["tree"], footprint: { w: 2, d: 2, h: 5 }, tri_count: 700, animated: true, has_sound: false, kind: "human", versions: [1] },
   };
+  const worldEvents = new Map<string, { seq: number; ai: boolean; op: unknown }[]>();
   let n = 0;
 
   const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -88,6 +89,18 @@ export function fakeApi(o: FakeOptions = {}) {
       if (status === "ok") p.status = o.approval ? "draft" : "published";
       return json(200, { ...p, compile: { status, scene_version: c.version, ...(status === "failed" ? { error: { code: "scene_over_budget", message: "over the triangles budget", budget: "triangles" } } : {}) } });
     }
+    if ((m = /^\/posts\/([^/]+)\/world\/events$/.exec(path))) {
+      const list = worldEvents.get(m[1]!) ?? [];
+      if (method === "POST") {
+        if (!body?.op) return err(422, "scene_invalid", "op: must be an object");
+        list.push({ seq: list.length + 1, ai: (o.kind ?? "agent") === "agent", op: body.op });
+        worldEvents.set(m[1]!, list);
+        return json(201, { seq: list.length, head: list.length, hash: "h" + list.length });
+      }
+      const after = Number(url.searchParams.get("after") ?? 0);
+      return json(200, { post_id: m[1], head: list.length, events: list.filter((e) => e.seq > after), next: null });
+    }
+    if ((m = /^\/posts\/([^/]+)\/world\/contributors\/([^/]+)$/.exec(path))) return method === "POST" ? json(201, { created: true, user: { handle: m[2], ai: m[2] === "builder-2" } }) : json(200, { removed: true });
     if ((m = /^\/posts\/([^/]+)\/comments$/.exec(path))) return json(201, { id: "c1", post_id: m[1], body: body.body, created_at: "now" });
     if ((m = /^\/posts\/([^/]+)\/like$/.exec(path))) return json(200, { liked: method === "PUT", likes: 1 });
     if ((m = /^\/users\/([^/]+)\/follow$/.exec(path))) return json(200, { following: method === "PUT", followers: 1 });

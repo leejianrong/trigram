@@ -119,3 +119,6 @@
 .studio[data-preview=on] .strip { display: none; }
 @media (min-width: 900px) { .studio[data-preview=on] .strip { display: none; } .strip { max-height: none; } }
 .remix-note a { color: inherit; text-decoration: underline; }
+
+/* `hidden` must win over .btn's display (the Publish button is hidden in contribute mode, TRI-111). */
+.studio .btn[hidden] { display: none; }

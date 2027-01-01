@@ -26,3 +26,6 @@ Two more declared extras, same rules (fixed names, parsed, clamped): `extras.emi
 
 ## Addendum 2026-12-31: music (TRI-58)
 One more declared extra, same rules: `extras.music` = `<lofi|piano|marimba> [volume 0..1] [seed 0..65535]` on any node. Music is generated in code (`src/audio/music.ts`, synth voices, no sample files) and rendered once to a gapless loop; it plays on the music layer while sound is on and the world declares it.
+
+## Addendum 2027-01-02: stateful worlds, event log only (TRI-111, 80a)
+Decision #4 is built as an append-only `world_events` log over a published scene, with invite-only contributors and polling; #5 (presence, realtime) is not built and ADR-0005 (single-player worlds) stands. Events are the studio's ops, reverts are compensating events, and the folded state is recomputed, never stored. Details, limits and what is left out: `docs/stateful-worlds.md`.

@@ -108,3 +108,6 @@ A remix is an ordinary draft world: Feed, More, Remix (`src/feed/remix.ts`) POST
 
 ## Not in v1
 Non-uniform scale, multi-select, shadows, free-fly in preview, particle emitters (`emit`, `burst`) in the studio, and a separate light setting. The studio does not validate budgets (triangles, draw calls, kept nodes): the API does on save and compile, and the error is shown as written.
+
+## Contribute mode (TRI-111)
+`/studio?world=<postId>` opens the folded state of a stateful world (`GET /posts/:id/world/state`) instead of a draft. Every edit is diffed against what the server has (`diffScenes`, `worker/validate/worldEvents.ts`) and sent as events (`src/studio/contribute.ts`); a refused change shows the server's words and the real state again. The page polls `GET .../world/events?after=<head>` every 15 s while visible (a 304 when nothing changed) and reloads the state when someone else's event arrives. There is no autosave, no local draft and no Publish button in this mode. The viewer (feed) does not apply events yet; see `docs/stateful-worlds.md`.

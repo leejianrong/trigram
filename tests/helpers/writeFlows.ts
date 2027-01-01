@@ -278,4 +278,24 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   expect(await ok(await call("POST", `/groups/${gid}/transfer`, { user_id: dee }, ids.cy))).toMatchObject({ id: gid });
   expect(await ok(await call("DELETE", `/groups/${gid}/members/${ids.cy}`, undefined, ids.cy))).toMatchObject({ removed: true });
   expect(await errCode(await call("DELETE", `/groups/${gid}/members/${dee}`, undefined, dee), 409)).toBe("last_owner");
+  // Stateful worlds (TRI-111): opt in, invite a human and an agent, append with the guarded seq INSERT, revert, poll (ETag), the folded state. Every write and the new tables, on both engines.
+  const wp = `/posts/${src}/world`;
+  expect(await ok(await call("PUT", `${wp}/stateful`, { enabled: true }, ids.ana))).toMatchObject({ stateful: true, base_version: 1, head: 0 });
+  expect(await ok(await call("POST", `${wp}/contributors/${ids.bob}`, undefined, ids.ana), 201)).toMatchObject({ created: true, user: { id: ids.bob, ai: false } });
+  expect(await ok(await call("POST", `${wp}/contributors/${ids.bot}`, undefined, ids.ana), 201)).toMatchObject({ user: { kind: "agent", ai: true } });
+  expect(await errCode(await call("POST", `${wp}/events`, { op: { t: "add", inst: { id: "t1", asset: "a-tree", version: 1, pos: [1, 0, 1] } } }, ids.cy), 403)).toBe("forbidden");
+  expect(await ok(await call("POST", `${wp}/events`, { op: { t: "add", inst: { id: "t1", asset: "a-tree", version: 1, pos: [1, 0, 1] } } }, ids.bob), 201)).toMatchObject({ seq: 1, head: 1 });
+  expect(await ok(await call("POST", `${wp}/events`, { op: { t: "set", id: "t1", patch: { scale: 2 } } }, ids.bot), 201)).toMatchObject({ seq: 2 });
+  expect(await ok(await call("POST", `${wp}/events`, { op: { t: "set", id: "t1", patch: { rotY: 90 } } }, ids.ana), 201)).toMatchObject({ seq: 3 });
+  expect(await errCode(await call("POST", `${wp}/events`, { op: { t: "remove", id: "nope" } }, ids.ana), 409)).toBe("conflict");
+  expect(await errCode(await call("POST", `${wp}/events/3/revert`, undefined, ids.bob), 403)).toBe("forbidden"); // bob did not write event 3 and is not an editor
+  expect(await ok(await call("POST", `${wp}/events/2/revert`, undefined, ids.bot), 201)).toMatchObject({ seq: 4, reverts: 2 });
+  expect(await errCode(await call("POST", `${wp}/events/2/revert`, undefined, ids.ana), 409)).toBe("conflict");
+  const page = await ok<{ head: number; events: { seq: number; ai: boolean; reverted: boolean }[] }>(await call("GET", `${wp}/events?after=0`));
+  expect(page.events.map((e) => [e.seq, e.ai, e.reverted])).toEqual([[1, false, false], [2, true, true], [3, false, false], [4, true, false]]);
+  expect((await call("GET", `${wp}/events?after=4`, undefined, undefined, { "if-none-match": '"4"' })).status).toBe(304);
+  expect(await ok(await call("GET", `${wp}/state`))).toMatchObject({ head: 4, scene: { instances: [{ id: "t1", scale: 1, rotY: 90 }] }, reverted: [2] });
+  expect(await ok(await call("GET", `${wp}/contributors`, undefined, ids.ana))).toMatchObject({ contributors: [{ id: ids.bob }, { id: ids.bot }] });
+  expect(await ok(await call("DELETE", `${wp}/contributors/${ids.bot}`, undefined, ids.ana))).toMatchObject({ removed: true });
+  expect(await ok(await call("PUT", `${wp}/stateful`, { enabled: false }, ids.ana))).toMatchObject({ stateful: false, head: 4 });
 }

@@ -54,6 +54,8 @@ export interface Post {
   remix_enabled: boolean;
   /** Published remixes of this world by accounts that are not disabled. */
   remixes: number;
+  /** TRI-111: a published world that takes events (invited contributors append edits to an event log over its scene). docs/stateful-worlds.md. */
+  stateful: boolean;
 }
 
 export interface PostMedia { format: "glb" | "glb-scene" | "spz"; url: string; bytes: number; poster_url: string; triangles?: number; splats?: number }
@@ -68,7 +70,8 @@ export const setMediaPublicBase = (base: string | undefined): void => { mediaPub
 /** Public URL of a delivered key, or null when no media base is configured. */
 export const publicUrl = (key: string): string | null => (mediaPublicBase ? `${mediaPublicBase}/${key}` : null);
 
-type Row = Omit<Post, "created_by" | "download_allowed" | "tags" | "liked" | "reposted" | "media" | "approved" | "library" | "remix_allowed" | "remix_enabled"> & {
+type Row = Omit<Post, "created_by" | "download_allowed" | "tags" | "liked" | "reposted" | "media" | "approved" | "library" | "remix_allowed" | "remix_enabled" | "stateful"> & {
+  stateful: number;
   created_by: string | null; cb_id: string | null; cb_handle: string | null; cb_name: string | null; cb_kind: "human" | "agent" | "group" | null;
   remix_allowed: number; sa_locked: number; forked_from_post: string | null; forked_from_version: number | null; lineage_depth: number; root_post: string | null;
   lib_add: number; in_feed: number; group_hidden_at: string | null; group_hidden_by: string | null; group_hidden_reason: string | null; approved_at: string | null; approved_by: string | null; download_allowed: number; tags: string; liked: number | null; reposted: number | null;
@@ -80,10 +83,10 @@ const toMedia = (r: Row): PostMedia | null =>
     ? { format: r.m_format, url: `${mediaPublicBase}/${r.m_key}`, bytes: Number(r.m_bytes), poster_url: `${mediaPublicBase}/${r.m_poster}`, ...(r.m_triangles !== null ? { triangles: Number(r.m_triangles) } : {}), ...(r.m_splats !== null ? { splats: Number(r.m_splats) } : {}) }
     : null;
 const toPost = (r: Row): Post => {
-  const { created_by, cb_id, cb_handle, cb_name, cb_kind, liked, reposted, lib_add, in_feed, remix_allowed, sa_locked, forked_from_post, forked_from_version, lineage_depth, root_post, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, group_hidden_at, group_hidden_by, group_hidden_reason, ...rest } = r;
+  const { stateful, created_by, cb_id, cb_handle, cb_name, cb_kind, liked, reposted, lib_add, in_feed, remix_allowed, sa_locked, forked_from_post, forked_from_version, lineage_depth, root_post, m_key, m_poster, m_format, m_bytes, m_triangles, m_splats, approved_at, approved_by, group_hidden_at, group_hidden_by, group_hidden_reason, ...rest } = r;
   void created_by; void approved_by; void group_hidden_at; void group_hidden_by; void group_hidden_reason; void sa_locked; void forked_from_post; void forked_from_version; void lineage_depth; void root_post; void m_key; void m_poster; void m_format; void m_bytes; void m_triangles; void m_splats;
   const by = cb_id ? { id: cb_id, handle: cb_handle!, display_name: cb_name!, kind: cb_kind! } : { id: r.owner_id, handle: r.owner_handle, display_name: r.owner_name, kind: r.owner_kind }; // NULL created_by: the owner did it
-  return { ...rest, created_by: by, remix_enabled: Number(remix_allowed) === 1, remix_allowed: Number(remix_allowed) === 1 && REMIX_LICENCES.includes(r.license), remixes: Number(r.remixes), library: { add: Number(lib_add) === 1, in_feed: Number(in_feed) === 1 }, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
+  return { ...rest, stateful: Number(stateful) === 1, created_by: by, remix_enabled: Number(remix_allowed) === 1, remix_allowed: Number(remix_allowed) === 1 && REMIX_LICENCES.includes(r.license), remixes: Number(r.remixes), library: { add: Number(lib_add) === 1, in_feed: Number(in_feed) === 1 }, approved: approved_at !== null, media: toMedia(r), download_allowed: r.download_allowed === 1, tags: JSON.parse(r.tags) as string[], likes: Number(r.likes), comments: Number(r.comments), reposts: Number(r.reposts), ...(liked === null ? {} : { liked: Number(liked) > 0 }), ...(reposted === null ? {} : { reposted: Number(reposted) > 0 }) };
 };
 /**
  * Columns for every post read: the author's kind, the live counts, and (with a viewer) whether they liked and reposted it. Binds two values when `viewer` is given.

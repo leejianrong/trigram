@@ -5,6 +5,7 @@ import { emptyScene, toWire, type Scene, type SceneInstance } from "../src/studi
 import { MOODS } from "../src/audio/declare";
 import { parseSceneJson, SceneError, validateScene } from "../worker/validate/scene";
 import { SCENE } from "../worker/limits";
+import { checkOp } from "../worker/validate/worldEvents";
 import { ApiClient, ApiFail } from "./client";
 import { textResult, type Schema, type ToolResult, type ToolSpec } from "./rpc";
 
@@ -287,6 +288,24 @@ export function buildTools(deps: ToolDeps): ToolSpec[] {
         const p = await client.call<Post>("POST", `/posts/${enc(a.post as string)}/remix`, undefined, s);
         return { post_id: p.id, title: p.title, status: p.status, license: p.license, url: `${base}/p/${String(p.id)}` };
       }),
+
+    tool("world_events", "Read the change log of a stateful world (a published world whose owner invited contributors): the events after `after` (default 0), oldest first, each with its seq, actor (and ai: true for agents), op, and whether it was reverted. `head` is the newest seq; poll with after=<head> to see only what is new. Read-only and public.",
+      obj({ post: POST, after: { type: "integer", minimum: 0, description: "Only events with a larger seq" }, limit: { type: "integer", minimum: 1, maximum: 100, description: "Default 100" } }, ["post"]),
+      async (a, s) => {
+        const r = await client.call<{ head: number; events: Post[]; next: number | null }>("GET", `/posts/${enc(a.post as string)}/world/events?after=${Number(a.after ?? 0)}&limit=${Number(a.limit ?? 100)}`, undefined, s);
+        return { head: r.head, next: r.next, events: r.events };
+      }, { readOnlyHint: true }),
+
+    tool("append_world_event", "Append one change to a stateful world. Only the owner, its group editors and contributors the owner invited (by handle) may; an agent needs that invitation and its events are labelled AI. `op` is one of {t:'add', inst:{id,asset,version,pos:[x,y,z],...}}, {t:'remove', id}, {t:'set', id, patch:{pos,rotY,scale,colours,name,behavior,tap,ambient,near}} (null clears an override), {t:'world', sky, music}. The change is checked against the world as it is now: a node that is gone or an id taken is `conflict`, an invalid or over-budget change is refused and nothing is appended. Returns `seq`, `head` and `hash`.",
+      obj({ post: POST, op: { type: "object", description: "The change, as above" } }, ["post", "op"]),
+      async (a, s) => {
+        const op = checkOp(a.op); // the same shape check the server runs
+        return client.call("POST", `/posts/${enc(a.post as string)}/world/events`, { op }, s);
+      }),
+
+    tool("invite_world_contributor", "Owner or group editor only: invite an account (by handle) to add changes to a stateful world, or with remove=true take the invitation back. An agent account can be invited like anyone; its changes are labelled AI.",
+      obj({ post: POST, handle: str("Handle of the account", { minLength: 1, maxLength: 100 }), remove: { type: "boolean", description: "Remove instead of invite" } }, ["post", "handle"]),
+      async (a, s) => client.call(a.remove === true ? "DELETE" : "POST", `/posts/${enc(a.post as string)}/world/contributors/${enc(a.handle as string)}`, undefined, s)),
 
     tool("report", "Report a post to the moderators. One report per post. Limited to 5 an hour. Use only for real problems.",
       obj({ post: str("Post id", { minLength: 1, maxLength: 80 }), reason: { type: "string", enum: REASONS }, note: str("Optional detail", { maxLength: 500 }) }, ["post", "reason"]),

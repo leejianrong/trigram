@@ -23,6 +23,7 @@ import { lineage, listRemixes, remixFields, remixWorld } from "./remix";
 import { groupLog, groupReports, hidePost, liftPostingBan, setPostingBan, unhidePost } from "./groupMod";
 import { createGroup, createInvite, deleteGroup, groupFeed, joinGroup, listInvites, revokeInvite, getGroup, listMembers, postOwner, removeMember, setMember, transferGroup, updateGroup, userGroups, canEditPost, editDenied } from "./groups";
 import { getAssetDoc, putAssetDoc } from "./assetDocs";
+import { appendEvent, getState, inviteContributor, listContributors, listEvents, removeContributor, revertEvent, setStateful } from "./worldEvents";
 import { getScene, publishScene, putScene, sceneFields } from "./scenes";
 import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
 
@@ -440,6 +441,42 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       const started = await publishScene(env.DB, env.UPLOADS, env.afterUpload, me.id, sp2[1]!, await req.json().catch(() => ({})), now);
       const post = (await getPost(env.DB, sp2[1]!, me.id))!;
       return json({ ...started, post: { ...post, ...(await sceneFields(env.DB, post, me.id)) } }, 202);
+    }
+
+    // Stateful worlds (TRI-111, docs/stateful-worlds.md): an event log over the published scene, invited contributors, polling. No realtime.
+    const wo = /^\/posts\/([\w-]+)\/world\/(stateful|state|events|contributors)(?:\/([\w-]+)(?:\/(revert))?)?$/.exec(path);
+    if (wo) {
+      const [, pid, what, arg, tail] = wo as unknown as [string, string, string, string | undefined, string | undefined];
+      const bad = () => new ApiError("method_not_allowed", `${method} is not supported here`);
+      if (what === "stateful" && !arg) {
+        if (method !== "PUT") throw bad();
+        if (auth) await ensureDevUser(env.DB, auth);
+        return json(await setStateful(env.DB, auth, pid, await readJson(req), now));
+      }
+      if (what === "state" && !arg) {
+        if (method !== "GET") throw bad();
+        return await getState(env.DB, auth, pid, req, now);
+      }
+      if (what === "events" && !arg) {
+        if (method === "GET") return await listEvents(env.DB, auth, pid, req, url.searchParams, now);
+        if (method !== "POST") throw bad();
+        if (auth) await ensureDevUser(env.DB, auth);
+        return json(await appendEvent(env.DB, auth, pid, req, now), 201);
+      }
+      if (what === "events" && tail === "revert") {
+        if (method !== "POST") throw bad();
+        if (auth) await ensureDevUser(env.DB, auth);
+        return json(await revertEvent(env.DB, auth, pid, arg!, now), 201);
+      }
+      if (what === "contributors" && !arg) {
+        if (method !== "GET") throw bad();
+        return json(await listContributors(env.DB, auth, pid, now));
+      }
+      if (what === "contributors" && arg && !tail) {
+        if (method === "POST") { if (auth) await ensureDevUser(env.DB, auth); const r = await inviteContributor(env.DB, auth, pid, arg, now); return json(r, r.created ? 201 : 200); }
+        if (method === "DELETE") return json(await removeContributor(env.DB, auth, pid, arg, now));
+        throw bad();
+      }
     }
 
     const m = /^\/posts\/([\w-]+)$/.exec(path);
