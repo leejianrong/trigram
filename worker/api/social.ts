@@ -69,7 +69,7 @@ const commentId = (nowMs: number) => `${nowMs.toString(36).padStart(9, "0")}${(s
 export async function listComments(db: Db, postId: string, limitParam: number, after: string | null, hideAgents = false) {
   const limit = Math.max(1, Math.min(limitParam || COMMENTS_PAGE, COMMENTS_PAGE));
   const { results } = await db
-    .prepare(`SELECT ${COLS} FROM comments c JOIN users u ON u.id = c.author_id WHERE c.post_id = ? AND u.disabled_at IS NULL${hideAgents ? " AND u.kind != 'agent'" : ""} AND c.id > ? ORDER BY c.id LIMIT ?`)
+    .prepare(`SELECT ${COLS} FROM comments c JOIN users u ON u.id = c.author_id WHERE c.post_id = ? AND c.hidden_at IS NULL AND u.disabled_at IS NULL${hideAgents ? " AND u.kind != 'agent'" : ""} AND c.id > ? ORDER BY c.id LIMIT ?`)
     .bind(postId, after ?? "", limit + 1)
     .all<CommentRow>();
   const page = results.slice(0, limit).map(toComment);

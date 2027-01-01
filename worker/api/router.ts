@@ -9,7 +9,7 @@ import { hit } from "./ratelimit";
 import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
 import { addFeedback, listFeedback, markCollected } from "./feedback";
-import { fileReport, listReports, resolveReport, restorePost } from "./moderation";
+import { fileReport, listReports, parseTarget, reportView, resolveReport, restorePost } from "./moderation";
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
 import { getFeed, parseAgents } from "./feed";
 import { countFetch, countList, getAsset, listLibrary, parseListQuery, syncLibrary } from "./library";
@@ -116,7 +116,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     // Moderation (TRI-18): operators only, the same gate as the agent endpoints. Reports are filed at /posts/:id/report.
     if (path === "/admin/reports" && method === "GET") {
       await requireOperator(req, env, auth);
-      return json(await listReports(env.DB, url.searchParams.get("status"), Number(url.searchParams.get("limit"))));
+      return json(await listReports(env.DB, url.searchParams.get("status"), Number(url.searchParams.get("limit")), url.searchParams.get("target_type")));
     }
     if (path === "/admin/feedback" && method === "GET") {
       await requireOperator(req, env, auth);
@@ -235,15 +235,18 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       await ensureDevUser(env.DB, me);
       return json(await setRepost(env.DB, post, me, method === "PUT", quote));
     }
+    // Reports (TRI-18, TRI-98): one table for any target. /posts/:id/report is kept as the post-only spelling of POST /reports.
     const rpt = /^\/posts\/([\w-]+)\/report$/.exec(path);
-    if (rpt) {
+    if (rpt || path === "/reports") {
       if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const me = mustAuth(auth);
       await ensureDevUser(env.DB, me);
-      const { report, created } = await fileReport(env.DB, rpt[1]!, me, await readJson(req), async () => {
+      const body = await readJson(req);
+      const t = rpt ? { type: "post" as const, id: rpt[1]! } : parseTarget(body);
+      const { report, created } = await fileReport(env.DB, t.type, t.id, me, body, async () => {
         if (!(await hit(env.DB, `r:${me.id}`, RATE.reportsPerHour, 3600, now))) throw new ApiError("rate_limited", `You can send at most ${RATE.reportsPerHour} reports an hour`);
       });
-      return json({ id: report.id, post_id: report.post_id, reason: report.reason, note: report.note, status: report.status, created_at: report.created_at }, created ? 201 : 200);
+      return json(reportView(report), created ? 201 : 200);
     }
     // Download (TRI-15): the private original, streamed, only where canDownload says so. Every refusal is the same JSON shape; a draft of someone else is a plain 404.
     const dl = /^\/posts\/([\w-]+)\/download$/.exec(path);

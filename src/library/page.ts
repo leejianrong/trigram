@@ -133,6 +133,6 @@ async function openDetail(id: string, pickTag: (tag: string) => void): Promise<v
   });
   body.querySelector(".report")!.addEventListener("click", () => {
     close();
-    void import("../feed/report").then((m) => m.openReport({ id: a.post_id }, (msg) => window.dispatchEvent(new CustomEvent("trigram:toast", { detail: msg }))));
+    void import("../feed/report").then((m) => m.openReport({ id: a.id, type: "asset" }, (msg) => window.dispatchEvent(new CustomEvent("trigram:toast", { detail: msg }))));
   });
 }
