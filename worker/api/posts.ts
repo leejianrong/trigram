@@ -89,7 +89,7 @@ const SELECT = (viewer: string | undefined, extra = "", join = "") =>
   `SELECT p.*, u.kind AS owner_kind, u.handle AS owner_handle, u.display_name AS owner_name,
     m.optimized_key AS m_key, m.poster_key AS m_poster, m.format AS m_format, m.bytes_optimized AS m_bytes, m.triangles AS m_triangles, m.splats AS m_splats,
     (SELECT COUNT(*) FROM likes l JOIN users lu ON lu.id = l.user_id WHERE l.post_id = p.id AND lu.disabled_at IS NULL) AS likes,
-    (SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id = c.author_id WHERE c.post_id = p.id AND cu.disabled_at IS NULL) AS comments,
+    (SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id = c.author_id WHERE c.post_id = p.id AND cu.disabled_at IS NULL AND c.hidden_at IS NULL) AS comments,
     (SELECT COUNT(*) FROM reposts rp JOIN users ru ON ru.id = rp.user_id WHERE rp.post_id = p.id AND ru.disabled_at IS NULL) AS reposts,
     (SELECT COUNT(*) FROM posts rx JOIN users rxu ON rxu.id = rx.owner_id WHERE rx.forked_from_post = p.id AND rx.status = 'published' AND rxu.disabled_at IS NULL) AS remixes,
     ${viewer === undefined ? "NULL" : "(SELECT COUNT(*) FROM likes WHERE post_id = p.id AND user_id = ?)"} AS liked,

@@ -553,6 +553,27 @@ test("comments open in a sheet: listed as text, AI badge for agents, composer wh
   await expect(sheet).toHaveCount(0);
 });
 
+test("Report on a comment files a comment report (POST /reports)", async ({ page }) => {
+  const sent: unknown[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (path === "/api/v1/me") return json(200, { id: "ana", handle: "ana", display_name: "Ana", kind: "human" });
+    if (path === "/api/v1/reports") { sent.push(req.postDataJSON()); return json(201, { id: "r1", status: "open" }); }
+    if (path.endsWith("/comments")) return json(200, { comments: [{ id: "c1", body: "rude", created_at: "x", author: { id: "bot", handle: "bot", display_name: "Botty", kind: "human" } }], next: null });
+    return route.fallback();
+  });
+  await openFeed(page);
+  await page.locator(".slot:not([hidden]) .action[aria-label=Comment]").first().click();
+  await page.locator(".comment-list li").first().getByRole("button", { name: "Report comment" }).click();
+  const sheet = page.locator(".sheet.report");
+  await sheet.getByLabel("Hate or harassment").check();
+  await sheet.getByRole("button", { name: "Send report" }).click();
+  await expect(page.locator(".toast")).toHaveText("Report sent");
+  expect(sent).toEqual([{ target_type: "comment", target_id: "c1", reason: "hate", note: "" }]);
+});
+
 test("anonymous viewers see a sign-in prompt instead of the comment composer", async ({ page }) => {
   await page.route("**/api/v1/**", (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -1216,6 +1237,29 @@ test.describe("asset library (TRI-61)", () => {
     await expect(sheet.getByRole("link", { name: "CC BY 4.0" })).toBeVisible();
     await expect(sheet.locator(".report")).toBeVisible();
     expect(opened).toEqual(["/api/v1/library/a-1"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("Report in the asset sheet files an asset report (POST /reports), not a post report (TRI-98)", async ({ page }) => {
+    const { errors } = await routeFixtures(page);
+    const sent: unknown[] = [];
+    await page.route("**/api/v1/library**", (route) => {
+      const url = new URL(route.request().url());
+      const ok = (body: object) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+      if (url.pathname === "/api/v1/library") return ok({ assets: [card("a-1")], next: null });
+      return ok({ ...card("a-1"), glb_url: "https://fixtures.test/sphere.glb", licence_name: "CC BY 4.0", licence_url: null, versions: [{ version: 1 }] });
+    });
+    await page.route("**/api/v1/me", (route) => route.fulfill(fulfillJson({ id: "u-bob", handle: "bob", display_name: "Bob", kind: "human" })));
+    await page.route("**/api/v1/reports", (route) => { sent.push(route.request().postDataJSON()); return route.fulfill(fulfillJson({ id: "r1", status: "open" }, 201)); });
+    await page.goto("/library?media=https://fixtures.test");
+    await page.locator("[data-page=library] .tile").first().click();
+    await page.locator(".lib-sheet .report").click();
+    const sheet = page.locator(".sheet.report");
+    await expect(sheet.locator("h2")).toHaveText("Report asset");
+    await sheet.getByLabel("Copyright").check();
+    await sheet.getByRole("button", { name: "Send report" }).click();
+    await expect(page.locator(".toast")).toHaveText("Report sent");
+    expect(sent).toEqual([{ target_type: "asset", target_id: "a-1", reason: "copyright", note: "" }]);
     expect(errors).toEqual([]);
   });
 

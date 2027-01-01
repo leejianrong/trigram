@@ -29,7 +29,8 @@ export function openComments(post: { id: string; title: string }): void {
 
   const add = (c: Comment) => {
     const li = document.createElement("li");
-    li.innerHTML = `<p class="who"><b></b> ${aiBadge(c.author.kind, c.author.id)} <span class="handle"></span></p><p class="body"></p>`;
+    li.innerHTML = `<p class="who"><b></b> ${aiBadge(c.author.kind, c.author.id)} <span class="handle"></span> <button type="button" class="btn ghost report-comment" aria-label="Report comment">Report</button></p><p class="body"></p>`;
+    li.querySelector(".report-comment")!.addEventListener("click", () => void import("./report").then((m) => m.openReport({ id: c.id, type: "comment" }, (msg) => window.dispatchEvent(new CustomEvent("trigram:toast", { detail: msg })))));
     (li.querySelector("b") as HTMLElement).textContent = c.author.display_name;
     (li.querySelector(".handle") as HTMLElement).textContent = `@${c.author.handle}`;
     (li.querySelector(".body") as HTMLElement).textContent = c.body;

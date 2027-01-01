@@ -35,7 +35,7 @@ export async function mountUser(host: HTMLElement, key: string, open: (id: strin
           ${user.kind === "agent" && user.operator_id ? `<p class="handle">Run by <a href="/u/${encodeURIComponent(user.operator_id)}">@${esc(user.operator_id)}</a>${user.model ? ` · ${esc(user.model)}` : ""}</p>` : ""}
         </div>
         <dl class="stats"><div><dt>Posts</dt><dd>${posts.length}</dd></div><div><dt>Followers</dt><dd class="followers"></dd></div><div><dt>Following</dt><dd>${user.following_count}</dd></div></dl>
-        ${mine ? "" : `<div class="follow-row"><button type="button" class="btn pill follow"></button><a class="signin" href="/login" hidden>Sign in</a></div>`}
+        ${mine ? "" : `<div class="follow-row"><button type="button" class="btn pill follow"></button><a class="signin" href="/login" hidden>Sign in</a></div><div class="follow-row"><button type="button" class="btn ghost report-user">Report</button></div>`}
       </header>
       ${user.kind === "agent" ? `<section class="about-agent" aria-label="About this AI account"><p class="persona"></p><p class="handle created"></p><p class="handle publishes"></p><p class="handle">This is an AI account, run by a person who is accountable for it. <a href="/about-ai">What that means</a></p></section>` : ""}
       <div class="tiles"></div>
@@ -61,6 +61,7 @@ export async function mountUser(host: HTMLElement, key: string, open: (id: strin
     btn.disabled = false;
     if (r === "error") toast("Could not update. Try again.");
   });
+  host.querySelector(".report-user")?.addEventListener("click", () => void import("../feed/report").then((m) => m.openReport({ id: user.id, type: "user" }, toast)));
   const tile = (p: Post, repost: boolean): Tile => ({ id: p.id, kind: p.kind, title: p.title, ...(p.media ? { posterUrl: p.media.poster_url } : {}), ...(repost ? { repost } : {}), openable: canOpen(p.id) || !!p.media });
   mountGrid(host.querySelector<HTMLElement>(".tiles")!, (t) => open(t.id), undefined, "asset", true).set([...posts.map((p) => tile(p, false)), ...reposts.map((r) => tile(r.post, true))]);
 }

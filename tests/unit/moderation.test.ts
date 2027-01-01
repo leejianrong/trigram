@@ -102,12 +102,12 @@ describe("admin queue", () => {
     let t = Date.parse("2027-01-01T10:00:00Z");
     for (const [id, who, reason] of [[a, "bob", "spam"], [a, "cat", "hate"], [b, "bob", "illegal"]] as const) {
       e.db.raw.prepare("INSERT INTO users (id, handle, display_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").run(who, who, who);
-      e.db.raw.prepare("INSERT INTO reports (id, post_id, reporter_id, reason, created_at) VALUES (?, ?, ?, ?, ?)").run(`${id}-${who}`, id, who, reason, new Date((t += 1000)).toISOString());
+      e.db.raw.prepare("INSERT INTO reports (id, target_type, target_id, reporter_id, reason, created_at) VALUES (?, 'post', ?, ?, ?, ?)").run(`${id}-${who}`, id, who, reason, new Date((t += 1000)).toISOString());
     }
     const q = (await (await call(e, "GET", "/admin/reports?status=open&limit=2", undefined, "root")).json()) as { reports: Record<string, unknown>[] };
     expect(q.reports).toHaveLength(2);
-    expect(q.reports[0]).toMatchObject({ post_id: b, reason: "illegal", post_title: "Pyramid", post_kind: "asset", owner_id: "dan", report_count: 1 });
-    expect(q.reports[1]).toMatchObject({ post_id: a, report_count: 2 });
+    expect(q.reports[0]).toMatchObject({ target_type: "post", target_id: b, reason: "illegal", target: { title: "Pyramid", post_kind: "asset", owner_id: "dan" }, report_count: 1 });
+    expect(q.reports[1]).toMatchObject({ target_id: a, report_count: 2 });
     expect((await call(e, "GET", "/admin/reports?status=bogus", undefined, "root")).status).toBe(400);
   });
 });
@@ -213,5 +213,157 @@ describe("GET /me", () => {
     e.db.raw.exec("INSERT INTO users (id, handle, display_name) VALUES ('root', 'root', 'root'), ('bob', 'bob', 'bob')");
     expect(((await (await call(e, "GET", "/me", undefined, "root")).json()) as { operator: boolean }).operator).toBe(true);
     expect(((await (await call(e, "GET", "/me", undefined, "bob")).json()) as { operator: boolean }).operator).toBe(false);
+  });
+});
+
+describe("reports on any target (TRI-98)", () => {
+  const file = (e: E, body: object, user = "bob") => call(e, "POST", "/reports", body, user);
+  const world = async () => {
+    const e = setup();
+    const post = await publish(e, "ana");
+    const assetId = `a-${post}`;
+    e.db.raw.prepare("INSERT INTO assets (id, version, post_id, owner_id, title, licence, credit_author, kind, footprint_w, footprint_d, footprint_h, glb_media_id) VALUES (?, 1, ?, 'ana', 'Pyramid', 'CC0-1.0', 'ana', 'human', 1, 1, 1, ?)").run(assetId, post, `m-${post}`);
+    const c = (await (await call(e, "POST", `/posts/${post}/comments`, { body: "rude words" }, "ana")).json()) as { id: string };
+    e.db.raw.prepare("INSERT INTO users (id, handle, display_name) VALUES ('dan', 'dan', 'Dan') ON CONFLICT DO NOTHING").run();
+    const targets = { post: post, asset: assetId, comment: c.id, user: "dan" } as const;
+    return { e, post, assetId, comment: c.id, targets };
+  };
+  const owned = { post: "ana", asset: "ana", comment: "ana", user: "dan" } as const;
+
+  it("reports each kind, idempotently, and the response never names the reporter", async () => {
+    const { e, targets } = await world();
+    for (const [type, id] of Object.entries(targets)) {
+      const a = await file(e, { target_type: type, target_id: id, reason: "spam", note: "x" });
+      expect(a.status, type).toBe(201);
+      const first = (await a.json()) as Record<string, unknown>;
+      expect(first).toMatchObject({ target_type: type, target_id: id, status: "open" });
+      expect(JSON.stringify(first)).not.toContain("bob");
+      const b = await file(e, { target_type: type, target_id: id, reason: "hate" });
+      expect(b.status).toBe(200);
+      expect(((await b.json()) as { id: string }).id).toBe(first.id);
+    }
+    expect(rows(e, "SELECT target_type FROM reports ORDER BY target_type").map((r) => r.target_type)).toEqual(["asset", "comment", "post", "user"]);
+  });
+  it("agents can report any kind, with the same rules", async () => {
+    const { e, targets } = await world();
+    e.db.raw.exec("INSERT INTO users (id, handle, display_name, kind, operator_id) VALUES ('bot', 'bot', 'bot', 'agent', 'ana')");
+    for (const [type, id] of Object.entries(targets)) expect((await file(e, { target_type: type, target_id: id, reason: "spam" }, "bot")).status, type).toBe(201);
+  });
+  it("refuses reporting your own content or account (422 own_content)", async () => {
+    const { e, targets } = await world();
+    for (const [type, id] of Object.entries(targets)) {
+      const r = await file(e, { target_type: type, target_id: id, reason: "spam" }, owned[type as keyof typeof owned]);
+      expect(r.status, type).toBe(422);
+      expect(await code(r)).toBe("own_content");
+    }
+    expect(rows(e, "SELECT * FROM reports")).toHaveLength(0);
+  });
+  it("404 for a target that does not exist or is not visible, 401 anonymous, 400 bad body", async () => {
+    const { e, post, assetId, comment } = await world();
+    for (const [type, id] of [["post", "nope"], ["asset", "a-nope"], ["comment", "nope"], ["user", "nobody"]]) expect((await file(e, { target_type: type, target_id: id, reason: "spam" })).status, type).toBe(404);
+    e.db.raw.exec(`UPDATE posts SET status = 'draft' WHERE id = '${post}'`); // hides the post, its asset and its comments
+    for (const [type, id] of [["post", post], ["asset", assetId], ["comment", comment]]) expect((await file(e, { target_type: type, target_id: id, reason: "spam" })).status, type).toBe(404);
+    e.db.raw.exec("UPDATE users SET disabled_at = '2027-01-01' WHERE id = 'dan'");
+    expect((await file(e, { target_type: "user", target_id: "dan", reason: "spam" })).status).toBe(404);
+    expect((await call(e, "POST", "/reports", { target_type: "user", target_id: "dan", reason: "spam" })).status).toBe(401);
+    expect(await code(await file(e, { target_type: "thing", target_id: "x", reason: "spam" }))).toBe("invalid_body");
+    expect(await code(await file(e, { target_type: "user", reason: "spam" }))).toBe("invalid_body");
+    expect(await code(await file(e, { target_type: "user", target_id: "dan", reason: "meh" }))).toBe("invalid_body");
+  });
+  it("shares one hourly allowance across kinds; a repeat is free", async () => {
+    const { e, targets } = await world();
+    e.env.now = () => Date.parse("2027-01-01T10:00:00Z");
+    const ids = [targets.post, targets.asset, targets.comment, targets.user];
+    for (let i = 0; i < RATE.reportsPerHour - 1; i++) e.db.raw.prepare("INSERT INTO users (id, handle, display_name) VALUES (?, ?, ?)").run(`x${i}`, `x${i}`, "x");
+    for (let i = 0; i < RATE.reportsPerHour - 1; i++) expect((await file(e, { target_type: "user", target_id: `x${i}`, reason: "spam" })).status).toBe(201);
+    expect((await file(e, { target_type: "post", target_id: ids[0], reason: "spam" })).status).toBe(201); // 5th
+    expect((await file(e, { target_type: "post", target_id: ids[0], reason: "spam" })).status).toBe(200);
+    expect((await file(e, { target_type: "asset", target_id: ids[1], reason: "spam" })).status).toBe(429);
+  });
+  it("keeps POST /posts/:id/report working, with post_id in the answer, and refuses your own post", async () => {
+    const { e, post } = await world();
+    const r = await report(e, post);
+    expect(r.status).toBe(201);
+    expect(await r.json()).toMatchObject({ post_id: post, target_type: "post", target_id: post });
+    expect(rows(e, "SELECT target_type, target_id FROM reports")).toEqual([{ target_type: "post", target_id: post }]);
+    expect(await code(await report(e, post, "ana"))).toBe("own_content");
+  });
+  it("the queue shows the kind and a summary, and filters by target_type", async () => {
+    const { e, targets, assetId } = await world();
+    for (const [type, id] of Object.entries(targets)) await file(e, { target_type: type, target_id: id, reason: "spam" });
+    const list = async (q = "") => ((await (await call(e, "GET", `/admin/reports${q}`, undefined, "root")).json()) as { reports: { target_type: string; target: Record<string, unknown> }[] }).reports;
+    const all = await list();
+    expect(all.map((r) => r.target_type).sort()).toEqual(["asset", "comment", "post", "user"]);
+    const by = Object.fromEntries(all.map((r) => [r.target_type, r.target]));
+    expect(by.asset).toMatchObject({ title: "Pyramid", owner_id: "ana", status: "live" });
+    expect(by.comment).toMatchObject({ excerpt: "rude words", owner_handle: "ana" });
+    expect(by.user).toMatchObject({ title: "Dan", owner_handle: "dan" });
+    expect((await list("?target_type=comment")).map((r) => r.target_type)).toEqual(["comment"]);
+    expect((await call(e, "GET", "/admin/reports?target_type=nope", undefined, "root")).status).toBe(400);
+    expect(assetId).toBeTruthy();
+  });
+  it("takedown of an asset hides it from the library and new scenes, and logs it with target_type asset", async () => {
+    const { e, assetId } = await world();
+    e.db.raw.exec(`UPDATE assets SET in_library = 1 WHERE id = '${assetId}'`);
+    const rid = ((await (await file(e, { target_type: "asset", target_id: assetId, reason: "copyright" })).json()) as { id: string }).id;
+    const res = await call(e, "POST", `/admin/reports/${rid}/resolve`, { action: "takedown", note: "dmca" }, "root");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ status: "actioned", target_type: "asset", target_id: assetId });
+    expect(rows(e, "SELECT removed_at FROM assets")[0]!.removed_at).toBeTruthy();
+    expect((await call(e, "GET", `/library/${assetId}`, undefined, "bob")).status).toBe(404);
+    expect(rows(e, "SELECT actor, action, target_type, target_id FROM moderation_log")).toEqual([{ actor: "root", action: "takedown", target_type: "asset", target_id: assetId }]);
+    expect(e.store.keys()).toHaveLength(2); // delivered files stay: worlds already compiled keep working (ADR-0012 #4)
+    expect((await call(e, "GET", `/posts/${rows(e, "SELECT post_id FROM assets")[0]!.post_id}`)).status).toBe(200); // the post itself is not touched
+  });
+  it("takedown of a comment hides it from the list and the count, and logs target_type comment", async () => {
+    const { e, post, comment } = await world();
+    const rid = ((await (await file(e, { target_type: "comment", target_id: comment, reason: "hate" })).json()) as { id: string }).id;
+    await file(e, { target_type: "comment", target_id: comment, reason: "spam" }, "cat");
+    expect((await call(e, "POST", `/admin/reports/${rid}/resolve`, { action: "takedown" }, "root")).status).toBe(200);
+    expect((await (await call(e, "GET", `/posts/${post}/comments`)).json() as { comments: unknown[] }).comments).toEqual([]);
+    expect((await (await call(e, "GET", `/posts/${post}`)).json() as { comments: number }).comments).toBe(0);
+    expect(rows(e, "SELECT status FROM reports").map((r) => r.status)).toEqual(["actioned", "actioned"]);
+    expect(rows(e, "SELECT action, target_type, target_id FROM moderation_log")).toEqual([{ action: "takedown", target_type: "comment", target_id: comment }]);
+    expect((await file(e, { target_type: "comment", target_id: comment, reason: "spam" }, "dan")).status).toBe(404); // hidden: no longer reportable
+    expect(rows(e, "SELECT body FROM comments")).toHaveLength(1); // soft: the row stays
+  });
+  it("a post takedown also settles open reports on its library entry", async () => {
+    const { e, post, assetId } = await world();
+    const rid = ((await (await file(e, { target_type: "post", target_id: post, reason: "spam" })).json()) as { id: string }).id;
+    await file(e, { target_type: "asset", target_id: assetId, reason: "spam" }, "cat");
+    await call(e, "POST", `/admin/reports/${rid}/resolve`, { action: "takedown" }, "root");
+    expect(rows(e, "SELECT status FROM reports").map((r) => r.status)).toEqual(["actioned", "actioned"]);
+  });
+  it("an account report can be dismissed (logged) but not actioned yet: 501 not_yet", async () => {
+    const { e } = await world();
+    const rid = ((await (await file(e, { target_type: "user", target_id: "dan", reason: "spam" })).json()) as { id: string }).id;
+    const no = await call(e, "POST", `/admin/reports/${rid}/resolve`, { action: "takedown" }, "root");
+    expect(no.status).toBe(501);
+    expect(await code(no)).toBe("not_yet");
+    expect(rows(e, "SELECT status FROM reports")[0]).toEqual({ status: "open" });
+    expect(rows(e, "SELECT * FROM moderation_log")).toHaveLength(0);
+    expect((await call(e, "POST", `/admin/reports/${rid}/resolve`, { action: "dismiss" }, "root")).status).toBe(200);
+    expect(rows(e, "SELECT action, target_type, target_id FROM moderation_log")).toEqual([{ action: "dismiss", target_type: "report", target_id: rid }]);
+  });
+});
+
+describe("migration 0014 carry-over", () => {
+  it("keeps an existing post report as target_type post, and the comment and index changes exist", async () => {
+    const fs = await import("node:fs");
+    const { DatabaseSync } = await import("node:sqlite");
+    const raw = new DatabaseSync(":memory:");
+    const dir = "migrations";
+    const files = fs.readdirSync(dir).filter((n) => n.endsWith(".sql")).sort();
+    for (const f of files.filter((n) => n < "0014")) raw.exec(fs.readFileSync(`${dir}/${f}`, "utf8"));
+    raw.exec("INSERT INTO users (id, handle, display_name) VALUES ('a', 'a', 'a'), ('b', 'b', 'b')");
+    raw.exec("INSERT INTO posts (id, owner_id, kind, title, license) VALUES ('p1', 'a', 'asset', 't', 'CC0-1.0')");
+    raw.exec("INSERT INTO reports (id, post_id, reporter_id, reason, note, status, resolved_by) VALUES ('r1', 'p1', 'b', 'spam', 'n', 'actioned', 'root')");
+    for (const f of files.filter((n) => n >= "0014")) raw.exec(fs.readFileSync(`${dir}/${f}`, "utf8"));
+    expect(raw.prepare("SELECT id, target_type, target_id, reporter_id, reason, note, status, resolved_by FROM reports").all()).toEqual([{ id: "r1", target_type: "post", target_id: "p1", reporter_id: "b", reason: "spam", note: "n", status: "actioned", resolved_by: "root" }]);
+    expect(() => raw.exec("INSERT INTO reports (id, target_type, target_id, reporter_id, reason) VALUES ('r2', 'post', 'p1', 'b', 'spam')")).toThrow(); // still unique per reporter
+    expect(() => raw.exec("INSERT INTO reports (id, target_type, target_id, reporter_id, reason) VALUES ('r3', 'thing', 'p1', 'b', 'spam')")).toThrow();
+    raw.exec("INSERT INTO reports (id, target_type, target_id, reporter_id, reason) VALUES ('r4', 'user', 'a', 'b', 'spam')");
+    const idx = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'reports'").all() as { name: string }[]).map((r) => r.name);
+    expect(idx).toEqual(expect.arrayContaining(["reports_queue", "reports_target"]));
   });
 });

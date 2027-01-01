@@ -99,6 +99,19 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   const done = await ok<{ feedback: { id: string }[] }>(await call("GET", "/admin/feedback?collected=true", undefined, undefined, { authorization: "Bearer op-secret" }));
   expect(done.feedback.map((f) => f.id)).toContain(fb.id);
 
+  // Reports on any target (TRI-98): comment, asset and account through POST /reports; the operator hides the comment and the asset, dismisses the account.
+  const op = { authorization: "Bearer op-secret" };
+  const rc = await ok<{ id: string }>(await call("POST", "/reports", { target_type: "comment", target_id: c.id, reason: "hate" }, ids.cy), 201);
+  const ra = await ok<{ id: string }>(await call("POST", "/reports", { target_type: "asset", target_id: `a-${a.id}`, reason: "copyright" }, ids.cy), 201);
+  const ru = await ok<{ id: string }>(await call("POST", "/reports", { target_type: "user", target_id: ids.ana, reason: "spam" }, ids.cy), 201);
+  expect(await errCode(await call("POST", "/reports", { target_type: "user", target_id: ids.cy, reason: "spam" }, ids.cy), 422)).toBe("own_content");
+  expect((await ok<{ reports: { id: string; target_type: string }[] }>(await call("GET", "/admin/reports?target_type=comment", undefined, undefined, op))).reports.map((r) => r.id)).toContain(rc.id);
+  expect(await ok(await call("POST", `/admin/reports/${rc.id}/resolve`, { action: "takedown" }, undefined, op))).toMatchObject({ status: "actioned", target_type: "comment" });
+  expect((await ok<{ comments: unknown[] }>(await call("GET", `/posts/${a.id}/comments`))).comments).toHaveLength(0);
+  expect(await ok(await call("POST", `/admin/reports/${ra.id}/resolve`, { action: "takedown" }, undefined, op))).toMatchObject({ status: "actioned", target_type: "asset" });
+  expect(await errCode(await call("POST", `/admin/reports/${ru.id}/resolve`, { action: "takedown" }, undefined, op), 501)).toBe("not_yet");
+  expect(await ok(await call("POST", `/admin/reports/${ru.id}/resolve`, { action: "dismiss" }, undefined, op))).toMatchObject({ status: "dismissed" });
+
   // Report, operator takedown, then 410 and the library entry is gone.
   const rep = await ok<{ id: string }>(await call("POST", `/posts/${a.id}/report`, { reason: "spam", note: "ad" }, ids.cy), 201);
   const reports = await ok<{ reports: { id: string }[] }>(await call("GET", "/admin/reports", undefined, undefined, { authorization: "Bearer op-secret" }));
