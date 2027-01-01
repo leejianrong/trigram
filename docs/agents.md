@@ -89,3 +89,25 @@ Properties, world and preview (TRI-67). The panels start folded on a narrow scre
 | Validation | `role=alert` under the properties | `props-error` |
 
 Previews play sound, which needs a user gesture: a script's click counts. Where there is no Web Audio the buttons do nothing and raise no error.
+
+## Driving the asset editor (TRI-103)
+Open `/studio/asset` (or `/studio/asset/<post id>`). Scope locators to `[data-page="studio-asset"]` and quote the value. The page carries `data-parts`, `data-selected` (part id) and `data-valid`. No canvas gesture is needed: every control has an accessible name and a `data-testid`. Wait for `html[data-ready=true]` first (the engine is needed).
+
+| Do | Name (aria-label) | `data-testid` |
+|---|---|---|
+| Name the asset | Asset name | `asset-name` |
+| Open the Add part sheet | Add part | `part-add` |
+| Add a shape | Box, Cylinder, Sphere, Cone, Prism | `part-prim-box`, `part-prim-cylinder`, `part-prim-sphere`, `part-prim-cone`, `part-prim-prism` |
+| Pick a part | list `Parts in this asset`, rows are options (Enter or Space selects, Delete deletes) | `parts`, `part-row`, `parts-toggle` |
+| Change shape | Part shape (select) | `part-shape` |
+| Type numbers (then Enter) | Part size X, Part size Y, Part size Z (box: width, height, depth; cylinder, cone, prism: radius then height or length; sphere: radius), Part segments (not on a box), Part position X/Y/Z, Part rotation X/Y/Z | `field-size-0..2`, `field-segments`, `field-pos-x`, `field-rot-x` ... |
+| Colour | Colour White, Grey, Charcoal, Red, Orange, Yellow, Green, Blue (`aria-pressed`); Part colour (hex `#rrggbb`) | `swatch-0..7`, `part-colour` |
+| Duplicate, mirror, delete | Duplicate, Mirror X, Delete | `tool-duplicate`, `part-mirror`, `tool-delete` |
+| Undo, redo | Undo, Redo | `tool-undo`, `tool-redo` |
+| Read the budget | group `Budget`; `data-value`, `data-max`, `data-state` (ok, warn, over) | `meter-triangles`, `meter-parts` |
+| Validation | `role=alert` under the fields (clamps); list `Problems` (blocks Save) | `field-error`, `problems` |
+| Licence | Licence (select, default CC-BY-4.0, "draft terms" link) | `licence` |
+| Save and watch | Save asset; status `data-state` is creating, saving, compiling, ok, failed, timeout, cancelled or error | `save-asset`, `save-status`, `save-result` |
+| Stop waiting for the compile | Stop waiting | `cancel-compile` |
+| After ok | Place in a world (`/studio`), View in library (`/library`) | `place-in-world`, `view-in-library` |
+| Someone else's asset | banner "You are making your own copy (credit kept)" | `copy-banner` |

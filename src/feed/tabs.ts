@@ -9,8 +9,8 @@ export function tabFromPath(pathname: string): Tab {
   return /^\/worlds(\/|$)/.test(pathname) ? "worlds" : "assets";
 }
 
-export type Page = "explore" | "upload" | "profile" | "login" | "user" | "admin" | "about-ai" | "library" | "library-terms" | "studio";
-export const PAGES: Page[] = ["explore", "upload", "profile", "login", "user", "admin", "about-ai", "library", "library-terms", "studio"];
+export type Page = "explore" | "upload" | "profile" | "login" | "user" | "admin" | "about-ai" | "library" | "library-terms" | "studio" | "studio-asset";
+export const PAGES: Page[] = ["explore", "upload", "profile", "login", "user", "admin", "about-ai", "library", "library-terms", "studio", "studio-asset"];
 
 /** /u/<handle-or-id> is a public profile. Returns the key, or null for any other path. */
 export function userFromPath(pathname: string): string | null {
@@ -21,6 +21,7 @@ export function userFromPath(pathname: string): string | null {
 /** The non-feed page a URL path selects, or null for the feed (/, /assets, /worlds). */
 export function pageFromPath(pathname: string): Page | null {
   if (userFromPath(pathname)) return "user";
+  if (/^\/studio\/asset(\/|$)/.test(pathname)) return "studio-asset"; // the asset editor, before /studio/<world id>
   return PAGES.find((p) => new RegExp(`^/${p}(/|$)`).test(pathname)) ?? null;
 }
 

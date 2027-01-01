@@ -49,6 +49,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     library: (el) => { if (pageFromPath(location.pathname) === "library") void import("../library/page").then((m) => m.mountLibrary(el)); }, // lazy; linked from Explore and Upload
     "library-terms": (el) => { if (pageFromPath(location.pathname) === "library-terms") void import("../library/terms").then((m) => m.mountLibraryTerms(el)); },
     studio: () => undefined, // lazy, see `lazy` below
+    "studio-asset": () => undefined, // lazy, see `lazy` below
     login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it
   };
   for (const p of PAGES) {
@@ -68,6 +69,7 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     explore: (el) => import("../explore/page").then((m) => { searchIn = m.mountExplore(el, items, open); }),
     upload: (el) => import("../upload/page").then((m) => m.mountUpload(el)),
     studio: (el) => import("../studio/studio").then((m) => m.mountStudio(el, { viewer: feed.viewerReady })), // lends itself the shared renderer while shown
+    "studio-asset": (el) => import("../studio/studio-asset").then((m) => m.mountStudioAsset(el, { viewer: feed.viewerReady })), // the asset editor (TRI-103), same lend
   };
   const loading = new Map<Page, Promise<void>>();
   const load = (p: Page): Promise<void> => {
@@ -115,13 +117,13 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
       const el = pages.get("profile")!;
       void (el.firstChild ? Promise.resolve() : import("../profile/page").then((m) => m.mountProfile(el, items, open))).then(() => import("../profile/mine")).then((m) => m.showMine(el, open, canOpen));
     }
-    for (const [r, b] of buttons) b.setAttribute("aria-current", String(r === (route === "studio" ? "upload" : route))); // the studio is a way to Create
+    for (const [r, b] of buttons) b.setAttribute("aria-current", String(r === (route === "studio" || route === "studio-asset" ? "upload" : route))); // the studio is a way to Create
     window.dispatchEvent(new CustomEvent("trigram:page", { detail: route })); // the studio takes and returns the renderer on this
     if (route !== "home") void load(route);
     document.body.classList.toggle("has-page", route !== "home");
     void feed.viewerReady.then((v) => v.setPaused(route !== "home"), () => undefined); // the pages do not wait for the 3D engine to load
     if (route === "home") { if (writeUrl) feed.showTab(feed.currentTab()); } // not on first load: the feed already chose its tab and scroll (a /p/<id> link)
-    else if (writeUrl) history.replaceState(history.state, "", `/${route}${location.search}`);
+    else if (writeUrl) history.replaceState(history.state, "", `/${route === "studio-asset" ? "studio/asset" : route}${location.search}`);
   }
   go(pageFromPath(location.pathname) ?? "home", false);
 }
