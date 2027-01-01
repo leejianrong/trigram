@@ -30,8 +30,8 @@ export async function runAssetDocJob(deps: JobDeps, row: MediaRow): Promise<JobR
     .bind(modelKey, posterKey, result.bytes, result.triangles ?? null, result.footprint?.w ?? null, result.footprint?.d ?? null, result.footprint?.h ?? null, result.animated ? 1 : 0, result.has_sound ? 1 : 0, row.id)
     .run();
   await deps.db.prepare("UPDATE asset_docs SET status = 'ok', error = NULL, updated_at = ? WHERE media_id = ?").bind(new Date().toISOString(), row.id).run();
-  await publishDelivered(deps.db, row.post_id, row.id);
+  const held = await publishDelivered(deps.db, row.post_id, row.id, deps.now?.());
   await syncLibrary(deps.db, row.post_id);
   await deps.db.prepare("UPDATE assets SET source_kind = 'doc', source_doc = ? WHERE post_id = ? AND glb_media_id = ?").bind(d.doc, row.post_id, row.id).run();
-  return { ok: true, bytes: result.bytes };
+  return { ok: true, bytes: result.bytes, ...(held ? { held } : {}) };
 }

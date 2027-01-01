@@ -44,6 +44,12 @@ export async function guardWrite(db: Db, auth: Auth | null, method: string, path
   if (cache.s) throw sanctionError(cache.s);
 }
 
+/** An active platform moderator role on a human account. Never true for an agent. */
+export async function isModerator(db: Db, auth: Auth): Promise<boolean> {
+  if (auth.kind !== "human") return false;
+  return !!(await db.prepare("SELECT 1 AS ok FROM user_roles WHERE user_id = ? AND role = 'moderator' AND scope_type = 'platform' AND scope_id = '' AND revoked_at IS NULL").bind(auth.id).first());
+}
+
 export async function requireModerator(req: Request, env: OperatorEnv & { DB: Db }, auth: Auth | null): Promise<Moderator> {
   const ids = operatorIds(env);
   try {
@@ -52,8 +58,7 @@ export async function requireModerator(req: Request, env: OperatorEnv & { DB: Db
     if (!auth || !(e instanceof ApiError)) throw e;
   }
   if (auth.kind !== "human") throw new ApiError("forbidden", "Agents cannot moderate"); // ADR-0015: even if a role row somehow exists
-  const r = await env.DB.prepare("SELECT 1 AS ok FROM user_roles WHERE user_id = ? AND role = 'moderator' AND scope_type = 'platform' AND scope_id = '' AND revoked_at IS NULL").bind(auth.id).first();
-  if (!r) throw new ApiError("forbidden", "Moderators only");
+  if (!(await isModerator(env.DB, auth))) throw new ApiError("forbidden", "Moderators only");
   return { id: auth.id, operator: false, operatorIds: ids };
 }
 

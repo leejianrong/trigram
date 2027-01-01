@@ -5,6 +5,8 @@ import { issueToken } from "../../worker/api/auth";
 import { activeSanction, WRITE_EXEMPT } from "../../worker/api/sanctions";
 import { purgeExpiredEvidence } from "../../worker/api/evidence";
 import { EVIDENCE_RETAIN_DAYS, RATE } from "../../worker/limits";
+import { runJob } from "../../optimizer/job";
+import { publishDue } from "../../worker/api/scheduler";
 import { memoryBucket } from "../helpers/bucket";
 import { testDb } from "../helpers/d1";
 
@@ -408,5 +410,69 @@ describe("evidence (preserve, then hide)", () => {
     expect(ok.evidence).toHaveLength(1);
     expect(ok.evidence[0].snapshot).toMatchObject({ target_type: "post" });
     expect((await call(e, "GET", "/admin/evidence/ri", undefined, "mod")).status).toBe(403);
+  });
+});
+
+describe("a sanctioned owner's finished upload is held, not published", () => {
+  const deps = (e: E, now = T0) => ({ db: e.db, presign: { original: async () => "u", publish: async () => "u" }, optimize: (async () => ({ ok: true, format: "glb", bytes: 1000, triangles: 5, footprint: { w: 1, d: 1, h: 1 }, animated: false, has_sound: false })) as never, now: () => now });
+  const upload = async (e: E, owner: string) => {
+    const p = await body(await call(e, "POST", "/posts", { kind: "asset", title: "Mug", license: "CC0-1.0" }, owner));
+    e.db.raw.prepare("INSERT INTO media (id, post_id, original_key, filename, bytes_original, uploaded_at) VALUES (?, ?, 'uploads/o', 'a.glb', 1, ?)").run(`m-${p.id}`, p.id, new Date(T0).toISOString());
+    return p.id as string;
+  };
+  const state = (e: E, id: string) => rows(e, `SELECT p.status, p.held_for_sanction AS held, m.optimized_key AS key FROM posts p JOIN media m ON m.post_id = p.id WHERE p.id = '${id}'`)[0]!;
+  const sanction = (e: E, user: string, kind: "suspend" | "ban") => e.db.raw.prepare("INSERT INTO sanctions (id, user_id, kind, reason, starts_at, ends_at, issued_by) VALUES (?, ?, ?, 'r', ?, ?, 'root')").run(`s-${user}-${kind}`, user, kind, new Date(T0 - 1000).toISOString(), kind === "ban" ? null : new Date(T0 + DAY).toISOString());
+
+  it("control: an unsanctioned owner publishes at once", async () => {
+    const e = setup();
+    const id = await upload(e, "ana");
+    expect(await runJob(deps(e), `m-${id}`)).toEqual({ ok: true, bytes: 1000 });
+    expect(state(e, id)).toMatchObject({ status: "published", held: 0 });
+  });
+  for (const kind of ["suspend", "ban"] as const) {
+    it(`${kind}: the media is kept and the result says held; the scheduler publishes it only after the sanction is revoked`, async () => {
+      const e = setup();
+      const id = await upload(e, "ana");
+      sanction(e, "ana", kind);
+      expect(await runJob(deps(e), `m-${id}`)).toEqual({ ok: true, bytes: 1000, held: "owner_sanctioned" });
+      expect(state(e, id)).toMatchObject({ status: "draft", held: 1, key: expect.stringContaining("model.glb") });
+      await publishDue(e.db, T0 + 1000);
+      expect(state(e, id).status).toBe("draft"); // still sanctioned
+      e.db.raw.exec("UPDATE sanctions SET revoked_at = '2027-03-01T08:00:10.000Z'");
+      await publishDue(e.db, T0 + 20_000);
+      expect(state(e, id)).toMatchObject({ status: "published", held: 0 });
+    });
+  }
+  it("suspend: it goes live by itself when the suspension expires", async () => {
+    const e = setup();
+    const id = await upload(e, "ana");
+    sanction(e, "ana", "suspend");
+    await runJob(deps(e), `m-${id}`);
+    await publishDue(e.db, T0 + DAY - 1);
+    expect(state(e, id).status).toBe("draft");
+    await publishDue(e.db, T0 + DAY + 1);
+    expect(state(e, id).status).toBe("published");
+  });
+  it("a draft the owner merely left unscheduled is not swept up by the release", async () => {
+    const e = setup();
+    const id = await upload(e, "ana");
+    await runJob(deps(e), `m-${id}`);
+    e.db.raw.exec(`UPDATE posts SET status = 'draft' WHERE id = '${id}'`);
+    await publishDue(e.db, T0);
+    expect(state(e, id).status).toBe("draft");
+  });
+});
+
+describe("GET /me flags", () => {
+  it("moderator is true only for an active platform role on a human; operator stays as it was", async () => {
+    const e = setup();
+    e.db.raw.exec("INSERT INTO user_roles (user_id, role, granted_by) VALUES ('bot', 'moderator', 'root')"); // an agent with a stray row
+    const me = async (u: string) => body(await call(e, "GET", "/me", undefined, u));
+    expect(await me("mod")).toMatchObject({ moderator: true, operator: false });
+    expect(await me("ana")).toMatchObject({ moderator: false, operator: false });
+    expect(await me("root")).toMatchObject({ moderator: false, operator: true });
+    expect(await me("bot")).toMatchObject({ moderator: false });
+    e.db.raw.exec("UPDATE user_roles SET revoked_at = '2027-01-01T00:00:00.000Z' WHERE user_id = 'mod'");
+    expect(await me("mod")).toMatchObject({ moderator: false });
   });
 });

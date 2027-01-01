@@ -69,8 +69,8 @@ export function mountAdminReports(host: HTMLElement): void {
     void load(b.dataset.kind ?? "");
   });
   void api("/me").then(async (me) => {
-    const who = me?.ok ? ((await me.json().catch(() => null)) as { operator?: boolean } | null) : null;
-    if (!who?.operator) { status.textContent = "Operators only."; return; }
+    const who = me?.ok ? ((await me.json().catch(() => null)) as { operator?: boolean; moderator?: boolean } | null) : null;
+    if (!who?.operator && !who?.moderator) { status.textContent = "Moderators only."; return; }
     filter.hidden = false;
     await load("");
   });

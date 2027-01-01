@@ -38,6 +38,7 @@ Who: the operator (Jian, via `OPERATOR_KEY`) and moderators (a `user_roles` row,
 | `ban` | `403 account_banned` on writes; sessions deleted, login tokens revoked, sign-in refused; published posts hidden (status `removed`, `hidden_by_sanction_id`, files kept) | revoked |
 
 - Expiry needs no job: a suspension is in force while `ends_at` is in the future. Revoking a ban restores exactly the posts that ban hid, not ones taken down for another reason.
+- A delivery that finishes under a suspension or ban is held (media kept, post stays a draft) and published by the scheduler tick after a revoke or when the suspension ends.
 - Enforcement is one guard in `handleApi`. Exempt writes: sign-in, sign-out, sign-out-all, `POST /reports`, `POST /posts/:id/report` (appeals will join in 79c). `tests/unit/sanctions.test.ts` fails when the router gains a route it does not know.
 - In the queue an account row has a Sanction action (kind or 1, 7, 30 days, and a reason). `/admin/users/<id>` shows history, reports against, roles, and revokes.
 - The user's notice never carries the reporter, the report id or the moderator. Moderators do see reporter ids (as in the queue).

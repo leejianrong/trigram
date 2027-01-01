@@ -50,6 +50,6 @@ export async function runSceneJob(deps: JobDeps, row: MediaRow): Promise<JobResu
   const defaulted = result.report.share_alike && first && (post?.license === "CC0-1.0" || post?.license === "CC-BY-4.0");
   if (defaulted) await deps.db.prepare("UPDATE posts SET license = 'CC-BY-SA-4.0' WHERE id = ?").bind(row.post_id).run();
   await deps.db.prepare("UPDATE scene_compiles SET status = 'ok', error = NULL, report = ?, licence_defaulted = ?, updated_at = ? WHERE media_id = ?").bind(JSON.stringify(result.report), defaulted ? 1 : 0, new Date().toISOString(), row.id).run();
-  await publishDelivered(deps.db, row.post_id, row.id);
-  return { ok: true, bytes: result.bytes };
+  const held = await publishDelivered(deps.db, row.post_id, row.id, deps.now?.());
+  return { ok: true, bytes: result.bytes, ...(held ? { held } : {}) };
 }

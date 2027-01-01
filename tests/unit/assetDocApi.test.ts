@@ -52,6 +52,19 @@ async function made(e: E, user = "ana", o: Record<string, unknown> = {}, doc: un
 }
 const published = async (e: E, key: string) => read(new Uint8Array(await (await e.store.publicMedia.get(key))!.arrayBuffer()));
 
+describe("a sanctioned owner's asset-doc compile (TRI-99)", () => {
+  for (const kind of ["suspend", "ban"]) {
+    it(`${kind}: the compile completes, the media is kept, the post stays a draft (held)`, async () => {
+      const e = setup({ compileAsset: async (j) => { e.db.raw.prepare("INSERT INTO sanctions (id, user_id, kind, reason, starts_at, ends_at, issued_by) VALUES ('s1', 'ana', ?, 'r', '2020-01-01T00:00:00.000Z', ?, 'root')").run(kind, kind === "ban" ? null : "2099-01-01T00:00:00.000Z"); return processAssetDocJob({ fetch: e.store.fetch, poster: async () => new Uint8Array([1]), allowedOrigin: STORE }, j); } });
+      const a = await draft(e, "ana");
+      expect((await put(e, a.asset, DOC)).status).toBe(202);
+      await e.queue.idle();
+      expect(q(e, "SELECT status, held_for_sanction AS held FROM posts WHERE id = ?", a.post)).toEqual([{ status: "draft", held: 1 }]);
+      expect(q(e, "SELECT optimized_key FROM media WHERE post_id = ?", a.post)[0]!.optimized_key).toBeTruthy();
+    });
+  }
+});
+
 describe("migration 0015", () => {
   it("adds the source columns and the asset_docs table", () => {
     const { db } = setup();

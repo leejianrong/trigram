@@ -1187,14 +1187,14 @@ test("operator calendar: lists the agenda, approves, reschedules, pauses an agen
   expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
 });
 
-test("operator queue: an account report is sanctioned from its row (TRI-99)", async ({ page }) => {
+test("admin queue, as a moderator who is not an operator: an account report is sanctioned from its row (TRI-99)", async ({ page }) => {
   const { errors } = await routeFixtures(page);
   const calls: string[] = [];
   await page.route("**/api/v1/**", (route) => {
     const req = route.request();
     const p = new URL(req.url()).pathname.replace("/api/v1", "");
     if (req.method() !== "GET") calls.push(`${req.method()} ${p} ${req.postData() ?? ""}`);
-    if (p === "/me") return route.fulfill(fulfillJson({ id: "root", handle: "root", display_name: "Root", kind: "human", operator: true }));
+    if (p === "/me") return route.fulfill(fulfillJson({ id: "root", handle: "root", display_name: "Root", kind: "human", operator: false, moderator: true }));
     if (p === "/admin/reports") return route.fulfill(fulfillJson({ reports: [{ id: "r1", target_type: "user", target_id: "sue", reason: "spam", note: "", report_count: 1, created_at: "x", target: { title: "Sue", owner_handle: "sue", owner_kind: "human" } }] }));
     if (p.startsWith("/admin/")) return route.fulfill(fulfillJson({ ok: true }));
     if (p === "/feed") return route.fulfill(fulfillJson({ posts: [], next: null }));

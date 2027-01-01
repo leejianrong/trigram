@@ -16,6 +16,17 @@ export interface PublishSummary {
 const iso = (ms: number) => new Date(ms).toISOString();
 const dayStart = (ms: number) => ms - (ms % 86_400_000);
 
+/** Publishes deliveries held because their owner was suspended or banned (optimizer/job.ts publishDelivered), once no sanction is in force: after a revoke or when the suspension ends. */
+export async function releaseHeld(db: Db, nowMs: number): Promise<number> {
+  const now = iso(nowMs);
+  return (await db.prepare(
+    `UPDATE posts SET status = 'published', held_for_sanction = 0, published_at = ?, version = version + 1, updated_at = ?
+     WHERE held_for_sanction = 1 AND status = 'draft' AND publish_at IS NULL
+       AND owner_id IN (SELECT u.id FROM users u WHERE u.disabled_at IS NULL)
+       AND NOT EXISTS (SELECT 1 FROM sanctions z WHERE z.user_id = posts.owner_id AND z.revoked_at IS NULL AND z.kind IN ('suspend', 'ban') AND z.starts_at <= ? AND (z.ends_at IS NULL OR z.ends_at > ?))`,
+  ).bind(now, now, now, now).run()).meta.changes;
+}
+
 export async function publishingEnabled(db: Db): Promise<boolean> {
   const r = await db.prepare("SELECT value FROM settings WHERE key = 'publishing_enabled'").first<{ value: string }>();
   return r?.value !== "0";
@@ -33,6 +44,7 @@ const log = (db: Db, action: string, id: string, note: string, at: string) =>
  * An owner over their daily cap (UTC day, counting posts the scheduler published) has the surplus moved to the start of the next UTC day.
  */
 export async function publishDue(db: Db, nowMs: number, batch = BATCH): Promise<PublishSummary> {
+  await releaseHeld(db, nowMs);
   const out: PublishSummary = { enabled: await publishingEnabled(db), published: [], rolled: [] };
   if (!out.enabled) return out;
   const now = iso(nowMs);

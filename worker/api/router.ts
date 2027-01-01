@@ -9,7 +9,7 @@ import { hit } from "./ratelimit";
 import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
 import { addFeedback, listFeedback, markCollected } from "./feedback";
-import { guardWrite, activeSanction, sanctionError, requireModerator, sanctionUser, revokeSanction, adminUser, myNotices, setRole } from "./sanctions";
+import { isModerator, guardWrite, activeSanction, sanctionError, requireModerator, sanctionUser, revokeSanction, adminUser, myNotices, setRole } from "./sanctions";
 import { getEvidence } from "./evidence";
 import { fileReport, listReports, parseTarget, reportView, resolveReport, restorePost } from "./moderation";
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
@@ -74,7 +74,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     if (path === "/me") {
       const me = mustAuth(auth);
       const ids = (env.OPERATOR_IDS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-      return json({ ...(await getMe(env.DB, me)), operator: me.kind === "human" && ids.includes(me.id) }); // for the UI only; the endpoints check again
+      return json({ ...(await getMe(env.DB, me)), operator: me.kind === "human" && ids.includes(me.id), moderator: await isModerator(env.DB, me) }); // for the UI only; the endpoints check again
     }
 
     if (path === "/me/notices") {

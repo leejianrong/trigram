@@ -47,3 +47,5 @@ CREATE INDEX evidence_retain ON evidence(retain_until);
 
 -- Posts hidden by a ban carry the sanction id, so revoking that ban restores exactly those posts and no others.
 ALTER TABLE posts ADD COLUMN hidden_by_sanction_id TEXT;
+-- A delivery that finished while its owner was suspended or banned stays a draft with this flag; the scheduler tick publishes it once no sanction is in force.
+ALTER TABLE posts ADD COLUMN held_for_sanction INTEGER NOT NULL DEFAULT 0 CHECK (held_for_sanction IN (0, 1));
