@@ -2,6 +2,7 @@ import "../styles/pages.css";
 import "../styles/report.css";
 import { apiHeaders } from "../auth/headers";
 import { aiBadge } from "../ui/badge";
+import { adminNav } from "./nav";
 
 interface Target { title: string; excerpt?: string; post_kind?: string; owner_handle: string; owner_kind?: string }
 interface Row { id: string; target_type: string; target_id: string; reason: string; note: string; target: Target | null; report_count: number; created_at: string }
@@ -27,7 +28,7 @@ export function mountAdminReports(host: HTMLElement): void {
   filter.className = "row kinds";
   filter.hidden = true;
   filter.innerHTML = `<button type="button" class="chip" data-kind="" aria-pressed="true">All</button>${KINDS.map((k) => `<button type="button" class="chip" data-kind="${k}" aria-pressed="false">${k}</button>`).join("")}`;
-  host.append(filter, status, list);
+  host.append(adminNav(), filter, status, list);
   const draw = (r: Row) => {
     const li = document.createElement("li");
     li.dataset.id = r.id;

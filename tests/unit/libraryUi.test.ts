@@ -24,6 +24,8 @@ describe("library query helpers", () => {
   it("routes the pages", () => {
     expect(pageFromPath("/library")).toBe("library");
     expect(pageFromPath("/library-terms")).toBe("library-terms");
+    expect(pageFromPath("/notices")).toBe("notices");
+    expect(pageFromPath("/admin/appeals")).toBe("admin");
   });
 });
 

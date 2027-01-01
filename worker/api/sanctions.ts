@@ -32,10 +32,10 @@ export function sanctionError(s: { kind: "suspend" | "ban"; ends_at: string | nu
 }
 
 /**
- * Write routes a sanctioned account may still use: signing in and out, and reporting (appeals join this list in 79c). Everything else that is not GET/HEAD
+ * Write routes a sanctioned account may still use: signing in and out, reporting, and appealing (TRI-100). Everything else that is not GET/HEAD
  * is refused for a suspended or banned account by the guard in handleApi; a new route is guarded by default.
  */
-export const WRITE_EXEMPT: RegExp[] = [/^\/auth\/(token|logout|logout-all)$/, /^\/reports$/, /^\/posts\/[\w-]+\/report$/];
+export const WRITE_EXEMPT: RegExp[] = [/^\/auth\/(token|logout|logout-all)$/, /^\/reports$/, /^\/posts\/[\w-]+\/report$/, /^\/appeals$/];
 
 /** Per-request guard: `cache` keeps the answer so a request asks the database once. */
 export async function guardWrite(db: Db, auth: Auth | null, method: string, path: string, nowMs: number, cache: { s?: Awaited<ReturnType<typeof activeSanction>> } = {}): Promise<void> {
@@ -135,12 +135,6 @@ export async function adminUser(db: Db, id: string) {
   const { results: reports } = await db.prepare("SELECT id, reporter_id, reason, note, status, created_at FROM reports WHERE target_type = 'user' AND target_id = ? ORDER BY created_at DESC, id").bind(id).all();
   const { results: roles } = await db.prepare("SELECT role, scope_type, scope_id, granted_by, granted_at, revoked_at FROM user_roles WHERE user_id = ? ORDER BY granted_at").bind(id).all();
   return { user, sanctions, reports_against: reports, roles };
-}
-
-/** GET /me/notices: the account's own warnings and sanctions that are in force. No reporter, no report id, no moderator. */
-export async function myNotices(db: Db, userId: string, nowMs: number) {
-  const { results } = await db.prepare("SELECT id, kind, reason, starts_at, ends_at FROM sanctions WHERE user_id = ? AND revoked_at IS NULL AND (ends_at IS NULL OR ends_at > ?) ORDER BY starts_at DESC, id").bind(userId, iso(nowMs)).all();
-  return { notices: results };
 }
 
 /** Operator-only. A moderator is a human: an agent account is refused (422 agent_cannot_moderate). */

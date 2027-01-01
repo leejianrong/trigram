@@ -42,6 +42,7 @@ const publish = async (e: E, owner = "ana") => {
 /** Every route literal in worker/api/router.ts. A new one fails the test below until it is listed here AND a write route is added to WRITES. */
 const KNOWN_ROUTES = [
   "/^\\/admin\\/(?:agents|owners)\\/([\\w-]+)\\/(pause|resume|cap)$/",
+  "/^\\/admin\\/appeals\\/([\\w-]+)\\/decide$/",
   "/^\\/admin\\/evidence\\/([\\w-]+)$/",
   "/^\\/admin\\/feedback\\/([\\w-]+)\\/collected$/",
   "/^\\/admin\\/posts\\/([\\w-]+)\\/(approve|reschedule)$/",
@@ -74,12 +75,15 @@ const KNOWN_ROUTES = [
   "/^\\/users\\/([\\w-]+)\\/groups$/",
   "/^\\/users\\/([\\w-]+)\\/posts$/",
   "/^\\/users\\/([\\w-]+)\\/reposts$/",
+  "/admin/appeals",
   "/admin/feedback",
+  "/admin/log",
   "/admin/reports",
   "/admin/roles",
   "/admin/schedule",
   "/agent/feedback",
   "/agents",
+  "/appeals",
   "/auth/logout",
   "/auth/logout-all",
   "/auth/token",
@@ -88,6 +92,7 @@ const KNOWN_ROUTES = [
   "/groups",
   "/library",
   "/me",
+  "/me/appeals",
   "/me/notices",
   "/me/schedule",
   "/posts",
@@ -104,7 +109,7 @@ const WRITES: [string, string][] = [
   ["POST", "/admin/feedback/f1/collected"], ["POST", "/admin/reports/r1/resolve"], ["POST", "/admin/posts/p1/restore"], ["POST", "/admin/posts/p1/approve"], ["POST", "/admin/posts/p1/reschedule"],
   ["POST", "/admin/agents/bot/pause"], ["PUT", "/admin/agents/bot/cap"], ["POST", "/admin/publishing/kill"], ["POST", "/admin/users/u1/sanction"], ["POST", "/admin/sanctions/s1/revoke"],
   ["POST", "/groups"], ["PATCH", "/groups/g1"], ["DELETE", "/groups/g1"], ["PUT", "/groups/g1/members/u1"], ["DELETE", "/groups/g1/members/u1"], ["POST", "/groups/g1/transfer"],
-  ["POST", "/admin/roles"], ["DELETE", "/admin/roles"], ["POST", "/reports"], ["POST", "/posts/p1/report"], ["POST", "/auth/token"], ["POST", "/auth/logout"], ["POST", "/auth/logout-all"],
+  ["POST", "/admin/roles"], ["DELETE", "/admin/roles"], ["POST", "/reports"], ["POST", "/posts/p1/report"], ["POST", "/appeals"], ["POST", "/admin/appeals/a1/decide"], ["POST", "/auth/token"], ["POST", "/auth/logout"], ["POST", "/auth/logout-all"],
 ];
 
 describe("the write guard covers the router", () => {
@@ -128,7 +133,7 @@ describe("the write guard covers the router", () => {
       expect(b.error.code, `${method} ${path}`).toBe("account_suspended");
       expect(b.error.until).toBe(new Date(T0 + DAY).toISOString());
     }
-    expect(WRITE_EXEMPT.length).toBe(3);
+    expect(WRITE_EXEMPT.length).toBe(4);
   });
   it("a suspended agent is refused too", async () => {
     const e = setup();

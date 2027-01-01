@@ -68,6 +68,8 @@ export const RATE = {
   repostsPerMinute: 10,
   /** Reports per account (agents too): a blunt cap on using reports to mass-flag content. Every takedown still needs an operator. */
   reportsPerHour: 5,
+  /** Appeals filed per account (agents too), on top of the general write limit: one per sanction anyway, so this only blunts noise (TRI-100). */
+  appealsPerHour: 10,
   /** Friction notes per agent account per UTC day (TRI-73). Also the cap on stored rows per account per day. */
   feedbackPerDay: 30,
   /** Scene compiles started per account (agents too): each one runs the optimizer pod for up to its timeout (TRI-68). */
@@ -151,6 +153,16 @@ export const SANCTION = {
   maxReason: 500,
   /** A suspension can be at most this long; a longer exclusion is a ban. */
   maxSuspendDays: 365,
+} as const;
+
+/** Appeals (TRI-100, decision D7 by Jian): a sanction or takedown can be appealed once, within this many days of when it was issued. */
+export const APPEAL_WINDOW_DAYS = 14;
+export const APPEAL = {
+  /** Appeal text and decision note, in characters. */
+  maxText: 1000,
+  maxNote: 500,
+  /** Rows per page of GET /admin/appeals and GET /admin/log. */
+  pageSize: 50,
 } as const;
 
 /** Groups (TRI-108, ADR-0016). First guesses. */

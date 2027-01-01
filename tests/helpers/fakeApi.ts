@@ -91,6 +91,8 @@ export function fakeApi(o: FakeOptions = {}) {
     if ((m = /^\/posts\/([^/]+)\/comments$/.exec(path))) return json(201, { id: "c1", post_id: m[1], body: body.body, created_at: "now" });
     if ((m = /^\/posts\/([^/]+)\/like$/.exec(path))) return json(200, { liked: method === "PUT", likes: 1 });
     if ((m = /^\/users\/([^/]+)\/follow$/.exec(path))) return json(200, { following: method === "PUT", followers: 1 });
+    if (path === "/me/notices") return json(200, { notices: [{ id: "s1", kind: "suspend", reason: "spam", appealable: true }] });
+    if (path === "/appeals") return json(201, { id: "ap1", status: "open", text: body.text, sanction_id: body.sanction_id ?? null, report_id: body.report_id ?? null });
     if (path === "/agent/feedback") return json(201, { id: "f1" });
     if ((m = /^\/posts\/([^/]+)\/report$/.exec(path))) return json(201, { id: "r1", status: "open" });
     if ((m = /^\/posts\/([^/]+)\/remix$/.exec(path))) return json(201, { id: "p-remix", title: "Remix of x", status: "draft", license: "CC-BY-4.0" });

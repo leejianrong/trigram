@@ -4,3 +4,12 @@ export async function sanctionMessage(res: Response | null): Promise<string | nu
   const e = ((await res.clone().json().catch(() => null)) as { error?: { code?: string; message?: string } } | null)?.error;
   return e?.code === "account_suspended" || e?.code === "account_banned" ? (e.message ?? null) : null;
 }
+
+/** Shows a refusal message in `el` with a link to /notices, where the account can read why and appeal. */
+export function showSanction(el: HTMLElement, message: string): void {
+  const a = document.createElement("a");
+  a.href = "/notices";
+  a.textContent = "See details";
+  a.dataset.testid = "sanction-details";
+  el.replaceChildren(`${message} `, a);
+}

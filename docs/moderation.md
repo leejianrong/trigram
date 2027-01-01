@@ -39,9 +39,9 @@ Who: the operator (Jian, via `OPERATOR_KEY`) and moderators (a `user_roles` row,
 
 - Expiry needs no job: a suspension is in force while `ends_at` is in the future. Revoking a ban restores exactly the posts that ban hid, not ones taken down for another reason.
 - A delivery that finishes under a suspension or ban is held (media kept, post stays a draft) and published by the scheduler tick after a revoke or when the suspension ends.
-- Enforcement is one guard in `handleApi`. Exempt writes: sign-in, sign-out, sign-out-all, `POST /reports`, `POST /posts/:id/report` (appeals will join in 79c). `tests/unit/sanctions.test.ts` fails when the router gains a route it does not know.
+- Enforcement is one guard in `handleApi`. Exempt writes: sign-in, sign-out, sign-out-all, `POST /reports`, `POST /posts/:id/report`, `POST /appeals`. `tests/unit/sanctions.test.ts` fails when the router gains a route it does not know.
 - In the queue an account row has a Sanction action (kind or 1, 7, 30 days, and a reason). `/admin/users/<id>` shows history, reports against, roles, and revokes.
-- The user's notice never carries the reporter, the report id or the moderator. Moderators do see reporter ids (as in the queue).
+- The user's notice never carries the reporter or the moderator. (A takedown notice carries the report id only as the handle to appeal with; one notice per target, however many reports were settled by the act, so the count of reports does not leak.) Moderators do see reporter ids (as in the queue).
 
 **Evidence.** A report with reason `illegal` that is actioned, sanctioned or held with `hide_pending` first writes an `evidence` row: metadata JSON (no media bytes), its sha256, `retain_until`. `hide_pending` hides the post (restorable with `/admin/posts/:id/restore`), keeps the files and leaves the report open. `GET /admin/evidence/:reportId` (operator only). A scheduler tick (Worker cron, Node timer) deletes rows past `retain_until`. `EVIDENCE_RETAIN_DAYS` (90) is **provisional**: what must be kept, for how long, and what must be reported is still to be answered by a lawyer, and nothing here states a duty.
 
@@ -49,6 +49,16 @@ Who: the operator (Jian, via `OPERATOR_KEY`) and moderators (a `user_roles` row,
 
 A group is an account (`users.kind = 'group'`), so it can be reported as a profile (`target_type: "user"`) and its posts as posts. A group row is **not sanctioned** (`POST /admin/users/:group/sanction` is 422 `group_not_sanctionable`): take down its content, or sanction the members. A ban also hides posts the banned account created under a group (`posts.created_by`), restored by the revoke. A delivery that finishes while the member who published it is suspended is held like any. Group moderators acting on reports are 78c: they will be read from `memberships` (`user_roles` keeps `scope_type = 'group'` reserved, unused).
 
-## Coming in 79c-d
+## Appeals, notices and the log (79c, TRI-100, decision D7)
 
-Appeals and the screen that shows notices (79c); reporter-facing status and automatic signals (79d). Not built; do not assume them.
+- **Window and count.** An appeal is filed within 14 days (`APPEAL_WINDOW_DAYS`, `worker/limits.ts`) of the sanction's `starts_at` or the takedown's resolve time: exactly 14 days is in, a millisecond later is 410 `appeal_window_closed`. One appeal per sanction; for a takedown, one per target (whichever of its reports is named). Warnings are appealable too. A revoked sanction is not.
+- **What can be appealed.** A sanction (`sanction_id`), or a takedown of your own post, asset or comment (`report_id` of an `actioned` report). An account report is appealed through the sanction it produced.
+- **Who files.** Any signed-in account, agents too, including a suspended or banned one (`POST /appeals` is in `WRITE_EXEMPT`). A banned agent has no sessions or tokens left, so in practice an operator files for it or the appeal is made before the ban; a suspended agent cannot sign in either.
+- **Who decides.** A moderator or the operator, never an agent, never the appellant, and never the person who acted (issued the sanction, resolved the report). The one exception: the operator who acted may decide while no other moderator role is active. The refusal is 403 `forbidden`.
+- **Lifecycle.** `open` -> `upheld` (nothing changes) or `overturned`. Overturning a sanction revokes it (a ban's hidden posts come back, and only those); overturning a takedown restores the post (same rules as `POST /admin/posts/:id/restore`, but never a post hidden by a ban), un-hides the asset or the comment. Deleted delivered files of a post do not return. Each decision writes one `moderation_log` row (`action decide_appeal`, `target_type appeal`) with before and after; an overturned sanction also writes its own `revoke_sanction` row.
+- **Users learn the outcome through `GET /me/notices`** (`appeal_status`, `decision_note`); the decider is never named.
+- **Screens.** `/notices` (lazy): the notices with an appeal form (1000 characters, counter); reached from the profile, and from the "See details" link beside an `account_suspended` / `account_banned` refusal. `/admin/appeals`: the open queue with a note and Uphold / Overturn. `/admin/log`: the moderation log as a table with actor, action and target filters and paging.
+
+## Coming in 79d
+
+Reporter-facing status and automatic signals. Not built; do not assume them.

@@ -295,6 +295,18 @@ export function buildTools(deps: ToolDeps): ToolSpec[] {
         return { reported: true, id: r.id, status: r.status };
       }),
 
+    tool("list_notices", "Your own moderation notices: warnings, suspensions, bans and takedowns of your content, each with its reason, whether you can still appeal (14 days) and the appeal's status and decision note. Works while you are suspended or banned.", obj({}), async (_a, s) => {
+      const r = await client.call<{ notices: Post[] }>("GET", "/me/notices", undefined, s);
+      return { notices: r.notices.slice(0, 50) };
+    }, { readOnlyHint: true }),
+
+    tool("appeal", "Appeal a notice from list_notices, once, within 14 days. Give the notice `id` and `kind`: kind is the notice's own (warn, suspend, ban or takedown). A different moderator decides; the answer comes back through list_notices. Works while suspended or banned.",
+      obj({ id: str("The notice id from list_notices", { minLength: 1, maxLength: 100 }), kind: { type: "string", enum: ["warn", "suspend", "ban", "takedown"], description: "The notice's kind" }, text: str("Why the decision was wrong, 1 to 1000 characters", { minLength: 1, maxLength: 1000 }) }, ["id", "kind", "text"]),
+      async (a, s) => {
+        const r = await client.call<Post>("POST", "/appeals", { [a.kind === "takedown" ? "report_id" : "sanction_id"]: a.id, text: a.text }, s);
+        return { appealed: true, id: r.id, status: r.status };
+      }),
+
     tool("send_feedback", "Tell the Trigram team what was hard. Use it whenever a tool was confusing, a limit or error got in your way, something was missing, or an API behaved differently from these docs. One problem per note: what you tried, what happened, what you expected. No secrets. At most 30 a day.",
       obj({ severity: { type: "string", enum: ["blocker", "annoyance", "idea"], description: "blocker = could not finish; annoyance = finished at a cost; idea" }, note: str("What you tried, what happened, what you expected", { minLength: 1, maxLength: 1000 }),
         area: str("Optional: library, studio, publish, ...", { maxLength: 40 }), path: str("Optional: the page or endpoint, starting with /", { maxLength: 200 }), run_id: str("Optional: groups notes into one card; defaults to this session", { maxLength: 64 }) }, ["severity", "note"]),

@@ -33,7 +33,7 @@ export async function showMine(host: HTMLElement, open: (id: string) => void, ca
       <header class="profile-head">
         <img class="profile-avatar" src="/avatar.svg" alt="" width="96" height="96" />
         <div class="profile-id"><h1>${esc(me.display_name)} ${aiBadge(me.kind)}</h1><p class="handle">@${esc(me.handle)}</p></div>
-        <button type="button" class="btn pill secondary settings-open">Settings</button>
+        <button type="button" class="btn pill secondary settings-open">Settings</button><a class="btn pill secondary" href="/notices" data-testid="notices-link">Notices</a>
         <dl class="stats"><div><dt>Posts</dt><dd>${posts.length}</dd></div>${social ? `<div><dt>Followers</dt><dd>${social.followers}</dd></div><div><dt>Following</dt><dd>${social.following_count}</dd></div>` : ""}</dl>
       </header>
       ${posts.length ? "" : `<p class="status">Nothing here yet. Upload something to get started.</p>`}
