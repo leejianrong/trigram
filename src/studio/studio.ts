@@ -135,7 +135,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
     host.dataset.mode = mode;
     host.dataset.preview = previewing ? "on" : "off";
     titleEl.disabled = previewing;
-    publishEl.disabled = previewing || publishing;
+    publishEl.disabled = previewing || publishing || !!worldId;
     q<HTMLButtonElement>(".menu-open").disabled = previewing;
     q(".preview-note").hidden = !previewing;
     countEl.textContent = `${editor.count} / ${CAPS.instances}`;
@@ -304,7 +304,9 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   // --- title, publish
   let publishing = false;
   titleEl.addEventListener("input", () => editor.setTitle(titleEl.value));
+  if (worldId) publishEl.hidden = true; // contributing: publishing is the owner's, whatever the boot outcome
   publishEl.addEventListener("click", async () => {
+    if (worldId) return;
     if (publishing) return;
     if (signedIn === false) { note("Publishing needs an account. Sign in, and your world stays as you built it.", "warn"); return; }
     if (!editor.count) { note("Add something before you publish.", "warn"); return; }
