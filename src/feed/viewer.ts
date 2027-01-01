@@ -18,8 +18,8 @@ import { sampleBuffer } from "../audio/samples";
 export { createTour, mountHud } from "../debug/hud";
 export { Animator, Soundscape, applySky };
 // What the studio chunk builds its scene from. The studio imports three.js only through here, so there is one copy, in this chunk (TRI-65).
-export { Box3, BoxGeometry, Color, DirectionalLight, DoubleSide, EdgesGeometry, Fog, GridHelper, Group, LineBasicMaterial, LineSegments, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3 } from "three";
-export type { Texture, Material, BufferGeometry } from "three";
+export { Box3, BoxGeometry, BufferGeometry, Color, DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute, Fog, GridHelper, Group, LineBasicMaterial, LineSegments, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3 } from "three";
+export type { Texture, Material } from "three";
 import { FlyControls } from "./flyControls";
 import type { XrHost } from "./xr";
 import { cameraDirection, OrbitState } from "./orbit";

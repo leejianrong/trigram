@@ -1,6 +1,6 @@
 # Assets from a source document (TRI-102)
 
-Decision: [ADR-0012 addendum "Asset source documents"](adr/0012-shared-scene-format.md). The studio editor for it is the next card (TRI-75b); this page is the server side.
+Decision: [ADR-0012 addendum "Asset source documents"](adr/0012-shared-scene-format.md). The editor for it is the studio's [Asset editor](studio.md#asset-editor) (TRI-103); this page is the server side.
 
 An asset is an `asset` post, as in `docs/library.md`. Its geometry can come from an uploaded glb or from a **source document**: a few primitives with colours, groups and pivots. The document is validated by `validateAssetDoc` (`worker/validate/assetDoc.ts`, pure, shared by the server, the pod and the studio), compiled in the optimizer pod by `compileAssetDoc` (`optimizer/compileAsset.ts`) and kept on the asset version.
 

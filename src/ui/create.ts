@@ -6,6 +6,7 @@ import { icon, type IconName } from "./icons";
 interface Choice { id: string; title: string; note: string; icon: IconName; href?: string; soon?: string }
 export const CHOICES: Choice[] = [
   { id: "studio", title: "Build in the studio", note: "Place library assets into a world.", icon: "asset", href: "/studio" },
+  { id: "asset", title: "Build a new asset", note: "Make a model from boxes, cylinders and spheres.", icon: "asset", href: "/studio/asset" },
   { id: "upload", title: "Upload a file", note: "A .glb, .ply, .spz or .splat from your device.", icon: "file", href: "/upload" },
   { id: "link", title: "Import from a link", note: "Paste a web address and we fetch the file.", icon: "link", href: "/upload#link" },
 ];

@@ -14,6 +14,7 @@ const P = {
   minus: '<path d="M5 12h14"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  mirror: '<path d="M12 3v18"/><path d="M8.5 7 3.5 12l5 5z"/><path d="m15.5 7 5 5-5 5z"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 } as const;
 export type StudioIcon = keyof typeof P;
