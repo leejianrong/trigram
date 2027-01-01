@@ -329,3 +329,17 @@ describe("takedown", () => {
     expect((await call(e, "POST", `/posts/${id}/report`, { reason: "spam" }, "bob")).status).toBe(201);
   });
 });
+
+describe("?agents=hide uses created_by (TRI-113)", () => {
+  it("drops an asset an agent published as a group, keeps one a human published as it", async () => {
+    const e = setup();
+    for (const u of ["ana", "cy"]) e.db.raw.exec(`INSERT INTO users (id, handle, display_name) VALUES ('${u}', '${u}', '${u}')`);
+    expect((await call(e, "POST", "/groups", { name: "Studio One" }, "ana")).status).toBe(201);
+    expect((await call(e, "PUT", "/groups/studio-one/members/bot", {}, "ana")).status).toBe(201);
+    expect((await call(e, "PUT", "/groups/studio-one/members/cy", {}, "ana")).status).toBe(201);
+    const bots = await asset(e, "bot", { group_id: "studio-one", title: "Bot made" });
+    const human = await asset(e, "cy", { group_id: "studio-one", title: "Human made" });
+    expect(ids(await list(e)).sort()).toEqual([`a-${bots}`, `a-${human}`].sort());
+    expect(ids(await list(e, "?agents=hide"))).toEqual([`a-${human}`]);
+  });
+});

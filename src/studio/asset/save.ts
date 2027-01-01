@@ -48,12 +48,9 @@ export class AssetApi {
   async createPost(title: string, license: string): Promise<string> { return (await this.call<{ id: string }>("POST", "/posts", { kind: "asset", title: title || "Untitled asset", license })).id; }
   put(assetId: string, doc: AssetDoc): Promise<Put> { return this.call("PUT", `/assets/${encodeURIComponent(assetId)}/doc`, doc); }
   get(assetId: string): Promise<DocStatus> { return this.call("GET", `/assets/${encodeURIComponent(assetId)}/doc`); }
-  /** Who owns the post; null when unknown (the page then assumes a copy and the PUT answer corrects it). */
-  async ownerOf(postId: string): Promise<string | null> {
-    try {
-      const p = await this.call<{ owner_id?: string; owner?: { id?: string } }>("GET", `/posts/${encodeURIComponent(postId)}`);
-      return p.owner_id ?? p.owner?.id ?? null;
-    } catch { return null; }
+  /** Whether the caller may edit the post in place: the API's `can_edit` (the owner, or a member of the owning group who may edit it). False when unknown: the page then assumes a copy and the PUT answer corrects it. */
+  async canEdit(postId: string): Promise<boolean> {
+    try { return (await this.call<{ can_edit?: boolean }>("GET", `/posts/${encodeURIComponent(postId)}`)).can_edit === true; } catch { return false; }
   }
 }
 

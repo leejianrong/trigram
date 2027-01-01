@@ -342,9 +342,9 @@ export function mountStudioAsset(host: HTMLElement, deps: { viewer: Promise<Shar
       const me = await api.signedIn();
       if (!me) { note("You are not signed in. Sign in to open this asset.", "warn", { label: "Sign in", run: () => { location.href = "/login"; } }); }
       try {
-        const [d, owner] = await Promise.all([api.get(assetIdOf(postId)), api.ownerOf(postId)]);
+        const [d, editable] = await Promise.all([api.get(assetIdOf(postId)), api.canEdit(postId)]);
         doc = d.doc;
-        mine = !!me && owner !== null && owner === me;
+        mine = !!me && editable;
         if (!mine) note("You are making your own copy (credit kept). Saving creates a new asset; the original is not changed.", "info");
         if (local && !local.synced && local.doc !== JSON.stringify(doc)) { const l = fromLocal(); if (l) { doc = l; recovered = true; } }
       } catch (e) {

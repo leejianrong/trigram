@@ -204,6 +204,15 @@ export async function listByOwner(db: Db, ownerId: string, publishedOnly: boolea
   return results.map(toPost);
 }
 
+/** A group's published posts (TRI-109), newest first, paged by `from` (the last row of the previous page). Same filters as a profile list, `created_by` included for the AI filter. */
+export async function listGroupPosts(db: Db, groupId: string, limit: number, from: { at: string; id: string } | null, viewer?: string, hideAgents = false): Promise<Post[]> {
+  const { results } = await db
+    .prepare(`${SELECT(viewer)} WHERE p.owner_id = ? AND p.status = 'published' AND p.in_feed = 1${hideAgents ? " AND u.kind != 'agent' AND (cb.kind IS NULL OR cb.kind != 'agent')" : ""}${from ? " AND (p.created_at < ? OR (p.created_at = ? AND p.id > ?))" : ""} ORDER BY p.created_at DESC, p.id LIMIT ?`)
+    .bind(...viewerBind(viewer), groupId, ...(from ? [from.at, from.at, from.id] : []), limit)
+    .all<Row>();
+  return results.map(toPost);
+}
+
 /**
  * Edits a post's metadata (TRI-14) for whoever `canEditPost` allowed; `viewer` is that caller, for the liked and reposted flags. `version` must equal the stored one, else `stale_version` carries the current post.
  * Fields are validated exactly like a new post by overlaying the patch on the stored values; kind and owner never change.

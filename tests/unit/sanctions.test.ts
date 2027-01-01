@@ -57,7 +57,7 @@ const KNOWN_ROUTES = [
   "/^\\/posts\\/([\\w-]+)$/",
   "/^\\/posts\\/([\\w-]+)\\/(lineage|remixes)$/",
   "/^\\/posts\\/([\\w-]+)\\/comments$/",
-  "/^\\/groups\\/([\\w-]+)(?:\\/(members|transfer)(?:\\/([\\w-]+))?)?$/",
+  "/^\\/groups\\/([\\w-]+)(?:\\/(members|transfer|invites|join|feed)(?:\\/([\\w-]+))?)?$/",
   "/^\\/posts\\/([\\w-]+)\\/download$/",
   "/^\\/posts\\/([\\w-]+)\\/license$/",
   "/^\\/posts\\/([\\w-]+)\\/like$/",

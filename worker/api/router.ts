@@ -19,7 +19,7 @@ import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access
 import { setRepost, parseQuote } from "./reposts";
 import { approvePost, adminSchedule, clearSchedule, mySchedule, parsePublishAt, reschedulePost, setDailyCap, setPaused, setPublishing, setSchedule } from "./schedule";
 import { lineage, listRemixes, remixFields, remixWorld } from "./remix";
-import { createGroup, deleteGroup, getGroup, listMembers, postOwner, removeMember, setMember, transferGroup, updateGroup, userGroups, canEditPost } from "./groups";
+import { createGroup, createInvite, deleteGroup, groupFeed, joinGroup, listInvites, revokeInvite, getGroup, listMembers, postOwner, removeMember, setMember, transferGroup, updateGroup, userGroups, canEditPost } from "./groups";
 import { getAssetDoc, putAssetDoc } from "./assetDocs";
 import { getScene, publishScene, putScene, sceneFields } from "./scenes";
 import { createPost, getPost, listByOwner, listRepostsBy, listPublished, parseNewPost, setMediaPublicBase, updatePost } from "./posts";
@@ -256,14 +256,14 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       return json(await userGroups(env.DB, ug[1]!));
     }
 
-    // Groups (TRI-108, ADR-0016, docs/groups.md): a group is an account that people publish as. Joining is by being added by an owner or moderator (invite links are 78b).
+    // Groups (TRI-108, ADR-0016, docs/groups.md): a group is an account that people publish as. Joining is by being added by an owner or moderator, or by an invite link (TRI-109).
     if (path === "/groups") {
       if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       const me = mustAuth(auth);
       await ensureDevUser(env.DB, me);
       return json(await createGroup(env.DB, me, await readJson(req), now), 201);
     }
-    const gr = /^\/groups\/([\w-]+)(?:\/(members|transfer)(?:\/([\w-]+))?)?$/.exec(path);
+    const gr = /^\/groups\/([\w-]+)(?:\/(members|transfer|invites|join|feed)(?:\/([\w-]+))?)?$/.exec(path);
     if (gr) {
       const [, gid, sub, uid] = gr as unknown as [string, string, string | undefined, string | undefined];
       if (!sub) {
@@ -280,7 +280,13 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
           return json(res, "created" in res && res.created ? 201 : 200);
         }
         if (method === "DELETE") return json(await removeMember(env.DB, mustAuth(auth), gid, uid!, now));
-      } else if (sub === "transfer" && !uid && method === "POST") return json(await transferGroup(env.DB, mustAuth(auth), gid, await readJson(req)));
+      } else if (sub === "feed" && !uid && method === "GET") return json(await groupFeed(env.DB, gid, Number(url.searchParams.get("limit")), url.searchParams.get("after"), auth?.id, parseAgents(url.searchParams) === "hide"));
+      else if (sub === "invites" && !uid) {
+        if (method === "POST") { const me = mustAuth(auth); await ensureDevUser(env.DB, me); return json(await createInvite(env.DB, me, gid, await req.json().catch(() => ({})), now), 201); }
+        if (method === "GET") return json(await listInvites(env.DB, mustAuth(auth), gid, now));
+      } else if (sub === "invites" && method === "DELETE") return json(await revokeInvite(env.DB, mustAuth(auth), gid, uid!, now));
+      else if (sub === "join" && !uid && method === "POST") { const me = mustAuth(auth); await ensureDevUser(env.DB, me); return json(await joinGroup(env.DB, me, gid, await readJson(req), now)); }
+      else if (sub === "transfer" && !uid && method === "POST") return json(await transferGroup(env.DB, mustAuth(auth), gid, await readJson(req)));
       throw new ApiError("method_not_allowed", `${method} is not supported here`);
     }
 
@@ -419,7 +425,7 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       // A draft is private to its owner; to everyone else it does not exist.
       const visible = post && (post.status === "published" || (await canEditPost(env.DB, auth, post)));
       if (!post || !visible) throw new ApiError("not_found", "No such post");
-      return json({ ...post, ...(await sceneFields(env.DB, post, auth?.id)), ...(await remixFields(env.DB, post)) });
+      return json({ ...post, ...(auth ? { can_edit: await canEditPost(env.DB, auth, post) } : {}), ...(await sceneFields(env.DB, post, auth?.id)), ...(await remixFields(env.DB, post)) }); // can_edit: the caller is the owner or a member of the owning group who may edit it (the asset editor's 'mine')
     }
 
     // Start an upload: the owner declares the file, gets a media id and the URL to PUT the bytes to.

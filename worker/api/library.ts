@@ -63,7 +63,7 @@ interface Row {
 }
 const COLS = `a.id, a.version, a.post_id, a.owner_id, a.title, a.description, a.tags, a.licence, a.credit_author, a.credit_source, a.kind, a.footprint_w, a.footprint_d, a.footprint_h, a.tri_count, a.animated, a.has_sound, a.in_feed, a.created_at,
   u.handle AS u_handle, m.optimized_key AS m_key, m.poster_key AS m_poster, m.bytes_optimized AS m_bytes`;
-const FROM = "FROM assets a JOIN posts p ON p.id = a.post_id JOIN users u ON u.id = a.owner_id JOIN media m ON m.id = a.glb_media_id";
+const FROM = "FROM assets a JOIN posts p ON p.id = a.post_id JOIN users u ON u.id = a.owner_id LEFT JOIN users cb ON cb.id = p.created_by JOIN media m ON m.id = a.glb_media_id";
 /** What a viewer may see of an asset row: the post is published, the owner is active, the version is not removed and its delivered files exist. */
 const LIVE = "a.removed_at IS NULL AND p.status = 'published' AND u.disabled_at IS NULL AND m.optimized_key IS NOT NULL AND m.poster_key IS NOT NULL";
 
@@ -127,7 +127,7 @@ export async function listLibrary(db: Db, q: ListQuery) {
   if (flag("animated", q.animated)) where.push("a.animated = 1");
   if (flag("sound", q.sound)) where.push("a.has_sound = 1");
   if (q.author) { where.push("(a.owner_id = ? OR u.handle = ?)"); binds.push(q.author, q.author); }
-  if (q.agents === "hide") where.push("u.kind != 'agent'");
+  if (q.agents === "hide") where.push("u.kind != 'agent' AND (cb.kind IS NULL OR cb.kind != 'agent')"); // created_by: an agent publishing as a group is still AI content (ADR-0016)
   const cur = decodeCursor(q.cursor);
   if (cur) { where.push("(a.created_at < ? OR (a.created_at = ? AND a.id > ?))"); binds.push(cur.at, cur.at, cur.id); }
   const limit = Math.min(LIBRARY.maxPageSize, Math.max(1, Math.floor(Number(q.limit)) || LIBRARY.pageSize));

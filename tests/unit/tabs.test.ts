@@ -31,3 +31,12 @@ describe("tabs", () => {
     expect(pageFromPath("/profiles")).toBeNull();
   });
 });
+
+describe("/g/<id> (group invite links)", () => {
+  it("is the profile page, like /u/<id>", async () => {
+    const { pageFromPath, userFromPath } = await import("../../src/feed/tabs");
+    expect(userFromPath("/g/studio-one")).toBe("studio-one");
+    expect(pageFromPath("/g/studio-one")).toBe("user");
+    expect(userFromPath("/g/a/b")).toBeNull();
+  });
+});
