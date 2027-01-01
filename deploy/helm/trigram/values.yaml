@@ -86,11 +86,14 @@ garage:
 # When garage.enabled is false: any S3-compatible store (AWS S3, GCS interoperability, MinIO). Needs a Secret with the two keys below.
 s3:
   endpoint: ""
+  # true: read the endpoint from the optional key S3_ENDPOINT of existingSecret instead of `endpoint` (keeps a Cloudflare R2 account id out of git).
+  endpointFromSecret: false
   bucket: uploads
-  region: garage
+  region: garage     # Cloudflare R2: auto
   existingSecret: ""
-  # Where the S3 store lives, for the network policies. namespace: a store inside the cluster (port below); empty: a public endpoint on 443.
-  egress: { namespace: "", port: 3900 }
+  # Where the S3 store lives, for the network policies. mode garage: the in-chart Garage, else `namespace` (a store inside the cluster, port below)
+  # or, with namespace empty, public addresses on 443. mode internet: public addresses on 443 only (R2, AWS S3), never private ranges.
+  egress: { mode: garage, namespace: "", port: 3900 }
   accessKeyIdKey: access-key-id
   secretAccessKeyKey: secret-access-key
 

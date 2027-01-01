@@ -133,6 +133,15 @@ describe("s3Bucket", () => {
     expect([c.headers.get("content-length"), c.headers.get("x-amz-content-sha256")]).toEqual(["3", "UNSIGNED-PAYLOAD"]);
     await expect(b.put("k", new Blob(["abc"]).stream())).rejects.toThrow("size");
   });
+  it("talks to Cloudflare R2: region auto, path-style, no checksum trailer or aws-chunked framing", async () => {
+    const r2 = s3Bucket({ endpoint: "https://acct.r2.cloudflarestorage.com", bucket: "trigram-uploads", accessKeyId: "AK", secretAccessKey: "SK", region: "auto" }, fake);
+    await r2.put("p1/m1/original.glb", new Uint8Array([1, 2, 3]), { httpMetadata: { contentType: "model/gltf-binary" } });
+    const c = calls.at(-1)!;
+    expect(c.url).toBe("https://acct.r2.cloudflarestorage.com/trigram-uploads/p1/m1/original.glb");
+    expect(c.headers.get("authorization")).toMatch(/Credential=AK\/\d{8}\/auto\/s3\/aws4_request/);
+    expect([...c.headers.keys()].filter((h) => h.startsWith("x-amz-checksum") || h.startsWith("x-amz-sdk-checksum") || h === "content-encoding" || h === "x-amz-trailer")).toEqual([]);
+    expect(c.headers.get("x-amz-content-sha256")).not.toMatch(/STREAMING/);
+  });
   it("heads, ranges, deletes, and treats 404 as absent", async () => {
     expect(await b.head("k")).toEqual({ size: 3 });
     expect(await b.head("missing")).toBeNull();

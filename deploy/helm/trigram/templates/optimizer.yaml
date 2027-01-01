@@ -35,7 +35,13 @@ spec:
           ports: [{ name: http, containerPort: 8081 }]
           # No credentials here on purpose: the app hands out presigned URLs.
           env:
+            {{- if and (not .Values.garage.enabled) .Values.s3.endpointFromSecret }}
+            # The endpoint (not a credential) comes from the Secret's optional S3_ENDPOINT key; the pod sees no other key.
+            - name: ALLOWED_ORIGIN
+              valueFrom: { secretKeyRef: { name: {{ required "s3.existingSecret is required" .Values.s3.existingSecret | quote }}, key: S3_ENDPOINT, optional: true } }
+            {{- else }}
             - { name: ALLOWED_ORIGIN, value: {{ include "trigram.s3Origin" . | quote }} }
+            {{- end }}
             - { name: MAX_JOBS, value: {{ .Values.optimizer.maxJobs | quote }} }
             - { name: JOB_TIMEOUT_MS, value: {{ mul .Values.optimizer.jobTimeoutSeconds 1000 | quote }} }
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, failureThreshold: 3 }

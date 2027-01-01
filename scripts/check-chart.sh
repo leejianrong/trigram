@@ -101,6 +101,16 @@ grep -A1 "name: DATABASE_URL" <<<"$hl" | grep -qF 'name: trigram-db-app, key: ur
 grep -qF "maxUnavailable: 0" <<<"$hl" || fail "app rollout must keep maxUnavailable 0"
 grep -qF "cnpg-system" <<<"$hl" && grep -qF "port: 9187" <<<"$hl" || fail "database policy lacks the operator and monitoring rules"
 grep -qE "kind: (PersistentVolumeClaim|StatefulSet|CronJob)" <<<"$hl" && fail "homelab values must not render the chart's own Postgres, Garage or backup"
+# Cloudflare R2 (homelab): Garage off, buckets named, the endpoint read from the Secret's optional S3_ENDPOINT, and the app and optimizer may reach
+# public addresses on 443 only (a private range is excepted), never a Garage port.
+grep -qF 'secretKeyRef: { name: trigram-s3, key: S3_ENDPOINT, optional: true }' <<<"$hl" || fail "app must take S3_ENDPOINT from the Secret (optional)"
+for want in 'name: S3_BUCKET, value: "trigram-uploads"' 'name: S3_REGION, value: "auto"' 'name: MEDIA_BUCKET, value: "trigram-media"'; do grep -qF "$want" <<<"$hl" || fail "homelab lacks $want"; done
+hopt=$(helm template rel "$CHART" "${HL[@]}" | doc Deployment optimizer)
+grep -c secretKeyRef <<<"$hopt" | grep -qx 1 && grep -qF 'key: S3_ENDPOINT, optional: true' <<<"$hopt" || fail "optimizer may read only S3_ENDPOINT from the Secret"
+hpol=$(helm template rel "$CHART" "${HL[@]}" | doc NetworkPolicy optimizer)
+hegress=$(sed -n '/^  egress:/,$p' <<<"$hpol")
+for want in "port: 443" "port: 53" 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do grep -qF "$want" <<<"$hegress" || fail "homelab optimizer egress lacks $want"; done
+grep -qE "port: (3900|5432|8080)" <<<"$hegress" && fail "homelab optimizer egress allows an internal port"
 if helm template rel "$CHART" --set postgres.mode=cnpg >/dev/null 2>&1; then fail "cnpg without an image should fail"; fi
 if helm template rel "$CHART" --set postgres.mode=bogus >/dev/null 2>&1; then fail "an unknown postgres.mode should fail"; fi
 echo "chart ok"

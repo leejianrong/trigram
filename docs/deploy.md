@@ -43,7 +43,7 @@ The homelab installs the chart through Argo CD, with `deploy/helm/trigram/values
 
 What the values turn on and off:
 - `postgres.mode: cnpg`: the chart ships a CloudNativePG `Cluster` (`trigram-db`, local-path storage, image pinned by digest, annotated `Prune=false,Delete=false`). The operator creates the Secret `trigram-db-app`; the app reads `DATABASE_URL` from its `uri` key. The database pods get their own NetworkPolicy (app; `cnpg-system` on 8000 and 5432; `monitoring` on 9187). Other modes: `builtin` (StatefulSet, the default) and `external` (`postgres.external.existingSecret`).
-- `garage.enabled`, `backup.enabled`, `cloudflared.enabled` are false; `secrets.create: false` renders no Secret at all. Garage is a platform service (HOME-20) and not installed yet: `s3.endpoint` is a placeholder.
+- `garage.enabled`, `backup.enabled`, `cloudflared.enabled` are false; `secrets.create: false` renders no Secret at all. Storage is Cloudflare R2 for now (Jian's decision; Garage comes after a NAS, and `garage.enabled` plus the `s3.egress.mode` knob keep it switchable). See "Storage on R2" below.
 - Ingress: Traefik, `trigram.home.arpa`, LAN only. No tunnel.
 - Every pod is pod-security `restricted` (non-root numeric uid, no privilege escalation, drop ALL, RuntimeDefault seccomp, read-only root with an emptyDir `/tmp`), has requests and limits, no service account token, and stays off control-plane nodes (`affinity.avoidControlPlane`). `networkPolicy.strict` adds default-deny plus the app's egress (DNS, database, S3, optimizer, public 443 for Turnstile) and `networkPolicy.ingressFromNamespaces` sets where Traefik runs.
 - The app Deployment rolls with `maxUnavailable: 0`. Migrations run at start under a lock and `/readyz` waits for them. Each release's migrations must stay compatible with the previous version (expand/contract, `docs/releasing.md`).
@@ -53,8 +53,20 @@ Secrets, all created outside this chart and referenced by name:
 | Secret | Keys | Created by | Where it lives |
 |---|---|---|---|
 | `trigram-db-app` | `uri` | CloudNativePG operator | in cluster only |
-| `trigram-s3` | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | homelab agent | sealed (Sealed Secrets), in git |
+| `trigram-s3` | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, optional `S3_ENDPOINT` | Jian's script, from Dopbase | in cluster only, never in git (not sealed) |
 | `trigram-turnstile` | `TURNSTILE_SECRET` | Jian via `dopbase` | in cluster only, never in git |
 | `trigram-operator` | `OPERATOR_KEY` | Jian via `dopbase` | in cluster only, never in git |
 
-Values the homelab agent fills in `values-homelab.yaml` (marked `TODO`): the database image digest, the Garage endpoint once HOME-20 exists, `mediaPublicBase`, `turnstile.siteKey`, `operator.ids`, and the Traefik namespace if it is not `kube-system`.
+Values the homelab agent fills in `values-homelab.yaml` (marked `TODO`): the database image digest, `mediaPublicBase` (the custom domain on `trigram-media`), the R2 endpoint (`S3_ENDPOINT` in the `trigram-s3` Secret), `turnstile.siteKey`, `operator.ids`, and the Traefik namespace if it is not `kube-system`.
+
+### Storage on R2
+`values-homelab.yaml` sets `garage.enabled: false` and points `s3` at Cloudflare R2: region `auto`, buckets `trigram-uploads` (private) and `trigram-media` (public through a custom domain), credentials from the Secret `trigram-s3`. The S3 code is plain SigV4 over HTTP (`aws4fetch`, path-style URLs), so moving to Garage later is values only.
+- **Endpoint.** `https://<account-id>.r2.cloudflarestorage.com`. With `s3.endpointFromSecret: true` the app and the optimizer (its `ALLOWED_ORIGIN`) read it from the optional `S3_ENDPOINT` key of `trigram-s3`, so the account id stays out of git. The optimizer pod references only that key; it has no service account token and gets no credentials.
+- **Egress (`s3.egress.mode: internet`).** The app and optimizer may reach TCP 443 on public addresses only (10/8, 172.16/12, 192.168/16, 100.64/10, 169.254/16, 127/8 are excepted) plus DNS. Default `garage` keeps the Garage or namespace rule.
+- **Media bucket CORS** (manual, once, in the R2 dashboard under the bucket's Settings, or `wrangler r2 bucket cors set trigram-media --file cors.json`; not done by the chart). The viewer fetches glb and poster files with `fetch`, so the media origin must allow the site:
+  ```json
+  [{ "AllowedOrigins": ["http://trigram.home.arpa"], "AllowedMethods": ["GET", "HEAD"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 86400 }]
+  ```
+  Use the real `publicOrigin` (and any other site origin). The uploads bucket needs no CORS: browsers never talk to it, the app proxies uploads.
+- **Objects.** The optimizer PUTs with `content-type` and `cache-control: public, max-age=31536000, immutable`; the presigned URL signs only `host`, which R2 accepts with extra unsigned headers. No `x-amz-checksum-*`, `aws-chunked` or trailer is ever sent (we do not use the AWS SDK), so R2 needs no `requestChecksumCalculation` setting. The code uses only PUT, GET (with Range), HEAD and DELETE of single objects; backups use rclone.
+- **Only live R2 proves:** a presigned PUT from the optimizer, Range GETs, the custom-domain cache headers and CORS, and the `S3_ENDPOINT` env path.
