@@ -44,11 +44,12 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     profile: () => undefined, // drawn on first visit, see go()
     upload: () => undefined, // lazy, see load()
     user: (el) => { const key = userFromPath(location.pathname); if (key) void import("../profile/user").then((m) => m.mountUser(el, key, open, canOpen)); }, // lazy; only a direct visit to /u/<id> needs it
-    admin: (el) => { if (pageFromPath(location.pathname) === "admin") void (location.pathname.startsWith("/admin/schedule") ? import("../admin/schedule").then((m) => m.mountAdminSchedule(el)) : import("../admin/reports").then((m) => m.mountAdminReports(el))); }, // lazy; operators open /admin/reports or /admin/schedule directly
+    admin: (el) => { if (pageFromPath(location.pathname) === "admin") void (location.pathname.startsWith("/admin/schedule") ? import("../admin/schedule").then((m) => m.mountAdminSchedule(el)) : location.pathname.startsWith("/admin/appeals") ? import("../admin/appeals").then((m) => m.mountAdminAppeals(el)) : location.pathname.startsWith("/admin/log") ? import("../admin/log").then((m) => m.mountAdminLog(el)) : import("../admin/reports").then((m) => m.mountAdminReports(el))); }, // lazy; operators open /admin/reports or /admin/schedule directly
     "about-ai": (el) => { if (pageFromPath(location.pathname) === "about-ai") void import("../about/ai").then((m) => m.mountAboutAi(el)); }, // lazy; linked from AI profiles and the settings sheet
     library: (el) => { if (pageFromPath(location.pathname) === "library") void import("../library/page").then((m) => m.mountLibrary(el)); }, // lazy; linked from Explore and Upload
     "library-terms": (el) => { if (pageFromPath(location.pathname) === "library-terms") void import("../library/terms").then((m) => m.mountLibraryTerms(el)); },
     groups: (el) => { if (pageFromPath(location.pathname) === "groups") void import("../groups/ui").then((m) => m.mountGroupNew(el)); }, // lazy; /groups/new
+    notices: (el) => { if (pageFromPath(location.pathname) === "notices") void import("../notices/page").then((m) => m.mountNotices(el)); }, // lazy; /notices: sanctions, takedowns and appeals
     studio: () => undefined, // lazy, see `lazy` below
     "studio-asset": () => undefined, // lazy, see `lazy` below
     login: (el) => { if (pageFromPath(location.pathname) === "login") void import("../auth/login").then((m) => m.mountLogin(el)); }, // lazy; only a direct visit to /login needs it

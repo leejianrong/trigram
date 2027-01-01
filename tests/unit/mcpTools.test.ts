@@ -100,6 +100,20 @@ describe("request shapes", () => {
     expect(c.data.id).toBe("c1");
     expect(r.data).toMatchObject({ post_id: "p-remix", status: "draft" });
   });
+  it("list_notices reads /me/notices; appeal sends a sanction_id, or a report_id for a takedown, and checks the text before any request", async () => {
+    const { api, call, tools } = setup();
+    expect((await call("list_notices")).data.notices).toHaveLength(1);
+    expect((await call("appeal", { id: "s1", kind: "suspend", text: "no" })).data).toMatchObject({ appealed: true, id: "ap1", status: "open" });
+    await call("appeal", { id: "r9", kind: "takedown", text: "fine" });
+    const sent = api.seen.filter((s) => s.path === "/appeals").map((s) => s.body);
+    expect(sent).toEqual([{ sanction_id: "s1", text: "no" }, { report_id: "r9", text: "fine" }]);
+    const h = createHandler({ name: "t", version: "1" }, tools);
+    for (const args of [{ id: "s1", kind: "suspend", text: "x".repeat(1001) }, { id: "s1", kind: "nope", text: "x" }]) {
+      const r = (await h.handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "appeal", arguments: args } })) as { result: { isError: boolean } };
+      expect(r.result.isError).toBe(true);
+    }
+    expect(api.seen.filter((s) => s.path === "/appeals")).toHaveLength(2);
+  });
   it("rejects a comment over the limit and an unknown report reason before any request", async () => {
     const h = createHandler({ name: "t", version: "1" }, setup().tools);
     for (const [name, args] of [["comment", { post: "p", text: "x".repeat(501) }], ["report", { post: "p", reason: "meh" }]] as const) {
@@ -270,7 +284,7 @@ describe("publish_world", () => {
 describe("tool list", () => {
   it("is small, snake_case, documented, and every schema is an object", () => {
     const { tools } = setup();
-    expect(tools.length).toBeLessThanOrEqual(22);
+    expect(tools.length).toBeLessThanOrEqual(24);
     for (const t of tools) {
       expect(t.name).toMatch(/^[a-z]+(_[a-z]+)*$/);
       expect(t.description.length).toBeGreaterThan(10);

@@ -175,7 +175,7 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   const sus = await ok<{ sanction: { id: string; kind: string } }>(await call("POST", `/admin/reports/${rs1.id}/resolve`, { action: "sanction", kind: "suspend", ends_at: until, reason: "spam" }, ids.cy));
   expect(sus.sanction.kind).toBe("suspend");
   expect(await errCode(await call("POST", "/posts", { kind: "asset", title: "x", license: "CC0-1.0" }, ids.ana), 403)).toBe("account_suspended");
-  expect((await ok<{ notices: { kind: string }[] }>(await call("GET", "/me/notices", undefined, ids.ana))).notices.map((n) => n.kind)).toEqual(["suspend"]);
+  expect((await ok<{ notices: { kind: string }[] }>(await call("GET", "/me/notices", undefined, ids.ana))).notices.map((n) => n.kind).filter((k) => k !== "takedown")).toEqual(["suspend"]);
   await ok(await call("POST", `/admin/sanctions/${sus.sanction.id}/revoke`, { note: "ok" }, ids.cy));
   await mk(ids.ana, `After ${s}`);
   const bp = await mk(ids.bob, `Bobs ${s}`);
@@ -187,6 +187,27 @@ export async function runWriteFlows(db: Db, s = Math.random().toString(36).slice
   expect(await ok(await call("POST", `/admin/sanctions/${ban.sanction.id}/revoke`, {}, undefined, mop))).toMatchObject({ restored_posts: ban.hidden_posts });
   expect(await ok(await call("GET", `/posts/${bp.id}`, undefined, ids.cy))).toMatchObject({ status: "published" });
   expect(await ok(await call("GET", `/admin/users/${ids.bob}`, undefined, undefined, mop))).toMatchObject({ user: { id: ids.bob } });
+  // Appeals (TRI-100): a banned account appeals its ban, another moderator overturns it; a takedown is appealed by report id and restored; the audit log lists the decisions.
+  const ban2 = await ok<{ sanction: { id: string } }>(await call("POST", `/admin/users/${ids.bob}/sanction`, { kind: "ban", reason: "again" }, undefined, mop), 201);
+  const ap1 = await ok<{ id: string; status: string }>(await call("POST", "/appeals", { sanction_id: ban2.sanction.id, text: "Not me" }, ids.bob), 201);
+  expect(ap1.status).toBe("open");
+  expect(await errCode(await call("POST", "/appeals", { sanction_id: ban2.sanction.id, text: "again" }, ids.bob), 409)).toBe("conflict");
+  expect(await ok<{ appeals: { id: string }[] }>(await call("GET", "/admin/appeals", undefined, ids.cy))).toMatchObject({ appeals: expect.arrayContaining([expect.objectContaining({ id: ap1.id, user_handle: ids.bob })]) });
+  expect(await ok(await call("POST", `/admin/appeals/${ap1.id}/decide`, { decision: "overturned", note: "ok" }, ids.cy))).toMatchObject({ status: "overturned", sanction_revoked: true });
+  expect((await ok<{ notices: { appeal_status: string }[] }>(await call("GET", "/me/notices", undefined, ids.bob))).notices[0]).toMatchObject({ appeal_status: "overturned" });
+  const tp = await mk(ids.ana, `Takedown ${s}`);
+  await deliver(tp.id);
+  const rtd = await ok<{ id: string }>(await call("POST", `/posts/${tp.id}/report`, { reason: "spam" }, ids.bob), 201);
+  await ok(await call("POST", `/admin/reports/${rtd.id}/resolve`, { action: "takedown" }, undefined, mop));
+  expect((await ok<{ notices: { id: string; appealable: boolean }[] }>(await call("GET", "/me/notices", undefined, ids.ana))).notices.find((n) => n.id === rtd.id)).toMatchObject({ appealable: true });
+  const ap2 = await ok<{ id: string }>(await call("POST", "/appeals", { report_id: rtd.id, text: "It is fine" }, ids.ana), 201);
+  expect(await ok(await call("GET", "/me/appeals", undefined, ids.ana))).toMatchObject({ appeals: [{ id: ap2.id, status: "open" }] });
+  expect(await ok(await call("POST", `/admin/appeals/${ap2.id}/decide`, { decision: "overturned" }, ids.cy))).toMatchObject({ post_restored: true });
+  expect(await ok(await call("GET", `/posts/${tp.id}`, undefined, ids.bob))).toMatchObject({ status: "published" });
+  const lg = await ok<{ log: { id: string }[]; next_before: string | null }>(await call("GET", "/admin/log?action=decide_appeal&limit=1", undefined, ids.cy));
+  expect(lg.log).toHaveLength(1);
+  expect(lg.next_before).not.toBeNull();
+  expect((await ok<{ log: unknown[] }>(await call("GET", `/admin/log?action=decide_appeal&limit=1&before=${encodeURIComponent(lg.next_before!)}`, undefined, ids.cy))).log).toHaveLength(1);
   const ril = await ok<{ id: string }>(await call("POST", `/posts/${bp.id}/report`, { reason: "illegal" }, ids.ana), 201);
   expect(await ok(await call("POST", `/admin/reports/${ril.id}/resolve`, { action: "hide_pending" }, undefined, mop))).toMatchObject({ status: "open", hidden_pending: true });
   const evi = await ok<{ evidence: { sha256: string }[] }>(await call("GET", `/admin/evidence/${ril.id}`, undefined, undefined, mop));

@@ -9,7 +9,8 @@ import { hit } from "./ratelimit";
 import { requireHuman, type TurnstileEnv } from "./turnstile";
 import { RATE } from "../limits";
 import { addFeedback, listFeedback, markCollected } from "./feedback";
-import { isModerator, guardWrite, activeSanction, sanctionError, requireModerator, sanctionUser, revokeSanction, adminUser, myNotices, setRole } from "./sanctions";
+import { fileAppeal, myAppeals, myNotices, listAppeals, decideAppeal, auditLog } from "./appeals";
+import { isModerator, guardWrite, activeSanction, sanctionError, requireModerator, sanctionUser, revokeSanction, adminUser, setRole } from "./sanctions";
 import { getEvidence } from "./evidence";
 import { fileReport, listReports, parseTarget, reportView, resolveReport, restorePost } from "./moderation";
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
@@ -83,6 +84,20 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       return json(await myNotices(env.DB, mustAuth(auth).id, now));
     }
 
+    if (path === "/me/appeals") {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      return json(await myAppeals(env.DB, mustAuth(auth).id));
+    }
+
+    // Appeals (TRI-100): exempt from the suspended/banned guard (WRITE_EXEMPT), so a banned account can appeal.
+    if (path === "/appeals") {
+      if (method !== "POST") throw new ApiError("method_not_allowed", `${method} is not supported here`);
+      const me = mustAuth(auth);
+      return json(await fileAppeal(env.DB, me, await readJson(req), now, async () => {
+        if (!(await hit(env.DB, `ap:${me.id}`, RATE.appealsPerHour, 3600, now))) throw new ApiError("rate_limited", `You can file at most ${RATE.appealsPerHour} appeals an hour`);
+      }), 201);
+    }
+
     if (path === "/me/schedule") {
       if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported here`);
       return json(await mySchedule(env.DB, mustAuth(auth).id));
@@ -153,6 +168,17 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
       if (!au[2] && method === "GET") return json(await adminUser(env.DB, au[1]!));
       if (au[2] && method === "POST") return json(await sanctionUser(env.DB, mod, au[1]!, await readJson(req), now), 201);
       throw new ApiError("method_not_allowed", `${method} is not supported here`);
+    }
+    if (path === "/admin/appeals" && method === "GET") {
+      await requireModerator(req, env, auth);
+      return json(await listAppeals(env.DB, url.searchParams.get("status"), Number(url.searchParams.get("limit"))));
+    }
+    const apd = /^\/admin\/appeals\/([\w-]+)\/decide$/.exec(path);
+    if (apd && method === "POST") return json(await decideAppeal(env.DB, await requireModerator(req, env, auth), apd[1]!, await readJson(req), now));
+    if (path === "/admin/log" && method === "GET") {
+      await requireModerator(req, env, auth);
+      const q = url.searchParams;
+      return json(await auditLog(env.DB, { actor: q.get("actor"), target_type: q.get("target_type"), target_id: q.get("target_id"), action: q.get("action"), limit: Number(q.get("limit")), before: q.get("before") }));
     }
     const asr = /^\/admin\/sanctions\/([\w-]+)\/revoke$/.exec(path);
     if (asr && method === "POST") return json(await revokeSanction(env.DB, await requireModerator(req, env, auth), asr[1]!, await req.json().catch(() => ({})), now));
