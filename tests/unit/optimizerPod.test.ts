@@ -88,6 +88,13 @@ describe("optimizer client", () => {
 });
 
 describe("presigner", () => {
+  it("signs for R2: https endpoint, region auto, only host signed so the pod may add content-type and cache-control", async () => {
+    const p = presigner({ endpoint: "https://acct.r2.cloudflarestorage.com", bucket: "trigram-uploads", accessKeyId: "AK", secretAccessKey: "SK", region: "auto" }, "trigram-media");
+    const u = new URL(await p.publish("media/p1/m1/model.glb"));
+    expect(u.origin + u.pathname).toBe("https://acct.r2.cloudflarestorage.com/trigram-media/media/p1/m1/model.glb");
+    expect(u.searchParams.get("X-Amz-Credential")).toMatch(/^AK\/\d{8}\/auto\/s3\/aws4_request$/);
+    expect(u.searchParams.get("X-Amz-SignedHeaders")).toBe("host");
+  });
   it("signs one GET on the uploads bucket and PUTs on the public bucket, with an expiry and no secret in the URL", async () => {
     const cfg = { endpoint: "http://garage:3900", bucket: "uploads", accessKeyId: "GKabc", secretAccessKey: "s3cr3t", region: "garage" };
     const p = presigner(cfg, "media", 600);
@@ -100,5 +107,13 @@ describe("presigner", () => {
       expect(u.searchParams.get("X-Amz-Signature")).toBeTruthy();
       expect(u.href).not.toContain("s3cr3t");
     }
+  });
+});
+
+describe("poster renderer isolation", () => {
+  it("lets Chromium reach only its own throwaway server", async () => {
+    const { isLocalRequest } = await import("../../optimizer/poster");
+    for (const ok of ["http://127.0.0.1:4100/model.glb", "data:image/png;base64,AA", "blob:http://127.0.0.1:4100/x"]) expect(isLocalRequest(ok, 4100)).toBe(true);
+    for (const bad of ["http://127.0.0.1:4101/x", "http://localhost:4100/x", "https://127.0.0.1:4100/x", "http://169.254.169.254/latest", "https://acct.r2.cloudflarestorage.com/b/k", "file:///etc/passwd", "not a url"]) expect(isLocalRequest(bad, 4100)).toBe(false);
   });
 });

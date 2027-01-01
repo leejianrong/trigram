@@ -21,8 +21,8 @@ app:
     requests: { cpu: 100m, memory: 192Mi }
     limits: { cpu: "1", memory: 512Mi }
 
-# TODO: the public media address once Garage serves it (platform service HOME-20). Empty: the feed shows only the seed content.
 publicOrigin: http://trigram.home.arpa
+# TODO(Jian): the custom domain on the trigram-media R2 bucket, e.g. https://media.example.com. Empty: the feed shows only the seed content.
 mediaPublicBase: ""
 
 # Pre-existing Secrets, referenced by name. Sealed Secrets (in git, sealed) or Dopbase (never in git); see docs/deploy.md.
@@ -46,16 +46,20 @@ garage: { enabled: false }
 backup: { enabled: false }
 cloudflared: { enabled: false }
 
-# Garage is not installed yet (HOME-20). TODO: replace the endpoint once it is. Buckets: `uploads` (private), `media` (public read).
+# Storage is Cloudflare R2 for now (Jian's decision); Garage comes after a NAS: set garage.enabled true (or point s3 at it) to switch back.
+# Buckets: `trigram-uploads` (private) and `trigram-media` (public through a custom domain on the bucket). The Secret `trigram-s3`
+# (S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, optional S3_ENDPOINT) is created by Jian's script from Dopbase, never committed (docs/deploy.md).
 s3:
-  endpoint: http://garage.garage.svc:3900
-  bucket: uploads
-  region: garage
+  # TODO(Jian): put https://<account-id>.r2.cloudflarestorage.com in the Secret as S3_ENDPOINT (the account id stays out of git), or set
+  # endpointFromSecret false and `endpoint:` here. Without either, the app and optimizer fail at start (missing S3_ENDPOINT / ALLOWED_ORIGIN).
+  endpointFromSecret: true
+  bucket: trigram-uploads
+  region: auto
   existingSecret: trigram-s3
   accessKeyIdKey: S3_ACCESS_KEY_ID
   secretAccessKeyKey: S3_SECRET_ACCESS_KEY
-  egress: { namespace: garage, port: 3900 }
-mediaBucket: media
+  egress: { mode: internet }
+mediaBucket: trigram-media
 
 ingress:
   enabled: true

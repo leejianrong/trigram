@@ -28,7 +28,12 @@ app.kubernetes.io/component: {{ .component }}
 - name: S3_SECRET_ACCESS_KEY
   valueFrom: { secretKeyRef: { name: {{ include "trigram.secretName" . }}, key: s3-secret-access-key } }
 {{- else }}
+{{- if .Values.s3.endpointFromSecret }}
+- name: S3_ENDPOINT
+  valueFrom: { secretKeyRef: { name: {{ required "s3.existingSecret is required when garage.enabled is false" .Values.s3.existingSecret }}, key: S3_ENDPOINT, optional: true } }
+{{- else }}
 - { name: S3_ENDPOINT, value: {{ required "s3.endpoint is required when garage.enabled is false" .Values.s3.endpoint | quote }} }
+{{- end }}
 - { name: S3_BUCKET, value: {{ .Values.s3.bucket | quote }} }
 - { name: S3_REGION, value: {{ .Values.s3.region | quote }} }
 - name: S3_ACCESS_KEY_ID
@@ -62,7 +67,13 @@ affinity:
 {{- end -}}
 {{/* Egress rule to the S3 store: a namespace (s3.egress.namespace), the in-chart Garage, or public addresses on 443. */}}
 {{- define "trigram.s3Egress" -}}
-{{- if .Values.garage.enabled }}
+{{- if and (not .Values.garage.enabled) (eq .Values.s3.egress.mode "internet") }}
+- to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+  ports: [{ port: 443 }]
+{{- else if .Values.garage.enabled }}
 - to:
     - podSelector:
         matchLabels: {{- include "trigram.selector" (dict "root" . "component" "garage") | nindent 10 }}
