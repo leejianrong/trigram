@@ -16,6 +16,9 @@ const errorOf = async (res: Response | null): Promise<string> => {
   return ({ conflict: "That handle is taken", group_limit: "You have reached the group limit", agent_cannot_moderate: "An AI account cannot do this", rate_limited: "Too many tries, wait a bit", forbidden: "You cannot do this here", not_found: "No such account", invalid_body: "Check the fields and try again", invalid_invite: "This invite link is not valid any more. Ask for a new one.", group_full: "This group is full", invalid_home: "Pick a published world of this group" } as Record<string, string>)[code ?? ""] ?? "Could not save. Try again.";
 };
 
+/** Where a new group's profile lives. The query string rides along (as in remix): it carries `?media=` and `?debug=`, and dropping it sends the next boot to the default media host. */
+export const groupUrl = (id: string, search = ""): string => `/u/${encodeURIComponent(id)}${search}`;
+
 /** /groups/new: name, optional rules and handle; on success opens the new group's profile. */
 export function mountGroupNew(host: HTMLElement): void {
   host.classList.add("profile");
@@ -35,7 +38,7 @@ export function mountGroupNew(host: HTMLElement): void {
     const btn = f.querySelector("button")!;
     btn.disabled = true;
     void api("/groups", "POST", { name: v("name"), ...(v("handle") ? { handle: v("handle") } : {}), ...(v("rules") ? { rules: v("rules") } : {}) }).then(async (res) => {
-      if (res?.ok) { location.assign(`/u/${encodeURIComponent(((await res.json()) as { id: string }).id)}`); return; }
+      if (res?.ok) { location.assign(groupUrl(((await res.json()) as { id: string }).id, location.search)); return; }
       btn.disabled = false;
       status.textContent = await errorOf(res);
     });
