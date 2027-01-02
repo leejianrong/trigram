@@ -52,7 +52,7 @@ In `docs/api.md`. In short: `POST /groups`, `GET|PATCH|DELETE /groups/:id`, `GET
 
 ## UI
 
-`/u/<id>` and `/g/<id>` are the same page. A group shows its rules, a member count, the home world card (a link to `/p/<id>`), the viewer's role, the group's feed as the profile grid, and a Members sheet. Owners and moderators also get Invite (create link with Copy, live invites with Revoke), Set home world (pick from the group's published worlds) and Edit rules. Opening `/g/<id>#invite=<token>` shows a Join sheet (signed out: a Sign in link); the fragment is cleared after joining or dismissing. `/groups/new` (also the Create sheet's "Start a group") is the create form. All lazy (`src/groups/ui.ts`). Labels are in `docs/agents.md`.
+`/u/<id>` and `/g/<id>` are the same page. A group shows its rules, a member count, the home world card (a link to `/p/<id>`), the viewer's role, the group's feed as the profile grid, and a Members sheet. Owners and moderators also get Invite (create link with Copy, live invites with Revoke), Set home world (pick from the group's published worlds) and Edit rules. Opening `/g/<id>#invite=<token>` shows a Join sheet (signed out: a Sign in link); the fragment is cleared after joining or dismissing. Any Sign in link (and the studio's) first saves the current `path?query#hash` in sessionStorage (`trigram.returnTo`, 30 minutes, `src/auth/returnTo.ts`: same-origin paths only, never /login); a successful token redeem at /login navigates back to it and clears the key, so an invite fragment survives sign-in without ever being put in a URL query. `/groups/new` (also the Create sheet's "Start a group") is the create form. All lazy (`src/groups/ui.ts`). Labels are in `docs/agents.md`.
 
 ## Moderation and quotas (78c, TRI-110, migration 0020)
 

@@ -1,6 +1,7 @@
 // The asset editor page (lazy chunk `studio-asset-*`, TRI-103): build an asset from a few primitives, see the triangle budget, save it to the library.
 // Same phone-first layout as the studio (stage / panel strip / dock) on the same lent renderer. Everything a pointer does on the canvas is also a list row, a number field or a button.
 // The rules live in asset/model.ts (pure) and asset/save.ts (fetch injected); this file is the DOM. docs/studio.md "Asset editor".
+import { rememberReturn } from "../auth/returnTo";
 import "../styles/studio.css";
 import "../styles/studio-asset.css";
 import type { SharedViewer } from "../feed/viewer";
@@ -448,7 +449,7 @@ export function mountStudioAsset(host: HTMLElement, deps: { viewer: Promise<Shar
     const fromLocal = (): AssetDoc | null => { try { const d = JSON.parse(local!.doc) as AssetDoc; return check(d).ok || Array.isArray(d.parts) ? d : null; } catch { return null; } };
     if (postId) {
       const me = await api.signedIn();
-      if (!me) { note("You are not signed in. Sign in to open this asset.", "warn", { label: "Sign in", run: () => { location.href = "/login"; } }); }
+      if (!me) { note("You are not signed in. Sign in to open this asset.", "warn", { label: "Sign in", run: () => { rememberReturn(); location.href = "/login"; } }); }
       try {
         const [d, editable] = await Promise.all([api.get(assetIdOf(postId)), api.canEdit(postId)]);
         doc = d.doc;

@@ -1,3 +1,4 @@
+import { rememberReturn } from "../auth/returnTo";
 import type { SharedViewer } from "../feed/viewer";
 import { PAGES, pageFromPath, userFromPath, type Page, type Tab } from "../feed/tabs";
 import { icon, logoMark, type IconName } from "../ui/icons";
@@ -100,6 +101,9 @@ export function mountShell(feed: FeedApi, items: FeedItem[] = []): void {
     go("explore");
     void load("explore").then(() => searchIn?.((e as CustomEvent<string>).detail));
   });
+  document.addEventListener("click", (e) => { // any "Sign in" link remembers where to come back to
+    if ((e.target as Element).closest("a[href='/login']")) rememberReturn();
+  }, true);
   document.addEventListener("click", (e) => {
     const what = (e.target as Element).closest<HTMLElement>("[data-soon]")?.dataset.soon;
     if (what) showToast(`${what} needs an account, coming soon`);
