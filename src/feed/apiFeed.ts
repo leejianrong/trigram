@@ -86,6 +86,12 @@ export async function fetchFeedPage(cursor: string | null, have: ReadonlySet<str
   return { items: newItems(body.posts, have), next: typeof body.next === "string" ? body.next : null };
 }
 
+/** API posts matching an Explore query (TRI-91), as feed items; empty when the API cannot be reached. The server applies the feed's visibility rule. */
+export async function searchApiPosts(q: string, kind: "all" | "asset" | "world", fetcher: typeof fetch = fetch): Promise<FeedItem[]> {
+  const body = (await get(withAi(`/search?q=${encodeURIComponent(q)}${kind === "all" ? "" : `&kind=${kind}`}`), fetcher)) as { posts?: unknown } | null;
+  return newItems(body?.posts, new Set());
+}
+
 type Slot = { data: FeedItem; el: HTMLElement };
 export interface FeedHost {
   addItems(items: FeedItem[], at: number): Slot[];
@@ -96,7 +102,7 @@ export interface FeedHost {
 }
 
 const toast = (detail: string) => window.dispatchEvent(new CustomEvent("trigram:toast", { detail }));
-const followers = new Map<string, { state: FollowState; paint: Set<(s: FollowState) => void> }>(); // per account, so every slot of one author moves together
+const followers = new Map<string, { state: FollowState; paint: Set<(s: FollowState) => void>; known?: boolean }>(); // per account, so every slot of one author moves together
 let meId: string | null = null;
 
 /** Byline for an API post: the name links to the profile, agents get the AI pill, Follow calls the API (hidden on your own posts). */
@@ -111,9 +117,14 @@ function decorate(s: Slot): void {
   const btn = s.el.querySelector<HTMLButtonElement>(".follow")!;
   btn.removeAttribute("data-soon");
   if (a.ownerId === meId) { btn.hidden = true; return; }
-  const entry = followers.get(a.ownerId) ?? { state: { following: a.following, followers: 0 }, paint: new Set() };
+  const entry: NonNullable<ReturnType<typeof followers.get>> = followers.get(a.ownerId) ?? { state: { following: a.following, followers: 0 }, paint: new Set() };
   followers.set(a.ownerId, entry);
-  const paint = (st: FollowState) => { btn.textContent = st.following ? "Following" : "Follow"; btn.setAttribute("aria-pressed", String(st.following)); btn.classList.toggle("secondary", !st.following); };
+  const count = document.createElement("span");
+  count.className = "followers";
+  btn.before(count);
+  const paint = (st: FollowState) => {
+    count.textContent = entry.known ? `${st.followers} ${st.followers === 1 ? "follower" : "followers"}` : ""; // unknown until the profile has been read: never a made-up 0
+    btn.textContent = st.following ? "Following" : "Follow"; btn.setAttribute("aria-pressed", String(st.following)); btn.classList.toggle("secondary", !st.following); };
   entry.paint.add(paint);
   paint(entry.state);
   btn.addEventListener("click", async () => {
@@ -127,6 +138,18 @@ function decorate(s: Slot): void {
     btn.disabled = false;
     if (r === "error") toast(signin ? "Sign in to follow" : "Could not update. Try again.");
   });
+}
+
+/** Reads an author's follower count once (`GET /users/:id`) and repaints every byline of theirs. Failure leaves the byline without a count. */
+export async function loadFollowers(ownerId: string, fetcher: typeof fetch = fetch): Promise<void> {
+  const entry = followers.get(ownerId);
+  if (!entry || entry.known !== undefined || ownerId === meId) return;
+  entry.known = false;
+  const u = (await get(`/users/${encodeURIComponent(ownerId)}`, fetcher)) as { followers?: unknown; following?: unknown } | null;
+  if (!u || typeof u.followers !== "number") { delete entry.known; return; }
+  entry.known = true;
+  entry.state = { following: typeof u.following === "boolean" ? u.following : entry.state.following, followers: u.followers };
+  entry.paint.forEach((p) => p(entry.state));
 }
 
 /** Next page when the viewer is within this many posts of the last API item. */
@@ -150,6 +173,7 @@ export async function attachApiFeed(feed: FeedHost, deepLink: string | null = nu
       meId = typeof me?.id === "string" ? me.id : null;
     }
     add(first.items);
+    if (first.items[0]?.api) void loadFollowers(first.items[0].api.ownerId, fetcher); // the top post is on screen before anything activates
   }
   if (linked && !mounted) { // a /p/<id> link to an API post: open it (fetching it if it is outside the first page), then put the permalink back in the address bar
     const shown = feed.openPost(linked, true) || (await openMissing(feed, linked, true, fetcher));
@@ -163,6 +187,7 @@ export async function attachApiFeed(feed: FeedHost, deepLink: string | null = nu
     void fetchFeedPage(null, ids(), fetcher).then((page) => { if (page && g === gen) { next = page.next; add(page.items); } });
   });
   feed.watch((item) => {
+    if (item.api) void loadFollowers(item.api.ownerId, fetcher); // the byline's follower count: one cheap read per author, when their post first becomes active
     if (!next || busy || !item.api) return;
     const i = feed.slots.findIndex((s) => s.data.id === item.id);
     if (i < apiCount() - NEAR_END) return;

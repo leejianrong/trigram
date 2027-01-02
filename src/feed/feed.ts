@@ -262,6 +262,13 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     b.querySelector(".count")?.remove();
     if (st.count !== null) b.insertAdjacentHTML("beforeend", `<span class="count">${st.count}</span>`);
   };
+  /** The comment count (API posts; the feed answer carries it). Repainted when the comment sheet adds one. */
+  const paintComments = (s: Slot) => {
+    const b = s.el.querySelector<HTMLElement>("[aria-label=Comment]");
+    if (!b || !s.data.api) return;
+    b.querySelector(".count")?.remove();
+    b.insertAdjacentHTML("beforeend", `<span class="count">${s.data.api.comments}</span>`);
+  };
   // Optimistic: the heart flips at once. Taps while a request is out only change the wanted state; the loop sends the latest one, so a double tap ends as one request pair at most and one row on the server.
   const toggleLike = async (s: Slot) => {
     const st = likes.get(s.data.id) ?? { server: false, liked: false, count: null, busy: false };
@@ -298,13 +305,14 @@ export function mountFeed(root: HTMLElement, items: FeedItem[], loadViewer: () =
     q(".meta").insertAdjacentHTML("afterend", `<div class="actions">${actions()}</div>`);
     q("[aria-label=Share]").addEventListener("click", () => void sharePost(s.data));
     q("[aria-label=Like]").addEventListener("click", () => void toggleLike(s));
-    q("[aria-label=Comment]").addEventListener("click", () => void import("./comments").then((m) => m.openComments(s.data), () => toast("Could not open comments")));
+    q("[aria-label=Comment]").addEventListener("click", () => void import("./comments").then((m) => m.openComments(s.data, () => { if (s.data.api) { s.data.api.comments += 1; paintComments(s); } }), () => toast("Could not open comments")));
     if (s.data.api) { // API posts only: seed posts have nothing to report or download
       const more = q("[aria-label='More']");
       more.removeAttribute("data-soon");
       more.addEventListener("click", () => void import("./postMenu").then((m) => m.openPostMenu(s.data, toast), () => toast("Could not open the menu")));
     }
     paintLike(s);
+    paintComments(s);
   };
 
   let active: Slot | null = null;

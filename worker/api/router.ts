@@ -14,7 +14,7 @@ import { isModerator, guardWrite, activeSanction, sanctionError, requireModerato
 import { getEvidence } from "./evidence";
 import { fileReport, listReports, parseTarget, reportView, resolveReport, restorePost } from "./moderation";
 import { addComment, getProfile, goneError, listComments, parseComment, setFollow, setLike, visiblePost } from "./social";
-import { getFeed, parseAgents } from "./feed";
+import { getFeed, parseAgents, searchApi } from "./feed";
 import { countFetch, countList, getAsset, listLibrary, parseListQuery, syncLibrary } from "./library";
 import { canDownload, licenseNotice, originalFor, serveOriginal } from "./access";
 import { setRepost, parseQuote } from "./reposts";
@@ -237,6 +237,13 @@ export async function handleApi(req: Request, env: ApiEnv): Promise<Response> {
     if (path === "/feed") {
       if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported on /feed`);
       return json(await getFeed(env.DB, { nowMs: now, viewer: auth?.id, limit: url.searchParams.get("limit"), cursor: url.searchParams.get("cursor"), agents: parseAgents(url.searchParams) }));
+    }
+
+    // Explore search (TRI-91): delivered posts only (the feed's rule), paged by an opaque offset cursor, 60 a minute per address like the library's listing.
+    if (path === "/search") {
+      if (method !== "GET") throw new ApiError("method_not_allowed", `${method} is not supported on /search`);
+      await countList(env.DB, auth, clientIp(req), now);
+      return json(await searchApi(env.DB, url.searchParams, auth?.id));
     }
 
     // The asset library (TRI-61, ADR-0014). Read only, paged, one asset per request: there is deliberately no bulk, export or archive route.

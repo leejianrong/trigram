@@ -9,6 +9,8 @@ export interface Tile {
   /** Poster image: the seed's, or the delivered poster of an API post. Without one the tile shows the kind icon. */
   posterUrl?: string;
   draft?: boolean;
+  /** A draft whose file is uploaded and still being optimized (TRI-91): shown as Processing, not Draft. */
+  processing?: boolean;
   /** A scheduled draft (TRI-70): when it will publish, UTC ISO. Shown as a Scheduled marker with the local date. */
   scheduledAt?: string;
   /** A repost of someone else's post (TRI-62): listed under Reposts with a marker, never under Assets or Worlds. */
@@ -19,6 +21,9 @@ export interface Tile {
   /** Tapping opens the post in the feed. False for posts the feed cannot show yet (still processing, so no delivered media). */
   openable: boolean;
 }
+
+/** Still being optimized (the API's `processing`, TRI-91), and not a scheduled draft (that shows Scheduled). */
+export const isProcessing = (p: { processing?: boolean; publish_at?: string | null }): boolean => p.processing === true && !p.publish_at;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export type View = Kind | "repost";
@@ -47,7 +52,7 @@ export function mountGrid(host: HTMLElement, onOpen: (t: Tile) => void, onEdit?:
             <span class="kind">${icon(t.kind)}</span>
             <span class="cap">${esc(t.title)}</span>
           </button>
-          ${t.scheduledAt ? `<span class="state">Scheduled · ${esc(new Date(t.scheduledAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}</span>` : t.draft ? `<span class="state">Draft</span>` : t.repost ? `<span class="state">Reposted</span>` : t.library ? `<span class="state">Library</span>` : ""}
+          ${t.scheduledAt ? `<span class="state">Scheduled · ${esc(new Date(t.scheduledAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}</span>` : t.processing ? `<span class="state">Processing</span>` : t.draft ? `<span class="state">Draft</span>` : t.repost ? `<span class="state">Reposted</span>` : t.library ? `<span class="state">Library</span>` : ""}
           ${t.editable ? `<button type="button" class="btn secondary edit" aria-label="Edit ${esc(t.title)}">Edit</button>` : ""}
         </div>`,
       )

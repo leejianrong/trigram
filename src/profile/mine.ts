@@ -3,10 +3,10 @@ import { withAi } from "../ui/aiPref";
 import { aiBadge } from "../ui/badge";
 import { apiHeaders } from "../auth/headers";
 import { openEditor, type EditablePost } from "./edit";
-import { mountGrid, type Tile, type View } from "./grid";
+import { isProcessing, mountGrid, type Tile, type View } from "./grid";
 
 interface Me { id: string; handle: string; display_name: string; kind: string }
-interface Mine extends EditablePost { kind: "asset" | "world"; status: string; media?: { poster_url: string } | null }
+interface Mine extends EditablePost { kind: "asset" | "world"; status: string; processing?: boolean; publish_at?: string | null; media?: { poster_url: string } | null }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const get = async <T>(path: string): Promise<T | null> => {
   const res = await fetch(`/api/v1${path}`, { headers: apiHeaders() }).catch(() => null);
@@ -55,7 +55,7 @@ export async function showMine(host: HTMLElement, open: (id: string) => void, ca
       true,
     );
     grid.set([
-      ...posts.map((p) => ({ id: p.id, kind: p.kind, title: p.title, ...(p.media ? { posterUrl: p.media.poster_url } : {}), draft: p.status !== "published", ...(p.status === "draft" && p.publish_at ? { scheduledAt: p.publish_at } : {}), library: p.library?.in_feed === false, editable: true, openable: p.status === "published" && (canOpen(p.id) || !!p.media) }) satisfies Tile),
+      ...posts.map((p) => ({ id: p.id, kind: p.kind, title: p.title, ...(p.media ? { posterUrl: p.media.poster_url } : {}), draft: p.status !== "published", ...(isProcessing(p) ? { processing: true } : {}), ...(p.status === "draft" && p.publish_at ? { scheduledAt: p.publish_at } : {}), library: p.library?.in_feed === false, editable: true, openable: p.status === "published" && (canOpen(p.id) || !!p.media) }) satisfies Tile),
       ...reposts.map(({ post: p }) => ({ id: p.id, kind: p.kind, title: p.title, ...(p.media ? { posterUrl: p.media.poster_url } : {}), repost: true, openable: canOpen(p.id) || !!p.media }) satisfies Tile),
     ]);
   };

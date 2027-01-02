@@ -27,3 +27,9 @@ export function searchItems(items: FeedItem[], query: string, filter: Filter): F
   });
   return scored.sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((s) => s[2]);
 }
+
+/** Seed matches first (they are ranked), then API posts the seed list does not hold. Ids are unique in the result. */
+export function mergeResults(seed: FeedItem[], api: FeedItem[]): FeedItem[] {
+  const seen = new Set(seed.map((i) => i.id));
+  return [...seed, ...api.filter((i) => !seen.has(i.id) && seen.add(i.id))];
+}
