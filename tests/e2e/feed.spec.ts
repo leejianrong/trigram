@@ -1359,6 +1359,7 @@ test("More -> Remix on a world makes a copy and opens it in the studio with the 
     const req = route.request();
     const { pathname } = new URL(req.url());
     const w1 = apiPost("w-1", { kind: "world", title: "Yard", remix_allowed: true, remixes: 2 });
+    if (pathname.startsWith("/api/v1/users/")) return route.fulfill(fulfillJson({ id: "u-ana", handle: "ana", display_name: "Ana", kind: "human", followers: 3, following_count: 0 })); // the byline follower count (TRI-91)
     if (pathname === "/api/v1/feed") return route.fulfill(fulfillJson({ posts: [], next: null }));
     if (pathname === "/api/v1/posts/w-1" && req.method() === "GET") return route.fulfill(fulfillJson(w1)); // the deep link fetches it
     if (pathname === "/api/v1/me") return route.fulfill(fulfillJson({ id: "u-bob", kind: "human" }));
@@ -1429,6 +1430,7 @@ test("More -> Contributors invites and removes a contributor by handle", async (
     const req = route.request();
     const { pathname } = new URL(req.url());
     if (pathname === "/api/v1/feed") return route.fulfill(fulfillJson({ posts: [], next: null }));
+    if (pathname.startsWith("/api/v1/users/")) return route.fulfill(fulfillJson({ id: "u-ana", handle: "ana", display_name: "Ana", kind: "human", followers: 3, following_count: 0 })); // the byline follower count (TRI-91)
     if (pathname === "/api/v1/posts/w-5" && req.method() === "GET") return route.fulfill(fulfillJson({ ...apiPost("w-5", { kind: "world", title: "Yard" }), can_edit: true, stateful: true }));
     if (pathname === "/api/v1/me") return route.fulfill(fulfillJson({ id: "u-ana", kind: "human" }));
     if (pathname === "/api/v1/posts/w-5/world/contributors" && req.method() === "GET") return route.fulfill(fulfillJson({ post_id: "w-5", stateful: true, max: 20, contributors: people }));
