@@ -1,5 +1,6 @@
 // The studio page (lazy chunk `studio-*`): a phone-first scene editor on the shared renderer. docs/studio.md.
 // Layout: top bar (title, save status, Publish) / stage (canvas, count, notes) / panel strip / dock. The library is a bottom sheet over the stage.
+import { rememberReturn } from "../auth/returnTo";
 import "../styles/comments.css";
 import "../styles/explore.css";
 import "../styles/studio.css";
@@ -451,7 +452,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   async function boot() {
     signedIn = await api.signedIn();
     if (worldId) return bootContribute();
-    if (!signedIn) { note("You are not signed in. You can build here, but it stays on this device. Sign in to save and publish.", "warn", { label: "Sign in", run: () => { location.href = "/login"; } }); setStatus("local"); }
+    if (!signedIn) { note("You are not signed in. You can build here, but it stays on this device. Sign in to save and publish.", "warn", { label: "Sign in", run: () => { rememberReturn(); location.href = "/login"; } }); setStatus("local"); }
     const local = readDraft(postId ?? "local");
     let scene: Scene | null = null;
     if (postId && signedIn) {
@@ -477,7 +478,7 @@ export function mountStudio(host: HTMLElement, deps: { viewer: Promise<SharedVie
   /** Contribute mode: open the folded state, send each edit as an event, poll for the others'. Publish is the owner's, so it is hidden here. */
   async function bootContribute() {
     publishEl.hidden = true;
-    if (!signedIn) { note("Sign in to contribute to this world.", "warn", { label: "Sign in", run: () => { location.href = "/login"; } }); booted = true; render(); return; }
+    if (!signedIn) { note("Sign in to contribute to this world.", "warn", { label: "Sign in", run: () => { rememberReturn(); location.href = "/login"; } }); booted = true; render(); return; }
     const { WorldSync } = await import("./contribute");
     const show = (scene: Scene) => { editor.load(scene); startDismissed = true; framing(); pending(); void loadAssets(distinct()); render(); };
     sync = new WorldSync(worldId!, { remote: show, say: (m, t) => note(m, t) });

@@ -110,6 +110,26 @@ test("signed out, an invite link asks to sign in and joins nothing", async ({ pa
   expect(calls.some((c) => c.startsWith("POST /groups/studio-one/join"))).toBe(false);
 });
 
+test("signed out, the invite link survives sign-in and lands back on the group page", async ({ page }) => {
+  let signedIn = false;
+  const { calls } = await mockGroups(page, null, false);
+  await page.route("**/api/v1/auth/token", (route) => { signedIn = true; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: "ana", handle: "ana", display_name: "Ana", kind: "human" }) }); });
+  // after sign-in /me answers; later-registered routes win, so re-mock /me and the group as a signed-in visitor
+  await page.route("**/api/v1/me", (route) => signedIn ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: "ana", handle: "ana", display_name: "Ana", kind: "human" }) }) : route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: { code: "unauthenticated", message: "Sign in" } }) }));
+  await page.goto("/g/studio-one?media=https://fixtures.test#invite=gi_secrettoken1234567890");
+  await expect(page.locator("html[data-shell=true]")).toBeAttached();
+  const sheet = page.locator("section.sheet[role=dialog]");
+  await sheet.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  expect(page.url()).not.toContain("invite");
+  await page.locator("form.composer input[name='token']").fill("lt_logintoken");
+  await page.locator("form.composer").getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/g\/studio-one\?media=https:\/\/fixtures\.test#invite=gi_secrettoken1234567890/);
+  await expect(page.locator("html[data-shell=true]")).toBeAttached();
+  await sheet.getByRole("button", { name: "Join group" }).click();
+  expect(calls).toContain('BODY {"token":"gi_secrettoken1234567890"}');
+});
+
 test("an owner creates an invite link and can copy or revoke it", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await mockGroups(page, "owner");

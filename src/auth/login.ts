@@ -1,5 +1,6 @@
 import "../styles/pages.css";
 import { aiBadge } from "../ui/badge";
+import { takeReturn } from "./returnTo";
 
 interface Me { display_name: string; handle: string; kind: string }
 const api = async (path: string, body?: object): Promise<{ ok: boolean; json: Me | null }> => {
@@ -20,7 +21,7 @@ export function mountLogin(host: HTMLElement): void {
   };
   const redeem = async (token: string) => {
     const r = await api("/auth/token", { token });
-    if (r.json) { window.dispatchEvent(new CustomEvent("trigram:toast", { detail: "Signed in" })); show(r.json); } else show(null, "That login link is not valid");
+    if (r.json) { window.dispatchEvent(new CustomEvent("trigram:toast", { detail: "Signed in" })); show(r.json); const back = takeReturn(); if (back) location.assign(back); } else show(null, "That login link is not valid");
   };
   const token = new URLSearchParams(location.hash.slice(1)).get("token");
   if (token) {
