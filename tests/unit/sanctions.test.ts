@@ -96,7 +96,7 @@ const KNOWN_ROUTES = [
   "/me/notices",
   "/me/schedule",
   "/posts",
-  "/reports",
+  "/reports", "/search",
   "/^\\/posts\\/([\\w-]+)\\/world\\/(stateful|state|events|contributors)(?:\\/([\\w-]+)(?:\\/(revert))?)?$/",
   "startsWith /admin/",
   "startsWith /library/",

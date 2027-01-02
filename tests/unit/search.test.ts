@@ -46,3 +46,10 @@ describe("searchItems", () => {
     expect(searchItems(items, "zzz", "all")).toEqual([]);
   });
 });
+
+describe("mergeResults (TRI-91)", () => {
+  it("puts seed matches first and adds API posts the seed does not hold, once each", async () => {
+    const { mergeResults } = await import("../../src/explore/search");
+    expect(mergeResults([items[0]!, items[1]!], [items[1]!, mk("z", "Api pot", "Ana"), mk("z", "dup", "Ana")]).map((i) => i.id)).toEqual(["a", "b", "z"]);
+  });
+});

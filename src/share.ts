@@ -10,8 +10,11 @@ export const postUrl = (origin: string, id: string): string => `${origin}/p/${id
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/** What a preview needs of a post: a seed FeedItem or an API post both fit. */
+export type PreviewItem = Pick<FeedItem, "id" | "kind" | "title" | "posterUrl" | "license" | "author" | "credit">;
+
 /** Adds the post's title and poster to the page head so chat apps and crawlers (which do not run scripts) show a preview. */
-export function renderPost(html: string, item: FeedItem, origin: string): string {
+export function renderPost(html: string, item: PreviewItem, origin: string): string {
   const title = `${item.title} · Trigram`;
   const description = `${item.kind === "world" ? "World" : "3D asset"} by ${item.credit?.by ?? item.author} · ${item.license}`;
   const tags = [

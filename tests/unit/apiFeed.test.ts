@@ -198,3 +198,16 @@ describe("openMissing", () => {
     expect(h.ids()).toEqual(["q", "seed-1"]);
   });
 });
+
+describe("search (TRI-91)", () => {
+  beforeEach(() => vi.stubGlobal("localStorage", { getItem: () => null }));
+  afterEach(() => vi.unstubAllGlobals());
+  it("searchApiPosts maps posts with media, drops the rest, and is empty when the API is down", async () => {
+    const { searchApiPosts } = await import("../../src/feed/apiFeed");
+    const seen: string[] = [];
+    const ok = (async (url: string) => { seen.push(url); return json({ posts: [post("a1"), post("a2", { media: null })] }); }) as never;
+    expect((await searchApiPosts("pot #x", "world", ok)).map((i) => i.id)).toEqual(["a1"]);
+    expect(seen[0]).toContain("/search?q=pot%20%23x&kind=world");
+    expect(await searchApiPosts("pot", "all", (async () => { throw new Error("offline"); }) as never)).toEqual([]);
+  });
+});

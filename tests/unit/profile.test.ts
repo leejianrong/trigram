@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { userFromPath, pageFromPath } from "../../src/feed/tabs";
-import { splitByKind, splitTiles } from "../../src/profile/grid";
+import { isProcessing, splitByKind, splitTiles } from "../../src/profile/grid";
 import { follow } from "../../src/profile/follow";
 
 describe("/u/<handle-or-id> route", () => {
@@ -51,5 +51,14 @@ describe("splitTiles (TRI-62)", () => {
     expect(r.asset.map((x) => x.n)).toEqual([1]);
     expect(r.world.map((x) => x.n)).toEqual([4]);
     expect(r.repost.map((x) => x.n)).toEqual([2, 3]);
+  });
+});
+
+describe("isProcessing (TRI-91)", () => {
+  it("follows the API's flag, except for a scheduled draft", () => {
+    expect(isProcessing({ processing: true })).toBe(true);
+    expect(isProcessing({ processing: false })).toBe(false);
+    expect(isProcessing({})).toBe(false); // an API that predates the field
+    expect(isProcessing({ processing: true, publish_at: "2027-02-01T00:00:00Z" })).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { ApiError } from "./errors";
 import { hit } from "./ratelimit";
 import { parseAgents } from "./feed";
 import { canEditPost } from "./groups";
-import { publicUrl } from "./posts";
+import { escapeLike, publicUrl } from "./posts";
 import { parseTags } from "../../src/feed/tags";
 import { LIBRARY } from "../limits";
 
@@ -76,7 +76,7 @@ const card = (r: Row) => ({
 });
 
 /** Escapes LIKE wildcards so a search for "100%" or "a_b" matches those characters and nothing else. */
-export const escapeLike = (s: string): string => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+export { escapeLike };
 
 const encodeCursor = (page: number, createdAt: string, id: string) => btoa(`p${page}|${createdAt}|${id}`);
 function decodeCursor(c: string | null): { page: number; at: string; id: string } | null {

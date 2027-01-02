@@ -814,6 +814,7 @@ test("200 seeded posts: one live view, bounded DOM, flat JS heap after 60 jumps 
 test.describe("explore", () => {
   const open = async (page: Page) => {
     await routeFixtures(page);
+    await page.route("**/api/v1/search*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ posts: [], next: null }) })); // no API posts unless a test mocks some
     await page.goto("/explore?media=https://fixtures.test");
     await expect(page.locator(".page.explore .tile").first()).toBeVisible();
   };
@@ -837,6 +838,20 @@ test.describe("explore", () => {
     await expect(tiles(page)).toHaveCount(2); // "7" is also in "Fixture 17", which ranks second
     await expect(tiles(page).first()).toHaveAttribute("aria-label", "Fixture 7 by test");
     await expect(tiles(page).nth(1)).toHaveAttribute("aria-label", "Fixture 17 by test");
+  });
+
+  test("a query also finds an API post by caption or tag, and the query is sent to the API (TRI-91)", async ({ page }) => {
+    await open(page);
+    const queries: string[] = [];
+    await page.route("**/api/v1/search*", (route) => {
+      queries.push(new URL(route.request().url()).searchParams.get("q") ?? "");
+      const media = { format: "glb", url: "https://fixtures.test/fixture.glb", bytes: 100, poster_url: "https://fixtures.test/poster.webp" };
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ posts: [{ id: "api-z", owner_id: "u1", owner_handle: "ana", owner_name: "Ana", kind: "asset", title: "Teapot", description: "A zqxv kettle", tags: ["zqxv"], license: "CC0-1.0", media }], next: null }) });
+    });
+    await page.fill(".search input", "#zqxv");
+    await expect(page.locator(".page.explore .tile[data-id='api-z']")).toHaveAttribute("aria-label", "Teapot by Ana");
+    await expect(tiles(page)).toHaveCount(1); // no seed post matches
+    expect(queries).toEqual(["#zqxv"]);
   });
 
   test("no match shows a friendly message and Clear search brings the grid back", async ({ page }) => {
@@ -1493,3 +1508,18 @@ for (const [name, flag, supported] of [["without the flag", "", true], ["without
     expect(errors).toEqual([]);
   });
 }
+
+test("profile: a draft whose file is still being optimized shows Processing, not Draft (TRI-91)", async ({ page }) => {
+  await routeFixtures(page);
+  const post = { id: "p2", kind: "asset", status: "draft", title: "Busy", description: "", tags: [], license: "CC0-1.0", download_allowed: false, version: 1, publish_at: null, processing: true, media: null };
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/v1/me") return route.fulfill(fulfillJson({ id: "ana", handle: "ana", display_name: "Ana", kind: "human" }));
+    if (path === "/api/v1/users/ana/posts") return route.fulfill(fulfillJson({ posts: [post, { ...post, id: "p3", title: "Plain", processing: false }] }));
+    return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found", message: "no" } }) });
+  });
+  await page.goto("/profile?media=https://fixtures.test");
+  const tiles = page.locator("[data-page=profile] .mine .tile");
+  await expect(tiles.filter({ hasText: "Busy" }).locator(".state")).toHaveText("Processing");
+  await expect(tiles.filter({ hasText: "Plain" }).locator(".state")).toHaveText("Draft");
+});

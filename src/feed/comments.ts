@@ -12,7 +12,7 @@ const api = (path: string, init: RequestInit = {}) => fetch(`/api/v1${path}`, { 
 let open: HTMLElement | null = null;
 
 /** Bottom sheet with a post's comments and, for signed-in viewers, a composer. One at a time. Comment text only ever goes in through textContent. */
-export function openComments(post: { id: string; title: string }): void {
+export function openComments(post: { id: string; title: string }, onPosted?: () => void): void {
   open?.remove();
   const root = document.createElement("div");
   root.className = "sheet-backdrop";
@@ -61,7 +61,7 @@ export function openComments(post: { id: string; title: string }): void {
       btn.disabled = true;
       void api(`/posts/${encodeURIComponent(post.id)}/comments`, { method: "POST", body: JSON.stringify({ body }) }).then(async (res) => {
         btn.disabled = false;
-        if (res?.ok) { add((await res.json()) as Comment); ta.value = ""; status.textContent = ""; list.lastElementChild?.scrollIntoView({ block: "nearest" }); }
+        if (res?.ok) { add((await res.json()) as Comment); onPosted?.(); ta.value = ""; status.textContent = ""; list.lastElementChild?.scrollIntoView({ block: "nearest" }); }
         else {
           const refused = await sanctionMessage(res);
           if (refused) showSanction(status, refused);
